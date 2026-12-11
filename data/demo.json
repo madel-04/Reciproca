@@ -1,0 +1,395 @@
+{
+  "personaId": "R001",
+  "goal": "Build a local network in Sevilla so my career doesn't depend on one US employer. I want to meet architects and project managers working for hotel chains and tourism developers, and find out who actually hires.",
+  "have": "13 years as an architect and project lead, 10 of them in Latin America. 5 years working remotely for US hotel builders, running design and procurement. A former boss who recommends me. I can mentor people on working remotely for US construction firms.",
+  "gaps": {
+    "gaps": [
+      {
+        "id": "g1",
+        "type": "people",
+        "title": "Hotel and tourism architects in Sevilla",
+        "why": "Your whole network is in Latin America and the US; nobody local knows your hotel work exists."
+      },
+      {
+        "id": "g2",
+        "type": "access",
+        "title": "Who actually hires at hotel groups",
+        "why": "You said these jobs never get posted, so you need insiders at places like Marenta Hoteles and Viventa."
+      },
+      {
+        "id": "g3",
+        "type": "knowledge",
+        "title": "Turning US remote work into local credibility",
+        "why": "Coordinating US hotel builds is rare in Sevilla, but you're not registered with the local college yet."
+      },
+      {
+        "id": "g4",
+        "type": "visibility",
+        "title": "A local presence that fits US hours",
+        "why": "Evenings belong to US calls, so you need a few high-yield morning touchpoints, not after-work events."
+      }
+    ],
+    "overlooked": "You might be overlooking Rocío A., your architecture classmate: she used to work at Estudio Lofasol, one of your target firms, and she replies to anyone from Sevilla or architecture."
+  },
+  "matches": {
+    "other": {
+      "lens": "other",
+      "me": {
+        "id": "R001",
+        "name": "Marisol T."
+      },
+      "contacts": [
+        {
+          "id": "R061",
+          "name": "Rocío A.",
+          "role": "Secondary school art teacher (trained architect)",
+          "cercania": "Media",
+          "confianza": "Quizá"
+        },
+        {
+          "id": "R060",
+          "name": "Inés O.",
+          "role": "Plant biologist, between jobs",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E189",
+          "companyName": "Estudio Lofasol",
+          "insider": {
+            "id": "R061",
+            "name": "Rocío A.",
+            "role": "Secondary school art teacher (trained architect)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R001",
+                "name": "Marisol T."
+              },
+              {
+                "id": "R061",
+                "name": "Rocío A.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Estudios de arquitectura"
+              }
+            ],
+            "score": 0.48999999999999994,
+            "strength": "medium"
+          }
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-001",
+        "name": "Inés R.",
+        "role": "Head of expansion at a boutique hotel group",
+        "city": "Lisbon",
+        "area": "Hostelería, turismo y ocio",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
+        "warmPath": null,
+        "source": "nova"
+      },
+      "matches": [
+        {
+          "id": "R074",
+          "name": "Graciela M.",
+          "role": "Principal clinical data scientist (remote)",
+          "city": "Valencia",
+          "area": "Salud",
+          "lens": "other",
+          "why": "Ten years working remotely from Valencia for international firms, now putting down local roots. Your exact problem, one industry over.",
+          "warmPath": null,
+          "source": "dataset"
+        },
+        {
+          "id": "R041",
+          "name": "Rocío M.",
+          "role": "Independent financial adviser",
+          "city": "Sevilla",
+          "area": "Finanzas y seguros",
+          "lens": "other",
+          "why": "Built a client base from zero in Sevilla in four years and helps run a local entrepreneurs' association. She knows which rooms open doors here.",
+          "warmPath": null,
+          "source": "dataset"
+        },
+        {
+          "id": "R138",
+          "name": "Daniel O.",
+          "role": "Aeronautical engineer",
+          "city": "Sevilla",
+          "area": "Industria y energía",
+          "lens": "other",
+          "why": "Came back to Sevilla from Madrid consulting and got into the city's biggest engineering employer. He knows how large Sevilla firms really recruit.",
+          "warmPath": null,
+          "source": "dataset"
+        }
+      ]
+    },
+    "been": {
+      "lens": "been",
+      "me": {
+        "id": "R001",
+        "name": "Marisol T."
+      },
+      "contacts": [
+        {
+          "id": "R061",
+          "name": "Rocío A.",
+          "role": "Secondary school art teacher (trained architect)",
+          "cercania": "Media",
+          "confianza": "Quizá"
+        },
+        {
+          "id": "R060",
+          "name": "Inés O.",
+          "role": "Plant biologist, between jobs",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E189",
+          "companyName": "Estudio Lofasol",
+          "insider": {
+            "id": "R061",
+            "name": "Rocío A.",
+            "role": "Secondary school art teacher (trained architect)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R001",
+                "name": "Marisol T."
+              },
+              {
+                "id": "R061",
+                "name": "Rocío A.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Estudios de arquitectura"
+              }
+            ],
+            "score": 0.48999999999999994,
+            "strength": "medium"
+          }
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-001",
+        "name": "Inés R.",
+        "role": "Head of expansion at a boutique hotel group",
+        "city": "Lisbon",
+        "area": "Hostelería, turismo y ocio",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
+        "warmPath": null,
+        "source": "nova"
+      },
+      "matches": [
+        {
+          "id": "R026",
+          "name": "Lucía P.",
+          "role": "Strategy & operations consultant",
+          "city": "Madrid",
+          "area": "Derecho y consultoría",
+          "lens": "been",
+          "why": "Spent three years in US commercial real estate, then came home with no network. She mentors exactly that comeback.",
+          "warmPath": null,
+          "source": "dataset"
+        },
+        {
+          "id": "R106",
+          "name": "Íñigo S.",
+          "role": "Regional hotel revenue manager",
+          "city": "Palma",
+          "area": "Hostelería, turismo y ocio",
+          "lens": "been",
+          "why": "Years at an international hotel chain abroad, then rebuilt in Spain and just moved city again. He knows how hotel groups hire off-portal.",
+          "warmPath": null,
+          "source": "dataset"
+        },
+        {
+          "id": "R120",
+          "name": "Elena V.",
+          "role": "Restaurant owner",
+          "city": "Málaga",
+          "area": "Hostelería, turismo y ocio",
+          "lens": "been",
+          "why": "Back in Andalucía after a decade running a business abroad, rebuilding her network in Málaga from scratch. Same restart as yours, one city over.",
+          "warmPath": null,
+          "source": "dataset"
+        }
+      ]
+    },
+    "unusual": {
+      "lens": "unusual",
+      "me": {
+        "id": "R001",
+        "name": "Marisol T."
+      },
+      "contacts": [
+        {
+          "id": "R061",
+          "name": "Rocío A.",
+          "role": "Secondary school art teacher (trained architect)",
+          "cercania": "Media",
+          "confianza": "Quizá"
+        },
+        {
+          "id": "R060",
+          "name": "Inés O.",
+          "role": "Plant biologist, between jobs",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E189",
+          "companyName": "Estudio Lofasol",
+          "insider": {
+            "id": "R061",
+            "name": "Rocío A.",
+            "role": "Secondary school art teacher (trained architect)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R001",
+                "name": "Marisol T."
+              },
+              {
+                "id": "R061",
+                "name": "Rocío A.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Estudios de arquitectura"
+              }
+            ],
+            "score": 0.48999999999999994,
+            "strength": "medium"
+          }
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-001",
+        "name": "Inés R.",
+        "role": "Head of expansion at a boutique hotel group",
+        "city": "Lisbon",
+        "area": "Hostelería, turismo y ocio",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
+        "warmPath": null,
+        "source": "nova"
+      },
+      "matches": [
+        {
+          "id": "R113",
+          "name": "Marisa Q.",
+          "role": "Designer with her own brand (ex-architect)",
+          "city": "A Coruña",
+          "area": "Retail y moda",
+          "lens": "unusual",
+          "why": "Trained as an architect, left studios in the crisis and built her own design brand. Proof your skills can earn beyond one employer.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R001",
+                "name": "Marisol T."
+              },
+              {
+                "id": "R060",
+                "name": "Inés O.",
+                "cercania": "Débil",
+                "confianza": "No",
+                "contexto": "LinkedIn u otra red"
+              },
+              {
+                "id": "R113",
+                "name": "Marisa Q.",
+                "cercania": "Débil",
+                "confianza": "No",
+                "contexto": "LinkedIn u otra red"
+              }
+            ],
+            "score": 0.00324,
+            "strength": "weak"
+          },
+          "source": "dataset"
+        },
+        {
+          "id": "R063",
+          "name": "Fernando C.",
+          "role": "Vocational teacher, building trades",
+          "city": "Sevilla",
+          "area": "Educación",
+          "lens": "unusual",
+          "why": "Site manager, then call centre, then construction PM, now teacher. He knows Andalusia's building people and wants back into Sevilla too.",
+          "warmPath": null,
+          "source": "dataset"
+        },
+        {
+          "id": "R159",
+          "name": "Camila M.",
+          "role": "Real estate agent",
+          "city": "Málaga",
+          "area": "Construcción e inmobiliaria",
+          "lens": "unusual",
+          "why": "Went from supermarket customer service to selling homes to foreign buyers. She deals daily with the tourism developers you want to meet.",
+          "warmPath": null,
+          "source": "dataset"
+        }
+      ]
+    }
+  },
+  "intros": {
+    "R074": {
+      "message": "Hola Graciela, soy Marisol, arquitecta en Sevilla. Llevo cinco años en remoto para una constructora de EE. UU. y, como tú, quiero echar raíces profesionales aquí y no depender solo de fuera. No vendo nada: me encantaría saber qué te está funcionando en Valencia. ¿Te va una llamada de 15 minutos? Si no es buen momento, sin problema.",
+      "shorter": "Hola Graciela, soy Marisol, arquitecta en remoto para EE. UU. desde Sevilla. Quiero hacer lo que tú: echar raíces profesionales en mi ciudad. ¿Me cuentas en 15 minutos qué te funciona? Nada de ventas, prometido."
+    },
+    "R041": {
+      "message": "Hola Rocío, soy Marisol, arquitecta en Sevilla. Trabajo en remoto para constructoras de hoteles de EE. UU. y aquí apenas conozco a nadie del sector. Vi que estás en una asociación de emprendedores de la ciudad: ¿me recomendarías algún encuentro o a una o dos personas con quien hablar? Te invito a un café si te viene bien.",
+      "shorter": "Hola Rocío, soy Marisol, arquitecta en Sevilla con todo mi trabajo en EE. UU. y casi nada de red aquí. ¿Qué encuentro de tu asociación me recomendarías para empezar?"
+    },
+    "R138": {
+      "message": "Hola Daniel, soy Marisol, arquitecta en Sevilla. No te escribo por subcontratas, tranquilo. Volviste a Sevilla desde una consultora y entraste en la empresa grande de aquí; yo intento algo parecido saliendo del remoto para EE. UU. ¿Me contarías en 15 minutos cómo encontraste la puerta? Si no puedes, lo entiendo.",
+      "shorter": "Hola Daniel, soy Marisol, arquitecta en Sevilla. Nada de subcontratas: solo quiero saber cómo entraste en una empresa grande de aquí al volver. ¿15 minutos algún día?"
+    },
+    "R026": {
+      "message": "Hola Lucía, soy Marisol, arquitecta. Viví diez años en Latinoamérica y ahora trabajo desde Sevilla para una constructora de hoteles de EE. UU. Vi que tú volviste de EE. UU. sin red y la reconstruiste. ¿Me contarías qué hiciste primero? Con 15 minutos me vale, y si no puedes, sin problema.",
+      "shorter": "Hola Lucía, soy Marisol, arquitecta. Volví tras diez años fuera y trabajo para EE. UU. desde Sevilla, sin red aquí. Tú lo resolviste al volver: ¿me cuentas en 15 minutos qué hiciste primero?"
+    },
+    "R106": {
+      "message": "Hola Íñigo, soy Marisol, arquitecta en Sevilla. Coordino diseño y compras para una constructora de hoteles de EE. UU. Quiero acercarme a cadenas en España y no sé cómo contratan perfiles técnicos fuera de los portales. ¿Te puedo hacer dos preguntas en una llamada? Si algún día paso por Palma, el café va de mi parte.",
+      "shorter": "Hola Íñigo, soy Marisol, arquitecta de hoteles para una constructora de EE. UU. ¿Cómo contratan las cadenas españolas perfiles técnicos sin publicar? Dos preguntas, una llamada corta."
+    },
+    "R120": {
+      "message": "Hola Elena, soy Marisol, arquitecta en Sevilla. No vengo de parte de nadie, así que voy al grano: yo también volví a Andalucía tras años fuera y estoy rehaciendo la red desde cero. ¿Me contarías qué te ha funcionado en Málaga? Una llamada corta. Y no, no es de franquicias.",
+      "shorter": "Hola Elena, soy Marisol, arquitecta en Sevilla. Yo también volví a Andalucía tras años fuera y empiezo de cero. ¿Una llamada corta para contarme qué te funcionó en Málaga?"
+    },
+    "R113": {
+      "message": "Hola Inés, soy Marisol, de LinkedIn (arquitecta en Sevilla). Sé que hace tiempo que no hablamos. Vi que conoces a Marisa Q.: era arquitecta y montó su propia marca. Estoy pensando cómo no depender de un solo empleador y me encantaría hablar con ella. ¿Te importaría presentarnos por WhatsApp? Si no te cuadra, sin problema.",
+      "shorter": "Hola Inés, soy Marisol (arquitecta en Sevilla, de LinkedIn). ¿Me presentarías a Marisa Q. por WhatsApp? Dejó la arquitectura por su propia marca y me ayudaría mucho hablar con ella. Si no, sin problema."
+    },
+    "R063": {
+      "message": "Hola Fernando, soy Marisol, arquitecta y jefa de proyectos diez años en Latinoamérica; ahora llevo hoteles en remoto para EE. UU. desde Sevilla. Te pido algo concreto: ¿qué constructoras o promotoras de Sevilla me recomendarías conocer? Me bastan dos nombres. Gracias de antemano.",
+      "shorter": "Hola Fernando, soy Marisol, arquitecta y jefa de proyectos, ahora en Sevilla. Una pregunta concreta: ¿qué dos constructoras o promotoras de aquí debería conocer?"
+    },
+    "R159": {
+      "message": "Hola Camila, soy Marisol, arquitecta en Sevilla. Tranquila, no busco clientes. Tú trabajas con promotoras y compradores extranjeros en Málaga y yo diseño hoteles para una constructora de EE. UU. ¿Me dirías qué promotoras turísticas se están moviendo ahora? Con un audio me vale. ¡Gracias!",
+      "shorter": "Hola Camila, soy Marisol, arquitecta de hoteles en Sevilla (no busco clientes, prometido). ¿Qué promotoras turísticas ves moverse en Málaga? Con un audio me vale."
+    },
+    "NOVA-001": {
+      "message": "Hola Inés, soy Marisol, arquitecta en Sevilla. Coordino diseño y compras de hoteles para una constructora de EE. UU. Has abierto hoteles en ciudades donde no conocías a nadie y contratas por recomendación: justo lo que me falta. ¿Me cuentas en 15 minutos cómo encuentras a los equipos técnicos? Si no puedes, lo entiendo.",
+      "shorter": "Hola Inés, soy Marisol, arquitecta de hoteles en Sevilla. ¿Cómo encuentras equipos técnicos al abrir en una ciudad nueva? 15 minutos me ayudarían muchísimo."
+    }
+  }
+}
