@@ -1,1 +1,93 @@
-# Reciproca
+# Talent Universe
+
+Claude x Nova hackathon (networking challenge).
+
+You describe a professional goal and what you already have. Claude finds your gaps, then finds people who solved the same problem, often in other industries. For each one you get a warm path through your network ("You → X → Y") and a short intro message.
+
+## Setup
+
+Requires Node 20+ (tested on Node 24).
+
+```bash
+npm install
+cp .env.example .env.local      # then set ANTHROPIC_API_KEY=sk-ant-...
+npm run dev                     # http://localhost:3000
+```
+
+No key yet? Click **Demo** (top right). The whole flow runs from `data/demo.json` without calling the API.
+
+### Data scripts (run once, results are committed)
+
+```bash
+npm run enrich              # Claude enriches all 200 people → data/profiles.json  (~200 calls)
+npm run enrich -- R001 R055 # only these ids
+npm run enrich -- --force   # ignore the cache
+npm run build-demo          # regenerate data/demo.json for R001 through the live pipeline
+```
+
+`enrich` caches each person in `data/cache/enrich/<id>.json` (gitignored), so re-running only pays for people who are missing or failed. It runs 8 calls at a time (`ENRICH_CONCURRENCY`), with 3 attempts per person and exponential backoff. **Commit `data/profiles.json` once it exists** so nobody has to run it again.
+
+Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
+
+## How it works
+
+| Step | Screen | API | What happens |
+|---|---|---|---|
+| 1 | Goal | — | Goal + "what you have". Three chips prefill real personas from the kit (R055, R127, R181) and attach their `personaId`. |
+| 2 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. |
+| 3 | Universe | `POST /api/matches` (once per lens) | `lib/match.ts` scores all 200 profiles for the lens, Claude reranks the top 15 down to 3 and writes a one-sentence "why", then `lib/graph.ts` adds warm paths and the Nova stub adds 1 wildcard. |
+| — | Intro panel | `POST /api/intro` | Message of 60 words or fewer to the middle contact asking for an intro, or straight to the person if there's no path. Uses the target's and the go-between's P25 ("what makes you reply"). "Make it shorter" rewrites the current draft. |
+
+Lenses:
+- **Other industries** (teal): solved the same abstract problem in a *different* `area`.
+- **Been there** (blue): similar situation in `cambios_recientes` / situations lived / career pivots.
+- **Unusual paths** (pink): high `unusual_path_score` and career pivots.
+- **Wildcard** (amber): one profile from outside the dataset (Nova, mocked for now).
+
+### Code map
+
+```
+app/page.tsx                 → components/talent-universe.tsx (state for the 3-step flow + demo mode)
+components/                  goal-screen, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
+app/api/{gaps,matches,intro,demo}/route.ts
+lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
+lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText
+lib/data.ts                  loads the kit JSON + profiles.json (heuristic fallback profiles if missing)
+lib/graph.ts                 relationship graph, warmPath(from, to), contactsOf, doorsToCompanies
+lib/match.ts                 per-lens keyword-overlap scoring
+lib/nova.ts                  Nova Recruiter stub (wildcard)
+scripts/enrich.ts            one Claude call per person → data/profiles.json
+scripts/build-demo.ts        regenerates data/demo.json
+data/kit_hackathon_networking/  the kit (json/ is what the app reads)
+```
+
+## Decisions we made (so nobody has to ask)
+
+- **Model**: `claude-sonnet-5-5` (newest Sonnet) at `effort: low`, to keep latency demo-friendly. Override with `CLAUDE_MODEL` / `CLAUDE_EFFORT` in `.env.local`.
+- **Structured outputs** (zod schemas through `betaZodOutputFormat`) for gaps, rerank and enrichment, so there's no JSON parsing by hand.
+- **Refusal fallback on**: requests go through `client.beta.messages` with `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`). If the model declines, the API retries on a fallback model inside the same call. Remove `FALLBACK()` in `lib/claude.ts` to turn it off.
+- **No streaming** for `/api/gaps`. Structured JSON is short and arrives whole in a few seconds, and the screen shows skeletons meanwhile. Easy to add later with `messages.stream`.
+- **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
+- **All three lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
+- **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
+- **Warm path scoring**: edge weight = cercanía (Fuerte 1, Media 0.7, Débil 0.3) × confianza (Sí 1, Quizá 0.7, No 0.2). A 2-hop path is the product of its edges × 0.9. Labels: ≥0.6 warm, ≥0.3 lukewarm, otherwise cool. If no path exists within 2 hops, the card says "direct message" and the intro goes straight to the person.
+- **"Doors"**: people in your network (up to 2 hops) who work or worked at your P26 target companies, shown under the graph.
+- **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
+- **Intro language** follows the sender's `idioma_respuesta` (Spanish for most personas), since recipients are people in Spain. The UI is in English.
+- **Matches work without an API key**: the heuristic order is used and "why" falls back to the profile summary. Gaps and intros need the key and return a clear 503 otherwise.
+- **Before enrichment runs**, `lib/data.ts` builds rough profiles from the raw rows, so the app works on day one. Run `npm run enrich` to get proper English summaries, problems solved and skills.
+- Next.js 16 was scaffolded with `cacheComponents`, which we removed: the API reads local files and doesn't need it.
+
+## What's mocked
+
+- **Nova wildcard**: `lib/nova.ts` returns one of three hard-coded profiles, picked by keywords in the goal. Replace `findWildcard()` with the Nova Recruiter MCP call. Intros to wildcards go direct (no warm path).
+- **`data/demo.json`** (R001, Marisol T.): contacts, warm paths and doors are computed by `lib/graph.ts` from the real data. The gaps, match choices, "why" lines and intros were **hand-written from her survey row**, because no API key was available while building. Run `npm run build-demo` to replace them with live Claude output.
+- **`data/profiles.json` isn't generated yet**: run `npm run enrich` once with a key, then commit the file.
+- The demo adds short artificial delays (0.3–0.8 s) so it feels like it's thinking.
+- No auth, no database, no persistence. "You" is whichever persona you picked, or an anonymous user with no network.
+
+## Known gaps / next steps
+
+- R001 has only 2 contacts in `relaciones`, so most of her matches have no warm path. That's true to the data (she says so herself), and the demo leans into it. Personas with richer networks (e.g. R181, 7 contacts) show more paths.
+- Matching is keyword overlap. Embeddings over `problems_solved` would be the obvious upgrade.
+- The recruiter check (`is_recruiter`) is a regex on `rol_actual` and finds 7 of the 8 recruiters.
