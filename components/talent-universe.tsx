@@ -1,0 +1,259 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { api } from "@/lib/api-client";
+import { DEMO_EXAMPLE, type Example } from "@/lib/examples";
+import type { DemoBundle, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
+import { GapsScreen } from "./gaps-screen";
+import { GoalScreen } from "./goal-screen";
+import { Header, type Step } from "./header";
+import { IntroPanel, type IntroState } from "./intro-panel";
+import { UniverseScreen } from "./universe-screen";
+
+const ALL_LENSES: Lens[] = ["other", "been", "unusual"];
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function TalentUniverse() {
+  const [step, setStep] = useState<Step>("goal");
+
+  // Step 1
+  const [goal, setGoal] = useState("");
+  const [have, setHave] = useState("");
+  const [persona, setPersona] = useState<{ id: string; label: string } | null>(null);
+
+  // Demo
+  const [demo, setDemo] = useState<DemoBundle | null>(null);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  // Step 2
+  const [gaps, setGaps] = useState<GapsResponse | null>(null);
+  const [gapsLoading, setGapsLoading] = useState(false);
+  const [gapsError, setGapsError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  // Step 3
+  const [lensesOn, setLensesOn] = useState<Set<Lens>>(new Set(ALL_LENSES));
+  const [results, setResults] = useState<Partial<Record<Lens, MatchesResponse>>>({});
+  const [lensLoading, setLensLoading] = useState<Set<Lens>>(new Set());
+  const [lensErrors, setLensErrors] = useState<Partial<Record<Lens, string>>>({});
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [intro, setIntro] = useState<IntroState | null>(null);
+  const runId = useRef(0); // ignore responses from a previous goal
+
+  const resetDownstream = () => {
+    runId.current++;
+    setGaps(null);
+    setSelected(new Set());
+    setResults({});
+    setLensErrors({});
+    setLensLoading(new Set());
+  };
+
+  // ---- Step 1 → 2
+  const submitGoal = async () => {
+    resetDownstream();
+    setDemo(null);
+    setGapsError(null);
+    setGapsLoading(true);
+    try {
+      const data = await api.gaps({ goal, have, personaId: persona?.id ?? null });
+      setGaps(data);
+      setSelected(new Set(data.gaps.map((g) => g.id)));
+      setStep("gaps");
+    } catch (e) {
+      setGapsError((e as Error).message);
+    } finally {
+      setGapsLoading(false);
+    }
+  };
+
+  const startDemo = async () => {
+    setDemoLoading(true);
+    try {
+      const bundle = await api.demo();
+      resetDownstream();
+      setDemo(bundle);
+      setGoal(bundle.goal);
+      setHave(bundle.have);
+      setPersona({ id: bundle.personaId, label: DEMO_EXAMPLE.label.split(" · ")[0] });
+      setGapsError(null);
+      setStep("gaps");
+      setGapsLoading(true);
+      await wait(600); // a beat of "thinking" so the demo reads naturally
+      setGaps(bundle.gaps);
+      setSelected(new Set(bundle.gaps.gaps.map((g) => g.id)));
+    } catch (e) {
+      setGapsError((e as Error).message);
+    } finally {
+      setGapsLoading(false);
+      setDemoLoading(false);
+    }
+  };
+
+  // ---- Step 2 → 3
+  const loadLens = useCallback(
+    async (lens: Lens, opts?: { force?: boolean }) => {
+      if (!gaps) return;
+      if (!opts?.force && results[lens]) return;
+      const id = runId.current;
+      setLensLoading((s) => new Set(s).add(lens));
+      setLensErrors((e) => ({ ...e, [lens]: undefined }));
+      try {
+        let data: MatchesResponse;
+        if (demo?.matches[lens]) {
+          await wait(350 + Math.random() * 400);
+          data = demo.matches[lens];
+        } else {
+          data = await api.matches({
+            goal,
+            gaps: gaps.gaps.filter((g) => selected.has(g.id)),
+            lens,
+            personaId: persona?.id ?? null,
+          });
+        }
+        if (id === runId.current) setResults((r) => ({ ...r, [lens]: data }));
+      } catch (e) {
+        if (id === runId.current) setLensErrors((er) => ({ ...er, [lens]: (e as Error).message }));
+      } finally {
+        if (id === runId.current)
+          setLensLoading((s) => {
+            const n = new Set(s);
+            n.delete(lens);
+            return n;
+          });
+      }
+    },
+    [gaps, results, demo, goal, selected, persona],
+  );
+
+  const exploreUniverses = () => {
+    runId.current++;
+    setResults({});
+    setLensErrors({});
+    setLensLoading(new Set());
+    setStep("universe");
+    // run after state flush so loadLens sees the cleared results
+    setTimeout(() => lensesOn.forEach((l) => loadLens(l, { force: true })), 0);
+  };
+
+  const toggleLens = (l: Lens) => {
+    const next = new Set(lensesOn);
+    if (next.has(l)) next.delete(l);
+    else {
+      next.add(l);
+      loadLens(l);
+    }
+    setLensesOn(next);
+  };
+
+  // ---- Intro
+  const openIntro = async (m: Match) => {
+    setIntro({ match: m, message: "", loading: true, error: null });
+    const via = m.warmPath?.hops.length === 3 ? m.warmPath.hops[1].id : null;
+    try {
+      let message: string;
+      if (demo?.intros[m.id]) {
+        await wait(500);
+        message = demo.intros[m.id].message;
+      } else {
+        message = (await api.intro({ personaId: persona?.id ?? null, matchId: m.id, via })).message;
+      }
+      setIntro((s) => (s && s.match.id === m.id ? { ...s, message, loading: false } : s));
+    } catch (e) {
+      setIntro((s) => (s && s.match.id === m.id ? { ...s, loading: false, error: (e as Error).message } : s));
+    }
+  };
+
+  const shorterIntro = async () => {
+    if (!intro) return;
+    const m = intro.match;
+    const previous = intro.message;
+    setIntro({ ...intro, loading: true });
+    const via = m.warmPath?.hops.length === 3 ? m.warmPath.hops[1].id : null;
+    try {
+      let message: string;
+      const cached = demo?.intros[m.id];
+      if (cached && previous === cached.message) {
+        await wait(400);
+        message = cached.shorter;
+      } else {
+        message = (await api.intro({ personaId: persona?.id ?? null, matchId: m.id, via, shorter: true, previous })).message;
+      }
+      setIntro((s) => (s && s.match.id === m.id ? { ...s, message, loading: false } : s));
+    } catch (e) {
+      setIntro((s) => (s && s.match.id === m.id ? { ...s, loading: false, error: (e as Error).message } : s));
+    }
+  };
+
+  const pickExample = (ex: Example) => {
+    setGoal(ex.goal);
+    setHave(ex.have);
+    setPersona({ id: ex.personaId, label: ex.label.split(" · ")[0] });
+    setDemo(null);
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Header
+        step={step}
+        reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
+        onStep={setStep}
+        onDemo={startDemo}
+        demoActive={!!demo}
+        demoLoading={demoLoading}
+      />
+      <main className="flex flex-1 flex-col">
+        {step === "goal" && (
+          <GoalScreen
+            goal={goal}
+            have={have}
+            personaLabel={persona?.label ?? null}
+            loading={gapsLoading}
+            error={gapsError}
+            onGoal={setGoal}
+            onHave={setHave}
+            onExample={pickExample}
+            onClearPersona={() => setPersona(null)}
+            onSubmit={submitGoal}
+            onDemo={startDemo}
+          />
+        )}
+        {step === "gaps" && (
+          <GapsScreen
+            goal={goal}
+            data={gaps}
+            loading={gapsLoading}
+            selected={selected}
+            onToggle={(id) =>
+              setSelected((s) => {
+                const n = new Set(s);
+                if (n.has(id)) n.delete(id);
+                else n.add(id);
+                return n;
+              })
+            }
+            onNext={exploreUniverses}
+          />
+        )}
+        {step === "universe" && (
+          <UniverseScreen
+            lensesOn={lensesOn}
+            results={results}
+            loading={lensLoading}
+            errors={lensErrors}
+            highlight={highlight}
+            onToggleLens={toggleLens}
+            onHighlight={setHighlight}
+            onIntro={openIntro}
+          />
+        )}
+      </main>
+      <IntroPanel
+        state={intro}
+        onClose={() => setIntro(null)}
+        onShorter={shorterIntro}
+        onEdit={(text) => setIntro((s) => (s ? { ...s, message: text } : s))}
+      />
+    </div>
+  );
+}
