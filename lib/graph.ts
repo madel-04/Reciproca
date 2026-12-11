@@ -1,0 +1,138 @@
+// Relationship graph built from relaciones.json (undirected), plus warm-path search.
+import { loadData } from "./data";
+import type { CompanyDoor, Contact, PathHop, Relation, WarmPath } from "./types";
+
+type Edge = { to: string; rel: Relation; weight: number };
+
+const CERCANIA: Record<string, number> = { Fuerte: 1, Media: 0.7, "Débil": 0.3 };
+const CONFIANZA: Record<string, number> = { "Sí": 1, "Quizá": 0.7, No: 0.2 };
+
+/** 0–1: how comfortable is it to ask for help across this edge. */
+export function edgeWeight(r: Relation): number {
+  return (CERCANIA[r.cercania] ?? 0.3) * (CONFIANZA[r.confianza_para_pedir_ayuda] ?? 0.2);
+}
+
+let adj: Map<string, Edge[]> | null = null;
+export function graph(): Map<string, Edge[]> {
+  if (adj) return adj;
+  adj = new Map();
+  for (const r of loadData().relations) {
+    const w = edgeWeight(r);
+    const push = (a: string, b: string) => {
+      const list = adj!.get(a) ?? [];
+      const existing = list.find((e) => e.to === b);
+      if (!existing) list.push({ to: b, rel: r, weight: w });
+      else if (w > existing.weight) Object.assign(existing, { rel: r, weight: w });
+      adj!.set(a, list);
+    };
+    push(r.persona_a, r.persona_b);
+    push(r.persona_b, r.persona_a);
+  }
+  return adj;
+}
+
+export function neighbours(id: string): Edge[] {
+  return graph().get(id) ?? [];
+}
+
+function name(id: string) {
+  return loadData().profiles.get(id)?.name ?? id;
+}
+
+function hop(id: string, via?: Edge): PathHop {
+  return via
+    ? {
+        id,
+        name: name(id),
+        cercania: via.rel.cercania,
+        confianza: via.rel.confianza_para_pedir_ayuda,
+        contexto: via.rel.contexto || via.rel.tipo_relacion,
+      }
+    : { id, name: name(id) };
+}
+
+function strength(score: number): WarmPath["strength"] {
+  return score >= 0.45 ? "strong" : score >= 0.2 ? "medium" : "weak";
+}
+
+/**
+ * Best path from → to of at most 2 hops (from → X → to), preferring close, trusted edges.
+ * Score is the product of edge weights; a direct edge is discounted slightly less than a
+ * 2-hop path so a strong intro can beat a weak direct link.
+ */
+export function warmPath(from: string, to: string): WarmPath | null {
+  if (from === to) return null;
+  let best: WarmPath | null = null;
+
+  const direct = neighbours(from).find((e) => e.to === to);
+  if (direct) {
+    best = { hops: [hop(from), hop(to, direct)], score: direct.weight, strength: strength(direct.weight) };
+  }
+
+  const toEdges = new Map(neighbours(to).map((e) => [e.to, e]));
+  for (const e1 of neighbours(from)) {
+    const e2 = toEdges.get(e1.to);
+    if (!e2) continue;
+    const score = e1.weight * e2.weight * 0.9;
+    if (!best || score > best.score) {
+      best = { hops: [hop(from), hop(e1.to, e1), hop(to, e2)], score, strength: strength(score) };
+    }
+  }
+  return best;
+}
+
+/** Direct contacts of a person, closest first. */
+export function contactsOf(id: string): Contact[] {
+  const { profiles } = loadData();
+  return neighbours(id)
+    .sort((a, b) => b.weight - a.weight)
+    .map((e) => ({
+      id: e.to,
+      name: name(e.to),
+      role: profiles.get(e.to)?.role ?? "",
+      cercania: e.rel.cercania,
+      confianza: e.rel.confianza_para_pedir_ayuda,
+    }));
+}
+
+/**
+ * Who in `id`'s network (1–2 hops) has worked at one of `companyIds`.
+ * Returns the best door per company/insider, current employees first.
+ */
+export function doorsToCompanies(id: string, companyIds: string[]): CompanyDoor[] {
+  const { historyByPerson, companies, profiles } = loadData();
+  const wanted = new Set(companyIds);
+  if (!wanted.size) return [];
+
+  // Everyone within 2 hops.
+  const reach = new Set<string>();
+  for (const e1 of neighbours(id)) {
+    reach.add(e1.to);
+    for (const e2 of neighbours(e1.to)) if (e2.to !== id) reach.add(e2.to);
+  }
+
+  const doors: CompanyDoor[] = [];
+  for (const pid of reach) {
+    for (const stint of historyByPerson.get(pid) ?? []) {
+      if (!wanted.has(stint.empresa_id)) continue;
+      const path = warmPath(id, pid);
+      if (!path) continue;
+      doors.push({
+        companyId: stint.empresa_id,
+        companyName: companies.get(stint.empresa_id)?.nombre ?? stint.empresa,
+        insider: { id: pid, name: name(pid), role: profiles.get(pid)?.role ?? stint.puesto, current: stint.actual === "Sí" },
+        path,
+      });
+    }
+  }
+  // Dedupe per company+insider, rank current employees and stronger paths first.
+  const seen = new Set<string>();
+  return doors
+    .sort((a, b) => Number(b.insider.current) - Number(a.insider.current) || b.path.score - a.path.score)
+    .filter((d) => {
+      const k = `${d.companyId}:${d.insider.id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+}
