@@ -52,7 +52,7 @@ function hop(id: string, via?: Edge): PathHop {
 }
 
 function strength(score: number): WarmPath["strength"] {
-  return score >= 0.45 ? "strong" : score >= 0.2 ? "medium" : "weak";
+  return score >= 0.6 ? "strong" : score >= 0.3 ? "medium" : "weak";
 }
 
 /**

@@ -20,6 +20,7 @@ const CONCURRENCY = Number(process.env.ENRICH_CONCURRENCY ?? 8);
 const MAX_ATTEMPTS = 3;
 
 const EnrichSchema = z.object({
+  role_en: z.string().describe("Current role (rol_actual) translated to concise English."),
   summary: z.string().describe("One line in English, max 20 words, what this person does and where."),
   problems_solved: z
     .array(z.string())
@@ -62,6 +63,7 @@ async function enrichOne(id: string): Promise<Profile> {
       return {
         ...baseProfile(raw),
         ...out,
+        role: out.role_en,
         unusual_path_score: Math.max(0, Math.min(3, Math.round(out.unusual_path_score))),
         enriched: true,
       };
