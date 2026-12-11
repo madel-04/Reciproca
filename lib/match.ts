@@ -1,0 +1,101 @@
+// Candidate shortlisting per lens: simple keyword overlap, no embeddings.
+import { loadData } from "./data";
+import { neighbours, warmPath } from "./graph";
+import type { Gap, Lens, Profile } from "./types";
+
+const STOP = new Set(
+  `a an the and or of to in on for with from at by as is are was be been being it its this that these those
+  i me my we our you your they their them he she his her who what how why when where which not no
+  de la el los las y o en un una para con por del al se que lo su sus mi mis es`.split(/\s+/),
+);
+
+/** Lowercase, strip accents, drop stop-words, crude stemming. */
+export function tokens(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const raw of text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .split(/[^a-z0-9]+/)) {
+    if (raw.length < 3 || STOP.has(raw)) continue;
+    out.add(raw.replace(/(ing|ed|es|s)$/, ""));
+  }
+  return out;
+}
+
+function overlap(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let n = 0;
+  for (const t of a) if (b.has(t)) n++;
+  return n / Math.sqrt(a.size * b.size);
+}
+
+const bag = (...parts: (string | string[] | undefined)[]) =>
+  tokens(parts.flat().filter(Boolean).join(" "));
+
+export type Candidate = { profile: Profile; score: number; reasons: string[] };
+
+/**
+ * Score every profile for the given lens and return the top `limit`.
+ *  - other:   solved the same problem, but in a different area than the user
+ *  - been:    lived a similar situation (cambios_recientes / situations_lived / history)
+ *  - unusual: made unusual career changes (unusual_path_score, career_pivots)
+ * Everyone gets a small bonus if a warm path (≤2 hops) exists.
+ */
+export function shortlist(opts: {
+  lens: Lens;
+  goal: string;
+  gaps: Gap[];
+  personaId?: string | null;
+  exclude?: Set<string>;
+  limit?: number;
+}): Candidate[] {
+  const { profiles, byId } = loadData();
+  const me = opts.personaId ? profiles.get(opts.personaId) : undefined;
+  const meRaw = opts.personaId ? byId.get(opts.personaId) : undefined;
+  const directContacts = new Set(opts.personaId ? neighbours(opts.personaId).map((e) => e.to) : []);
+
+  const query = bag(opts.goal, opts.gaps.map((g) => `${g.title} ${g.why}`));
+  const mySituation = bag(me?.situations_lived, me?.career_pivots, meRaw ? String(meRaw.cambios_recientes ?? "") : "");
+
+  const out: Candidate[] = [];
+  for (const p of profiles.values()) {
+    if (p.id === opts.personaId || directContacts.has(p.id) || opts.exclude?.has(p.id)) continue;
+    const raw = byId.get(p.id);
+    const reasons: string[] = [];
+    let score = 0;
+
+    const solved = overlap(query, bag(p.problems_solved, p.transferable_skills, p.can_help_with, p.mentoring_topic));
+
+    if (opts.lens === "other") {
+      if (me && p.area === me.area) continue; // must be a different universe
+      score = solved * 3;
+      if (solved > 0) reasons.push("solved a similar problem");
+    } else if (opts.lens === "been") {
+      const lived = overlap(
+        new Set([...query, ...mySituation]),
+        bag(p.situations_lived, p.career_pivots, raw ? String(raw.cambios_recientes ?? "") : ""),
+      );
+      score = lived * 3 + solved;
+      if (lived > 0) reasons.push("went through a similar situation");
+    } else {
+      score = p.unusual_path_score * 0.6 + solved * 2 + (p.career_pivots.length ? 0.3 : 0);
+      if (p.unusual_path_score >= 2) reasons.push("unusual career path");
+    }
+
+    if (me && p.city === me.city) {
+      score += 0.25;
+      reasons.push("same city");
+    }
+    if (opts.personaId) {
+      const path = warmPath(opts.personaId, p.id);
+      if (path) {
+        score += 0.3 + path.score;
+        reasons.push(`warm path (${path.strength})`);
+      }
+    }
+    if (p.is_recruiter) score *= 0.5; // recruiters are a different product
+    if (score > 0) out.push({ profile: p, score, reasons });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, opts.limit ?? 15);
+}
