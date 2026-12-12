@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import { DoorOpen, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { LENSES, type Lens, type Match, type MatchesResponse } from "@/lib/types";
+import { LENSES, WILDCARD_COLOR, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { visibleMatches } from "@/lib/visible-matches";
+import { wildcardsOf } from "@/lib/wildcards";
 import { MatchCard } from "./match-card";
 
 const UniverseGraph = dynamic(() => import("./universe-graph"), {
@@ -20,6 +21,8 @@ export function UniverseScreen(props: {
   errors: Partial<Record<Lens, string>>;
   highlight: string | null;
   onToggleLens: (l: Lens) => void;
+  wildcardOn: boolean;
+  onToggleWildcard: () => void;
   onHighlight: (id: string | null) => void;
   onIntro: (m: Match) => void;
 }) {
@@ -28,8 +31,8 @@ export function UniverseScreen(props: {
 
   // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
   const matches = visibleMatches(active.map((l) => l.id), props.results);
-  const wildcard = first?.wildcard ?? null;
-  const all = wildcard ? [...matches, wildcard] : matches;
+  const wildcards = wildcardsOf(first);
+  const all = props.wildcardOn ? [...matches, ...wildcards] : matches;
   const anyLoading = active.some((l) => props.loading.has(l.id));
 
   return (
@@ -59,6 +62,20 @@ export function UniverseScreen(props: {
               </button>
             );
           })}
+          {wildcards.length > 0 && (
+            <button
+              aria-pressed={props.wildcardOn}
+              onClick={props.onToggleWildcard}
+              className={cn(
+                "flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-all",
+                props.wildcardOn ? "text-foreground" : "border-border text-muted-foreground hover:text-foreground",
+              )}
+              style={props.wildcardOn ? { borderColor: WILDCARD_COLOR, background: `${WILDCARD_COLOR}18` } : undefined}
+            >
+              <span className="size-2 rounded-full" style={{ background: WILDCARD_COLOR, opacity: props.wildcardOn ? 1 : 0.4 }} />
+              {wildcards.length > 1 ? `Wildcards (${wildcards.length})` : "Wildcard"}
+            </button>
+          )}
         </div>
       </div>
 

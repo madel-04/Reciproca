@@ -10,6 +10,7 @@ import { getGaps, getIntro, getMatches } from "../lib/engine";
 import { DEMO_EXAMPLE } from "../lib/examples";
 import type { DemoBundle, Lens } from "../lib/types";
 import { visibleMatches } from "../lib/visible-matches";
+import { wildcardsOf } from "../lib/wildcards";
 
 async function main() {
   const { personaId, goal, have } = DEMO_EXAMPLE;
@@ -28,12 +29,12 @@ async function main() {
     const results = await Promise.all(lenses.map((lens) => getMatches({ goal, gaps: gaps.gaps, lens, personaId })));
     matches = Object.fromEntries(lenses.map((l, i) => [l, results[i]])) as DemoBundle["matches"];
   }
-  const wildcard = matches.other.wildcard;
+  const wildcards = wildcardsOf(matches.other);
 
   console.log("intros…");
   const intros: DemoBundle["intros"] = {};
-  // Intros only for the people the Universe screen shows with all lenses on (plus the wildcard).
-  const all = [...visibleMatches(lenses, matches), ...(wildcard ? [wildcard] : [])];
+  // Intros only for the people the Universe screen shows with all lenses on (plus the wildcards).
+  const all = [...visibleMatches(lenses, matches), ...wildcards];
   await Promise.all(
     all.map(async (m) => {
       const via = m.warmPath && m.warmPath.hops.length === 3 ? m.warmPath.hops[1].id : null;
