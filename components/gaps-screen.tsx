@@ -4,6 +4,7 @@ import { ArrowRight, Check, DoorOpen, Eye, Lightbulb, Pencil, Plus, UserPen, Use
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingSteps } from "./loading-steps";
 import { applyGapEdits, isOwnGap, MAX_GAP_TITLE, newOwnGapId, type GapEdits } from "@/lib/gap-edits";
 import { splitOverlooked } from "@/lib/overlooked";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,8 @@ export function GapsScreen(props: {
   /** While loading, the gaps that have arrived so far. */
   data: GapsResponse | null;
   loading: boolean;
+  /** What to say while the gaps load (lib/loading-copy.ts). */
+  loadingSteps?: string[];
   edits: GapEdits;
   /** Called as they type, so what's written always counts; null takes the change back. */
   onEdit: (id: string, title: string | null) => void;
@@ -74,6 +77,7 @@ export function GapsScreen(props: {
         <p className="type-caption max-w-[46rem] truncate text-muted-foreground" title={props.goal}>
           For your goal: {props.goal}
         </p>
+        {loading && props.loadingSteps?.length ? <LoadingSteps steps={props.loadingSteps} className="text-foreground/80" /> : null}
       </div>
 
       <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
