@@ -4,6 +4,7 @@ import { Check, Copy, Scissors } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { matchPercent } from "@/lib/graph-layout";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
 import { lensMeta } from "./match-card";
 import { Notice } from "./notice";
@@ -19,6 +20,29 @@ export type IntroState = {
 /** An outgoing message: right-aligned, with the sender's corner squared off. */
 const BUBBLE =
   "animate-rise self-end rounded-3xl rounded-br-md bg-primary bg-[radial-gradient(circle_at_20%_0%,rgb(255_255_255/0.35),transparent_60%)] text-primary-foreground selection:bg-primary-foreground/25";
+
+/** Who the intro is for and why, to keep in mind while editing the message. */
+function WhyThem({ match: m, named }: { match: Match; named: boolean }) {
+  const { label, color } = lensMeta(m);
+  return (
+    <section aria-label={`Why ${m.name}`} className="glass-cell mb-5 shrink-0 p-4">
+      <div className="flex items-start gap-3.5">
+        {/* Writing straight to them, the header already shows their planet and name. */}
+        {named && <Planet id={m.id} color={color} ringed={m.lens === "wildcard"} size={30} className="mt-1" />}
+        <div className="min-w-0 flex-1">
+          {named && <p className="type-card">{m.name}</p>}
+          <p className={named ? "type-caption text-foreground/75" : "type-body font-medium"}>{m.role}</p>
+          <p className="type-caption text-foreground/75">{m.city}</p>
+        </div>
+        <p className="shrink-0 text-right" style={{ color }}>
+          <span className="type-card block tabular-nums">{matchPercent(m.score) ?? "Wildcard"}</span>
+          {m.lens !== "wildcard" && <span className="type-caption block">{label}</span>}
+        </p>
+      </div>
+      <p className="type-body mt-3 border-t border-border pt-3 text-pretty text-foreground/90">{m.why}</p>
+    </section>
+  );
+}
 
 export function IntroPanel(props: {
   state: IntroState | null;
@@ -57,6 +81,7 @@ export function IntroPanel(props: {
             </SheetHeader>
 
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-5">
+              <WhyThem match={s.match} named={!!via} />
               {s.error ? (
                 <Notice tone="error" title="We couldn't write this message" action={{ label: "Try again", onClick: props.onRetry }}>
                   {s.error}
@@ -87,7 +112,7 @@ export function IntroPanel(props: {
 
             <div className="flex gap-2 border-t border-border p-5">
               <Button
-                className="h-10 px-5"
+                className="h-10 px-5 max-sm:flex-1 max-sm:px-2"
                 disabled={s.loading || !s.message}
                 onClick={async () => {
                   await navigator.clipboard.writeText(s.message);
@@ -97,7 +122,7 @@ export function IntroPanel(props: {
               >
                 {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy message"}
               </Button>
-              <Button variant="outline" className="h-10 px-5" disabled={s.loading || !s.message} onClick={props.onShorter}>
+              <Button variant="outline" className="h-10 px-5 max-sm:flex-1 max-sm:px-2" disabled={s.loading || !s.message} onClick={props.onShorter}>
                 <Scissors /> Make it shorter
               </Button>
             </div>

@@ -16,7 +16,7 @@ export function Notice(props: {
         error ? "border-destructive/45 bg-destructive/10" : "border-border bg-foreground/5",
       )}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 basis-56">
         <p className="type-body font-medium">{props.title}</p>
         {props.children && <div className="type-caption mt-0.5 text-muted-foreground">{props.children}</div>}
       </div>

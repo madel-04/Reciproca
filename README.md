@@ -25,6 +25,7 @@ npm run enrich -- --force   # ignore the cache
 npm run build-demo          # regenerate data/demo/R001.json through the live pipeline
 npm run build-demo -- R076   # same for another demo persona (from lib/examples.ts)
 npm run build-demo -- R076 --intros-only   # keep gaps/matches, redo only the intros
+npm run build-galaxy        # repaint the background (about a minute, no API calls)
 ```
 
 `enrich` caches each person in `data/cache/enrich/<id>.json` (gitignored), so re-running only pays for people who are missing or failed. It runs 8 calls at a time (`ENRICH_CONCURRENCY`), with 3 attempts per person and exponential backoff. `data/profiles.json` is committed (all 200 enriched), so nobody needs to run it again.
@@ -53,7 +54,9 @@ app/page.tsx                 → components/talent-universe.tsx (state for the 3
 components/                  goal-screen, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
                              shared: space-backdrop (the camera move between steps), planet, brand (logo), notice (empty/error states)
 app/globals.css              design tokens: colours, type scale (type-*), glass material, motion
-lib/black-hole.ts            the live WebGL black hole; public/space/*.webp are stills of it for loading and no-WebGL
+lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
+                             public/space/galaxy.webp is a still of it, for loading and for computers without a fast GPU
+scripts/build-galaxy.ts      paints the galaxy's light and dust and the sky → public/space/ (only to change the look)
 lib/planet.ts                draws a person's planet, the same one in the graph, the list and the intro panel
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)

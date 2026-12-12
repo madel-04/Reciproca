@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { exampleFor, type Example } from "@/lib/examples";
 import type { DemoBundle, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
@@ -41,6 +41,16 @@ export function TalentUniverse() {
   const [highlight, setHighlight] = useState<string | null>(null);
   const [intro, setIntro] = useState<IntroState | null>(null);
   const runId = useRef(0); // ignore responses from a previous goal
+
+  // On a phone the button that leads on is far down the page; the next screen starts at its top.
+  useEffect(() => {
+    scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
+
+  // Fetch the graph's code while they read their gaps, so Universe opens without a hitch.
+  useEffect(() => {
+    if (step === "gaps") import("./universe-graph").catch(() => {});
+  }, [step]);
 
   const resetDownstream = () => {
     runId.current++;

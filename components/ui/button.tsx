@@ -8,7 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary bg-[radial-gradient(circle_at_30%_0%,rgb(255_255_255/0.45),transparent_58%)] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] hover:bg-[color-mix(in_oklch,var(--primary),white_22%)] disabled:bg-foreground/8 disabled:bg-none disabled:text-foreground/55 disabled:opacity-100 disabled:shadow-none",
+          "bg-primary bg-[radial-gradient(circle_at_30%_0%,rgb(255_255_255/0.45),transparent_58%)] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] hover:bg-[color-mix(in_oklch,var(--primary),white_22%)] disabled:bg-primary/22 disabled:bg-none disabled:text-primary disabled:opacity-100 disabled:shadow-none",
         outline: "glass relative rounded-full! text-foreground hover:bg-foreground/10",
         secondary: "glass relative rounded-full! text-foreground hover:bg-foreground/10",
         ghost:

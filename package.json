@@ -15,6 +15,7 @@
     "evidence:report": "tsx --env-file-if-exists=.env.local scripts/build-evidence.ts --report",
     "test": "vitest run",
     "test:watch": "vitest",
+    "build-galaxy": "tsx scripts/build-galaxy.ts",
     "demo:derived": "tsx scripts/refresh-demo-derived.ts",
     "nova:login": "tsx --env-file-if-exists=.env.local scripts/nova-login.ts"
   },
