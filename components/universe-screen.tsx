@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowLeft, List, Loader2, X } from "lucide-react";
+import { List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
@@ -36,10 +36,9 @@ export function UniverseScreen(props: {
   const view = useView(rootRef);
   const [picked, setPicked] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
-  /** Whether the open card came from the list, so it can go back to it. */
-  const [fromList, setFromList] = useState(false);
-  // Wide enough: the card opens in the panel on the left, where the list goes, and the map moves
-  // right to make room, so the card never covers anyone. Narrower, it's a sheet at the bottom.
+  // Wide enough: the card opens in a panel on the left and the list in one on the right, both at
+  // once, and the map fits between them, so neither covers anyone. Narrower, the card is a sheet at
+  // the bottom, and it and the list take turns.
   const docked = useMedia(DOCKED);
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
   const anyLoading = active.some((l) => props.loading.has(l.id));
@@ -60,24 +59,18 @@ export function UniverseScreen(props: {
   };
   const closeList = () => {
     setListOpen(false);
-    setFromList(false);
     props.onHighlight(null); // the row under the pointer goes without saying so
     seeAllRef.current?.focus({ preventScroll: true });
   };
-  /** The card or the list, never both: they share the panel on the left. */
+  /** Side by side when there's room: the list stays open while you look at someone. */
   const openCard = (id: string) => {
-    setFromList(listOpen);
     setPicked(id);
+    if (docked) return;
     setListOpen(false);
     props.onHighlight(null);
   };
   const openList = () => {
-    setPicked(null);
-    setListOpen(true);
-  };
-  const backToList = () => {
-    setPicked(null);
-    setFromList(false);
+    if (!docked) setPicked(null);
     setListOpen(true);
   };
   const pickFromGraph = (id: string | null) => (id && id !== picked ? openCard(id) : closeCard());
@@ -183,7 +176,7 @@ export function UniverseScreen(props: {
               id="people-list"
               data-view="dock"
               aria-label={t.listLabel}
-              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:left-0 md:w-[24rem]"
+              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:right-0 md:w-[19rem] xl:w-[23rem]"
             >
               <div className="flex shrink-0 items-center justify-between py-1 pr-1 pl-3.5">
                 <h2 className="type-card">{t.listTitle(listed.length)}</h2>
@@ -215,23 +208,14 @@ export function UniverseScreen(props: {
               key={open.id}
               data-view="dock"
               aria-label={open.name}
-              className="glass pointer-events-auto absolute top-0 left-0 flex max-h-full w-[24rem] animate-rise flex-col overflow-hidden backdrop-filter-none! [--fill:97%]"
+              className="glass pointer-events-auto absolute top-0 left-0 flex max-h-full w-[21rem] animate-rise xl:w-[24rem] flex-col overflow-hidden backdrop-filter-none! [--fill:97%]"
             >
-              {fromList && (
-                <button
-                  type="button"
-                  onClick={backToList}
-                  className="type-caption flex w-fit shrink-0 items-center gap-1.5 rounded-full px-4 pt-3 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:text-foreground"
-                >
-                  <ArrowLeft aria-hidden className="size-3.5" /> {t.backToList}
-                </button>
-              )}
               <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />
             </aside>
           )}
 
           {/* Under the panel when it's open, so it steps aside. */}
-          <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", (listOpen || (docked && open)) && "md:invisible")}>
+          <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", docked && open && "md:invisible")}>
             {!!first?.doors.length && <Doors doors={first.doors} />}
           </div>
 
@@ -239,7 +223,7 @@ export function UniverseScreen(props: {
               the corner the graph leaves free. */}
           <div
             data-view="overlay"
-            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto")}
+            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto", listOpen && "md:mr-[20rem] xl:mr-[24rem]")}
           >
             {active.length === 0 && <Message title={t.allOff}>{t.allOffBody}</Message>}
             {failed.map((l) => (
@@ -337,12 +321,15 @@ function useView(rootRef: React.RefObject<HTMLElement | null>): View {
           .map((r) => ({ l: r.left - origin.left, r: r.right - origin.left, t: r.top - origin.top, b: r.bottom - origin.top }));
       const [area = NO_BOX] = boxes("area");
       const [controls = NO_BOX] = boxes("controls");
-      // The panel on the left (the list or a card) pushes the map right. On a phone the list is a
-      // sheet over everything, for a moment; it doesn't move the graph.
-      const left = Math.max(area.l, ...boxes("dock").filter((b) => b.r - b.l < (area.r - area.l) / 2).map((b) => b.r));
+      // The panels push the map in: the card's from the left, the list's from the right. On a phone
+      // the list is a sheet over everything, for a moment; it doesn't move the graph.
+      const middle = (area.l + area.r) / 2;
+      const docks = boxes("dock").filter((b) => b.r - b.l < (area.r - area.l) / 2);
+      const left = Math.max(area.l, ...docks.filter((b) => b.l + b.r < 2 * middle).map((b) => b.r));
+      const right = Math.min(area.r, ...docks.filter((b) => b.l + b.r >= 2 * middle).map((b) => b.l));
       const next: View = {
-        area: { ...area, l: left },
-        card: { l: left + 12, r: area.r - 12, t: controls.b + 8, b: area.b - 12 },
+        area: { ...area, l: left, r: right },
+        card: { l: left + 12, r: right - 12, t: controls.b + 8, b: area.b - 12 },
         overlays: [controls, ...boxes("overlay")],
       };
       setView((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
