@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { List, Loader2, X } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { ArrowLeft, List, Loader2, X } from "lucide-react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
@@ -36,6 +36,11 @@ export function UniverseScreen(props: {
   const view = useView(rootRef);
   const [picked, setPicked] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  /** Whether the open card came from the list, so it can go back to it. */
+  const [fromList, setFromList] = useState(false);
+  // Wide enough: the card opens in the panel on the left, where the list goes, and the map moves
+  // right to make room, so the card never covers anyone. Narrower, it's a sheet at the bottom.
+  const docked = useMedia(DOCKED);
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
   const anyLoading = active.some((l) => props.loading.has(l.id));
   const { first, contacts, matches, wildcards, all, listed, top } = usePeople(props.lensesOn, props.results, props.wildcardOn, anyLoading);
@@ -55,15 +60,25 @@ export function UniverseScreen(props: {
   };
   const closeList = () => {
     setListOpen(false);
+    setFromList(false);
     props.onHighlight(null); // the row under the pointer goes without saying so
     seeAllRef.current?.focus({ preventScroll: true });
   };
+  /** The card or the list, never both: they share the panel on the left. */
   const openCard = (id: string) => {
+    setFromList(listOpen);
     setPicked(id);
-    // The list stays only where there is room for it, a planet and a card side by side.
-    if (matchMedia("(min-width: 75rem) and (min-height: 38.01rem)").matches) return;
     setListOpen(false);
     props.onHighlight(null);
+  };
+  const openList = () => {
+    setPicked(null);
+    setListOpen(true);
+  };
+  const backToList = () => {
+    setPicked(null);
+    setFromList(false);
+    setListOpen(true);
   };
   const pickFromGraph = (id: string | null) => (id && id !== picked ? openCard(id) : closeCard());
   /** Turning a lens off and on again doesn't bring back the card of someone in it. */
@@ -99,7 +114,7 @@ export function UniverseScreen(props: {
         highlight={props.highlight}
         view={view}
         open={open?.id ?? null}
-        card={open && <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />}
+        card={!docked && open && <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />}
         onSelect={pickFromGraph}
       />
 
@@ -146,7 +161,7 @@ export function UniverseScreen(props: {
                 className="h-10 min-w-[10.25rem] animate-rise px-4 backdrop-filter-none! [--fill:85%] max-md:w-full"
                 aria-expanded={listOpen}
                 aria-controls="people-list"
-                onClick={() => (listOpen ? closeList() : setListOpen(true))}
+                onClick={() => (listOpen ? closeList() : openList())}
               >
                 <List /> {listOpen ? t.hideList : t.seeAll(listed.length)}
               </Button>
@@ -158,9 +173,9 @@ export function UniverseScreen(props: {
           {listOpen && (
             <aside
               id="people-list"
-              data-view="list"
+              data-view="dock"
               aria-label={t.listLabel}
-              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:right-0 md:w-[24rem]"
+              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:left-0 md:w-[24rem]"
             >
               <div className="flex shrink-0 items-center justify-between py-1 pr-1 pl-3.5">
                 <h2 className="type-card">{t.listTitle(listed.length)}</h2>
@@ -187,7 +202,28 @@ export function UniverseScreen(props: {
             </aside>
           )}
 
-          <div data-view="overlay" className="max-w-full md:max-w-[19rem]">
+          {docked && open && (
+            <aside
+              key={open.id}
+              data-view="dock"
+              aria-label={open.name}
+              className="glass pointer-events-auto absolute top-0 left-0 flex max-h-full w-[24rem] animate-rise flex-col overflow-hidden backdrop-filter-none! [--fill:97%]"
+            >
+              {fromList && (
+                <button
+                  type="button"
+                  onClick={backToList}
+                  className="type-caption flex w-fit shrink-0 items-center gap-1.5 rounded-full px-4 pt-3 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:text-foreground"
+                >
+                  <ArrowLeft aria-hidden className="size-3.5" /> {t.backToList}
+                </button>
+              )}
+              <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />
+            </aside>
+          )}
+
+          {/* Under the panel when it's open, so it steps aside. */}
+          <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", (listOpen || (docked && open)) && "md:invisible")}>
             {!!first?.doors.length && <Doors doors={first.doors} />}
           </div>
 
@@ -195,7 +231,7 @@ export function UniverseScreen(props: {
               the corner the graph leaves free. */}
           <div
             data-view="overlay"
-            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto", listOpen && "md:mr-[25rem]")}
+            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto")}
           >
             {active.length === 0 && <Message title={t.allOff}>{t.allOffBody}</Message>}
             {failed.map((l) => (
@@ -262,6 +298,21 @@ function usePeople(lensesOn: Set<Lens>, results: Partial<Record<Lens, MatchesRes
 
 const NO_BOX: Box = { l: 0, r: 0, t: 0, b: 0 };
 
+/** As wide as the graph needs to keep its card off the planets (SHEET_BELOW in universe-graph). */
+const DOCKED = "(min-width: 50rem)";
+
+function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const m = matchMedia(query);
+      m.addEventListener("change", onChange);
+      return () => m.removeEventListener("change", onChange);
+    },
+    () => matchMedia(query).matches,
+    () => false,
+  );
+}
+
 /** Measures what lies over the graph (the elements with data-view), so that nobody ends up behind it. */
 function useView(rootRef: React.RefObject<HTMLElement | null>): View {
   const [view, setView] = useState<View>({ area: NO_BOX, card: NO_BOX, overlays: [] });
@@ -278,11 +329,12 @@ function useView(rootRef: React.RefObject<HTMLElement | null>): View {
           .map((r) => ({ l: r.left - origin.left, r: r.right - origin.left, t: r.top - origin.top, b: r.bottom - origin.top }));
       const [area = NO_BOX] = boxes("area");
       const [controls = NO_BOX] = boxes("controls");
-      // On a phone the list is a sheet over everything, for a moment; it doesn't move the graph.
-      const right = Math.min(area.r, ...boxes("list").filter((b) => b.l > 0).map((b) => b.l));
+      // The panel on the left (the list or a card) pushes the map right. On a phone the list is a
+      // sheet over everything, for a moment; it doesn't move the graph.
+      const left = Math.max(area.l, ...boxes("dock").filter((b) => b.r - b.l < (area.r - area.l) / 2).map((b) => b.r));
       const next: View = {
-        area: { ...area, r: right },
-        card: { l: area.l + 12, r: right - 12, t: controls.b + 8, b: area.b - 12 },
+        area: { ...area, l: left },
+        card: { l: left + 12, r: area.r - 12, t: controls.b + 8, b: area.b - 12 },
         overlays: [controls, ...boxes("overlay")],
       };
       setView((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));

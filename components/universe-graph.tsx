@@ -425,7 +425,7 @@ export default function UniverseGraph(props: {
       />
 
       {/* No blur behind it: it would slow the camera move. */}
-      {props.open && (
+      {props.open && props.card && (
         <div
           key={props.open}
           ref={cardRef}
