@@ -60,5 +60,5 @@ export function introSteps(
   if (opts.rewrite) return [w.rewrite];
   if (opts.reconnect) return [w.hello(opts.target)];
   const first = opts.via ? w.writingVia(opts.via, opts.target) : w.writingTo(opts.target);
-  return opts.giveBack ? [first, w.offerFirst] : [first];
+  return opts.giveBack ? [first, w.offerLast] : [first];
 }

@@ -161,7 +161,7 @@ const en = {
     hello: (target: string) => `Writing a hello to ${target}, no favours asked…`,
     writingVia: (via: string, target: string) => `Writing to ${via} about ${target}…`,
     writingTo: (target: string) => `Writing your message to ${target}…`,
-    offerFirst: "Opening with what you can offer…",
+    offerLast: "Adding what you can offer, if it fits…",
   },
 };
 
@@ -324,7 +324,7 @@ const es: Messages = {
     hello: (target) => `Escribiendo un saludo a ${target}, sin pedir favores…`,
     writingVia: (via, target) => `Escribiendo a ${via} sobre ${target}…`,
     writingTo: (target) => `Escribiendo tu mensaje a ${target}…`,
-    offerFirst: "Empezando por lo que puedes ofrecer…",
+    offerLast: "Añadiendo lo que puedes ofrecer, si encaja…",
   },
 };
 
@@ -485,7 +485,7 @@ const ca: Messages = {
     hello: (target) => `Escrivint una salutació a ${target}, sense demanar favors…`,
     writingVia: (via, target) => `Escrivint a ${via} sobre ${target}…`,
     writingTo: (target) => `Escrivint el teu missatge a ${target}…`,
-    offerFirst: "Començant pel que pots oferir…",
+    offerLast: "Afegint el que pots oferir, si encaixa…",
   },
 };
 
@@ -646,7 +646,7 @@ const it: Messages = {
     hello: (target) => `Scrivo un saluto a ${target}, senza chiedere favori…`,
     writingVia: (via, target) => `Scrivo a ${via} riguardo a ${target}…`,
     writingTo: (target) => `Scrivo il tuo messaggio a ${target}…`,
-    offerFirst: "Comincio da ciò che puoi offrire…",
+    offerLast: "Aggiungo ciò che puoi offrire, se ci sta…",
   },
 };
 
@@ -807,7 +807,7 @@ const fr: Messages = {
     hello: (target) => `Rédaction d'un bonjour à ${target}, sans demander de faveur…`,
     writingVia: (via, target) => `Rédaction d'un message à ${via} au sujet de ${target}…`,
     writingTo: (target) => `Rédaction de ton message à ${target}…`,
-    offerFirst: "En commençant par ce que tu peux offrir…",
+    offerLast: "Ajout de ce que tu peux offrir, si ça s'y prête…",
   },
 };
 
@@ -968,7 +968,7 @@ const pt: Messages = {
     hello: (target) => `A escrever um olá a ${target}, sem pedir favores…`,
     writingVia: (via, target) => `A escrever a ${via} sobre ${target}…`,
     writingTo: (target) => `A escrever a tua mensagem para ${target}…`,
-    offerFirst: "A começar pelo que podes oferecer…",
+    offerLast: "A juntar o que podes oferecer, se fizer sentido…",
   },
 };
 

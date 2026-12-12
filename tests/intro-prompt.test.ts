@@ -4,20 +4,28 @@ import { introPrompt } from "@/lib/engine";
 import { giveBackFor } from "@/lib/give-back";
 import { warmPath } from "@/lib/graph";
 
-const OFFER_LINE = /^Offer to lead with:/m;
+const OFFER_LINE = /^Optional offer:/m;
 
 describe("introPrompt", () => {
-  it("leads a direct message with the give-back computed from both survey rows", () => {
+  it("asks first: a short, concrete question opens the message, never an offer", () => {
+    const p = introPrompt({ personaId: "R001", matchId: "R048" });
+    expect(p.system).toContain("The ask comes first");
+    expect(p.system).toContain("one short, concrete question");
+    expect(p.system).toContain("never as the opening");
+    expect(p.system).not.toMatch(/opens with that offer|lead with/i);
+  });
+
+  it("gives the give-back computed from both survey rows as an optional offer after the ask", () => {
     // R001 offers intros; R048 wants clients.
     const p = introPrompt({ personaId: "R001", matchId: "R048" });
     expect(p.giveBack).toMatchObject({ offer: "Presentar a gente de mi red", goal: "Conseguir clientes" });
     expect(p.user).toMatch(OFFER_LINE);
     expect(p.user).toContain('"Presentar a gente de mi red"');
     expect(p.user).toContain('"Conseguir clientes"');
-    expect(p.system).toContain("opens with that offer");
-    expect(p.system).toContain("Offer exactly that and nothing more");
-    // The offer comes before the rest of the brief's facts.
-    expect(p.user.indexOf("Offer to lead with")).toBeLessThan(p.user.indexOf("What makes"));
+    expect(p.system).toContain("An offer is optional");
+    expect(p.system).toContain("after the ask, as at most one short clause");
+    expect(p.system).toContain("Leave it out when it would sound forced");
+    expect(p.system).toContain("offer exactly that or nothing");
   });
 
   it("frames the offer for the go-between when the intro goes through a contact", () => {
@@ -33,9 +41,10 @@ describe("introPrompt", () => {
     expect(p.user).toContain("why the intro is worth making");
   });
 
-  it("keeps the offer at the start when rewriting a draft shorter", () => {
+  it("keeps the question first when rewriting a draft shorter, and may drop the offer", () => {
     const p = introPrompt({ personaId: "R001", matchId: "R048", shorter: true, previous: "Hola Sara, ..." });
-    expect(p.user).toContain("still opening with the offer");
+    expect(p.user).toContain("the question still first");
+    expect(p.user).toContain("drop the offer if it no longer fits");
   });
 
   it("rewrites the draft on screen with a change in the sender's own words", () => {
@@ -60,7 +69,7 @@ describe("introPrompt", () => {
     const p = introPrompt({ personaId: "R055", matchId: none.id });
     expect(p.giveBack).toBeNull();
     expect(p.user).not.toMatch(OFFER_LINE);
-    expect(p.user).not.toContain("still opening with the offer");
+    expect(p.user).not.toContain("drop the offer");
   });
 
   it("adds no offer for an anonymous user or a Nova wildcard", () => {
