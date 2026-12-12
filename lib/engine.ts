@@ -7,6 +7,7 @@ import { exchangeLine, giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, isDormantContact, tieBetween, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcards, getNovaProfile } from "./nova";
+import { ownOffers, ownPersona } from "./own-offers";
 import { isSiteLang, writeIn, type SiteLang } from "./site-language";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
 
@@ -134,12 +135,15 @@ export async function getMatches(input: {
   gaps: Gap[];
   lens: Lens;
   personaId?: string | null;
+  /** What they wrote in "What do you already have?": on their own profile, where their offers come from. */
+  have?: string;
 }): Promise<MatchesResponse> {
   const { personaId, lens } = input;
   const me = personaId ? getProfile(personaId) : undefined;
   const candidates = shortlist({ lens, goal: input.goal, gaps: input.gaps, personaId, limit: POOL_SIZE });
-  // What the user can offer each candidate, decided in code from their survey answers (null when nothing fits).
-  const meRaw = personaId ? getPersona(personaId) : undefined;
+  // What the user can offer each candidate, decided in code (null when nothing fits): from a persona's
+  // survey answers, or on their own profile from the offers their own words state (lib/own-offers.ts).
+  const meRaw = personaId ? getPersona(personaId) : ownPersona(await ownOffers(input.have ?? ""));
   const giveBackOf = (id: string) => giveBackFor(meRaw, getPersona(id));
 
   let picks: { id: string; why: string }[] = [];

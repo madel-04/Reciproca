@@ -157,6 +157,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
             gaps: chosen,
             lens,
             personaId: persona?.id ?? null,
+            have,
           });
         }
         if (id === runId.current) setResults((r) => ({ ...r, [lens]: data }));
@@ -171,7 +172,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
           });
       }
     },
-    [gaps, gapEdits, results, demo, goal, selected, persona],
+    [gaps, gapEdits, results, demo, goal, have, selected, persona],
   );
 
   /** Reword a gap or add one (a new own-gap id); null forgets the change, and with it an added gap. */

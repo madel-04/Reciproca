@@ -3,10 +3,9 @@
 import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { dictate, recogniserClass, type Dictation, type VoiceLang } from "@/lib/dictation";
-import { voiceLangFor, type SiteLang } from "@/lib/site-language";
+import { voiceLangFor } from "@/lib/site-language";
 import { cn } from "@/lib/utils";
 import { useT } from "./i18n";
-import { LanguageMenu } from "./language-menu";
 import { useSiteLang } from "./site-language";
 
 type Target = { field: string; text: string; onText: (text: string) => void };
@@ -20,7 +19,7 @@ export function useVoice() {
     () => recogniserClass() !== null,
     () => false,
   );
-  // The page's language (components/site-language.ts): the header's menu changes it too.
+  // The page's language (components/site-language.ts), chosen in the header.
   const lang: VoiceLang = voiceLangFor(useSiteLang());
   const messages = useT().voice;
   const [active, setActive] = useState<{ field: string; listening: boolean } | null>(null);
@@ -35,14 +34,14 @@ export function useVoice() {
     setError(null);
   };
 
-  const start = ({ field, text, onText }: Target, inLang = lang) => {
+  const start = ({ field, text, onText }: Target) => {
     cancel();
     const Recogniser = recogniserClass();
     if (!Recogniser) return;
     setActive({ field, listening: false });
     session.current = dictate({
       Recogniser,
-      lang: inLang,
+      lang,
       messages,
       text,
       onText,
@@ -61,11 +60,8 @@ export function useVoice() {
     setActive(null);
   };
 
-  /** Called by the language menu beside the microphone, before the page's language changes. */
-  const pickLang = (next: SiteLang) => {
-    // The recogniser can't change language halfway.
-    if (voiceLangFor(next) !== lang && active) stop();
-  };
+  // The recogniser can't change language halfway, so a new page language ends what was being said.
+  useEffect(() => () => session.current?.stop(), [lang]);
 
   useEffect(
     () => () => {
@@ -75,7 +71,7 @@ export function useVoice() {
     [],
   );
 
-  return { supported, lang, pickLang, active, error, start, stop, cancel };
+  return { supported, active, error, start, stop, cancel };
 }
 
 /** Sits in the corner of a field. Absent where the browser has no recogniser. */
@@ -116,20 +112,6 @@ export function VoiceButton(props: {
       {listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4.5" />}
     </button>
   );
-}
-
-/**
- * The recogniser has to be told which language to expect (it can't detect it), so the choice
- * stays, but small: "ES ▾" beside the microphone. It is the page's language, the same as the header's.
- */
-export function VoiceLanguageMenu({ voice, className }: { voice: Voice; className?: string }) {
-  if (!voice.supported) return null;
-  return <VoiceMenu voice={voice} className={className} />;
-}
-
-function VoiceMenu({ voice, className }: { voice: Voice; className?: string }) {
-  const t = useT().voice;
-  return <LanguageMenu heading={t.speakIn} label={t.language} onPick={voice.pickLang} className={className} />;
 }
 
 export function VoiceError({ voice, field }: { voice: Voice; field: string }) {

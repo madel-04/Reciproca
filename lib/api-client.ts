@@ -75,7 +75,8 @@ export const api = {
     }
     return readGapsStream(res, onGap);
   },
-  matches: (body: { goal: string; gaps: Gap[]; lens: Lens; personaId?: string | null }) =>
+  /** `have`: what they wrote about themselves; on their own profile, where "Why they might reply" comes from. */
+  matches: (body: { goal: string; gaps: Gap[]; lens: Lens; personaId?: string | null; have?: string }) =>
     post<MatchesResponse>("/api/matches", body),
   intro: (body: {
     personaId?: string | null;

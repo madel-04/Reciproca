@@ -1,6 +1,6 @@
 "use client";
 
-// The page's language, shared by every menu that shows it (header, beside each microphone) and remembered between visits.
+// The page's language, chosen in the header and remembered between visits.
 import { useSyncExternalStore } from "react";
 import { closestLang } from "@/lib/dictation";
 import { isSiteLang, siteLangOf, type SiteLang } from "@/lib/site-language";
