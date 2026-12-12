@@ -1,4 +1,4 @@
-// Example chips on the Goal screen. Each one is a real persona from the kit (translated to English).
+// The "Start as a real person" menu on the Goal screen. Each one is a real persona from the kit (translated to English).
 export type Example = { personaId: string; label: string; goal: string; have: string };
 
 /** Default persona for Demo mode. */

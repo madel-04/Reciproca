@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Loader2, X } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import { ArrowRight, Check, ChevronDown, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EXAMPLES, type Example } from "@/lib/examples";
@@ -58,6 +59,13 @@ export function GoalScreen(props: {
             props.onSubmit();
           }}
         >
+          <PersonaMenu
+            current={props.persona}
+            onPick={(ex) => {
+              voice.cancel();
+              props.onExample(ex);
+            }}
+          />
           <div className="relative">
             {/* The button is a sibling of the label, so it isn't read out as part of the field's name. */}
             <div className="relative">
@@ -144,7 +152,7 @@ export function GoalScreen(props: {
             </Button>
             {askForGoal && (
               <p id="goal-missing" role="alert" className="type-caption animate-rise text-muted-foreground">
-                Write your goal first, or pick a person below.
+                Write your goal first, or pick a person above.
               </p>
             )}
             {props.persona && !askForGoal && (
@@ -164,36 +172,59 @@ export function GoalScreen(props: {
         </form>
       </div>
 
-      <div
-        role="group"
-        aria-labelledby="examples-label"
-        className="glass relative grid items-center gap-1 p-2 lg:grid-flow-col lg:short:p-1"
-      >
-        <p id="examples-label" className="type-caption px-4 text-muted-foreground max-lg:pt-2 max-lg:pb-1 lg:pr-6">
-          Or start as a real person
-        </p>
-        {EXAMPLES.map((ex) => {
-          const [name, about] = ex.label.split(" · ");
-          return (
-            <button
-              key={ex.personaId}
-              type="button"
-              aria-pressed={props.persona?.id === ex.personaId}
-              onClick={() => {
-                voice.cancel();
-                props.onExample(ex);
-              }}
-              className="flex items-center gap-3.5 rounded-[1.25rem] px-4 py-2 text-left lg:short:py-1 transition-colors duration-200 hover:bg-foreground/8 aria-pressed:bg-foreground/14"
-            >
-              <Planet id={ex.personaId} color={CONTACT_COLOR} size={30} />
-              <span>
-                <span className="type-card block">{name}</span>
-                <span className="type-caption block text-muted-foreground first-letter:uppercase">{about}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
     </section>
+  );
+}
+
+/** "Start as a real person": fills the form with a persona's goal, what they have, and their survey and network. */
+function PersonaMenu(props: { current: { id: string; label: string } | null; onPick: (ex: Example) => void }) {
+  const current = EXAMPLES.find((ex) => ex.personaId === props.current?.id);
+  const currentName = current?.label.split(" · ")[0];
+  return (
+    <div className="-mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 short:-mb-0.5">
+      <span id="persona-menu-label" className="type-caption text-muted-foreground">
+        Start as a real person:
+      </span>
+      <Menu.Root>
+        <Menu.Trigger
+          aria-labelledby="persona-menu-label persona-menu-value"
+          className="type-caption flex h-9 items-center gap-1 rounded-full border border-border px-3.5 font-medium transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-foreground/14"
+        >
+          <span id="persona-menu-value">{currentName ?? "Pick a person"}</span>
+          <ChevronDown className="size-3.5 opacity-70" aria-hidden />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
+            <Menu.Popup className="glass min-w-72 rounded-2xl! p-1.5 outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+              {/* Controlled by the chosen persona; picking the same one again refills the fields. */}
+              <Menu.RadioGroup value={props.current?.id ?? ""}>
+                {EXAMPLES.map((ex) => {
+                  const [name, about] = ex.label.split(" · ");
+                  return (
+                    <Menu.RadioItem
+                      key={ex.personaId}
+                      value={ex.personaId}
+                      label={name}
+                      closeOnClick
+                      onClick={() => props.onPick(ex)}
+                      className="grid cursor-default grid-cols-[30px_1fr_1rem] items-center gap-x-3 rounded-xl px-3 py-2 outline-none select-none data-highlighted:bg-foreground/10"
+                    >
+                      <Planet id={ex.personaId} color={CONTACT_COLOR} size={30} />
+                      <span className="min-w-0">
+                        <span className="type-card block">{name}</span>
+                        <span className="type-caption block text-muted-foreground first-letter:uppercase">{about}</span>
+                      </span>
+                      <Menu.RadioItemIndicator>
+                        <Check className="size-4" strokeWidth={2.5} aria-hidden />
+                      </Menu.RadioItemIndicator>
+                    </Menu.RadioItem>
+                  );
+                })}
+              </Menu.RadioGroup>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    </div>
   );
 }
