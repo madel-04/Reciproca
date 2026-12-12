@@ -1,19 +1,74 @@
 // Browser-side fetch helpers for the API routes.
 import type { DemoBundle, Gap, GapsResponse, Lens, MatchesResponse } from "./types";
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+/** Open the app with ?fresh=1 to make every API call skip the server cache (lib/cache.ts). */
+const fresh = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fresh");
+
+function send(url: string, body: unknown): Promise<Response> {
+  return fetch(fresh() ? `${url}?fresh=1` : url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+}
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const res = await send(url, body);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
   return data as T;
 }
 
+/** One line of the /api/gaps stream. */
+export type GapsEvent =
+  | { type: "gap"; gap: Gap }
+  | { type: "done"; value: GapsResponse; cache?: string }
+  | { type: "error"; error: string; status?: number };
+
+/**
+ * Read the /api/gaps stream (newline-delimited JSON): `onGap` gets each gap as it arrives,
+ * and the promise resolves with the full answer from the "done" line.
+ */
+export async function readGapsStream(res: Response, onGap?: (gap: Gap) => void): Promise<GapsResponse> {
+  if (!res.body) throw new Error("Empty response from /api/gaps");
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const handle = (line: string): GapsResponse | undefined => {
+    if (!line.trim()) return undefined;
+    const event = JSON.parse(line) as GapsEvent;
+    if (event.type === "gap") onGap?.(event.gap);
+    else if (event.type === "error") throw new Error(event.error);
+    else if (event.type === "done") return event.value;
+    return undefined;
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const result = handle(line);
+      if (result) return result;
+    }
+    if (done) {
+      const result = handle(buffer);
+      if (result) return result;
+      throw new Error("The gaps stream ended before the answer was complete");
+    }
+  }
+}
+
 export const api = {
-  gaps: (body: { goal: string; have: string; personaId?: string | null }) => post<GapsResponse>("/api/gaps", body),
+  /** The gaps; pass `onGap` to get each one as soon as it is written (#18). */
+  gaps: async (body: { goal: string; have: string; personaId?: string | null }, onGap?: (gap: Gap) => void): Promise<GapsResponse> => {
+    const res = await send("/api/gaps", body);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error ?? `Request failed (${res.status})`);
+    }
+    return readGapsStream(res, onGap);
+  },
   matches: (body: { goal: string; gaps: Gap[]; lens: Lens; personaId?: string | null }) =>
     post<MatchesResponse>("/api/matches", body),
   intro: (body: { personaId?: string | null; matchId: string; via?: string | null; shorter?: boolean; previous?: string }) =>

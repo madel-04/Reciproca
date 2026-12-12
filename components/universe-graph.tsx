@@ -38,7 +38,7 @@ function hexA(hex: string, alpha: number) {
 export default function UniverseGraph(props: {
   meName: string;
   contacts: Contact[];
-  matches: Match[]; // includes wildcard last
+  matches: Match[]; // includes the wildcards last, when they are switched on
   highlight: string | null;
   onSelect: (matchId: string | null) => void; // null: clicked empty space
 }) {
@@ -71,12 +71,15 @@ export default function UniverseGraph(props: {
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
-    // farthest (lib/graph-layout.ts). The wildcard comes last and sits beyond every ring, so
-    // it goes to the upper right, towards a corner of the panel. Without one, the first
-    // match starts half a step from the top.
+    // farthest (lib/graph-layout.ts). Wildcards come last and sit beyond every ring, so
+    // one goes to the upper right, towards a corner of the panel, and several spread around
+    // the right side, where there is width to spare. Without any, the first match starts
+    // half a step from the top.
     const n = props.matches.length;
     const step = (2 * Math.PI) / Math.max(n, 1);
-    const offset = props.matches[n - 1]?.lens === "wildcard" ? WILDCARD_ANGLE + step : -Math.PI / 2 + step / 2;
+    const wild = props.matches.filter((m) => m.lens === "wildcard").length;
+    const lastWild = wild === 1 || wild === n ? WILDCARD_ANGLE : ((wild - 1) / 2) * step;
+    const offset = wild ? lastWild + step : -Math.PI / 2 + step / 2;
     props.matches.forEach((m, i) => {
       const color = colorOf(m);
       nodes.push({

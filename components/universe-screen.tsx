@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { LENSES, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
+import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { visibleMatches } from "@/lib/visible-matches";
+import { wildcardsOf } from "@/lib/wildcards";
 import { MatchCard, MatchSkeleton } from "./match-card";
 import { Notice } from "./notice";
 
@@ -18,6 +19,8 @@ export function UniverseScreen(props: {
   highlight: string | null;
   onToggleLens: (l: Lens) => void;
   onRetryLens: (l: Lens) => void;
+  wildcardOn: boolean;
+  onToggleWildcard: () => void;
   onHighlight: (id: string | null) => void;
   onIntro: (m: Match) => void;
 }) {
@@ -28,8 +31,8 @@ export function UniverseScreen(props: {
 
   // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
   const matches = visibleMatches(active.map((l) => l.id), props.results);
-  const wildcard = first?.wildcard ?? null;
-  const all = wildcard ? [...matches, wildcard] : matches;
+  const wildcards = wildcardsOf(first);
+  const all = props.wildcardOn ? [...matches, ...wildcards] : matches;
   const anyLoading = active.some((l) => props.loading.has(l.id));
   const failed = active.filter((l) => props.errors[l.id]);
 
@@ -68,29 +71,25 @@ export function UniverseScreen(props: {
 
       {/* No blur on this screen: only open sky is behind the glass, and it would slow the camera move. */}
       <div className="glass relative flex min-h-0 flex-col p-2 backdrop-filter-none! lg:w-[25rem] xl:w-[27rem]">
-        <div className="flex shrink-0 gap-1 rounded-full bg-foreground/6 p-1" role="group" aria-label="Lenses">
-          {LENSES.map((l) => {
-            const on = props.lensesOn.has(l.id);
-            return (
-              <button
-                key={l.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => props.onToggleLens(l.id)}
-                className="type-caption flex flex-auto items-center justify-center gap-2 rounded-full px-2.5 py-2 font-medium whitespace-nowrap max-sm:gap-1.5 max-sm:px-1.5 max-sm:text-xs text-foreground/60 transition-colors duration-200 hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
-              >
-                {props.loading.has(l.id) ? (
-                  <Loader2 className="size-2.5 animate-spin" style={{ color: l.color }} strokeWidth={4} />
-                ) : (
-                  <span
-                    className="size-2.5 rounded-full border-2 transition-colors"
-                    style={{ borderColor: l.color, background: on ? l.color : "transparent" }}
-                  />
-                )}
-                {l.label}
-              </button>
-            );
-          })}
+        <div className="grid shrink-0 grid-cols-2 gap-1 rounded-[1.375rem] bg-foreground/6 p-1" role="group" aria-label="Lenses">
+          {LENSES.map((l) => (
+            <Toggle
+              key={l.id}
+              label={l.label}
+              color={l.color}
+              on={props.lensesOn.has(l.id)}
+              loading={props.loading.has(l.id)}
+              onClick={() => props.onToggleLens(l.id)}
+            />
+          ))}
+          {wildcards.length > 0 && (
+            <Toggle
+              label={wildcards.length > 1 ? `Wildcards (${wildcards.length})` : "Wildcard"}
+              color={WILDCARD_COLOR}
+              on={props.wildcardOn}
+              onClick={props.onToggleWildcard}
+            />
+          )}
         </div>
 
         <div
@@ -131,6 +130,27 @@ export function UniverseScreen(props: {
         </div>
       </div>
     </section>
+  );
+}
+
+function Toggle(props: { label: string; color: string; on: boolean; loading?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.on}
+      onClick={props.onClick}
+      className="type-caption flex items-center justify-center gap-2 rounded-full px-2.5 py-1.5 font-medium whitespace-nowrap text-foreground/60 transition-colors duration-200 hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
+    >
+      {props.loading ? (
+        <Loader2 className="size-2.5 animate-spin" style={{ color: props.color }} strokeWidth={4} />
+      ) : (
+        <span
+          className="size-2.5 rounded-full border-2 transition-colors"
+          style={{ borderColor: props.color, background: props.on ? props.color : "transparent" }}
+        />
+      )}
+      {props.label}
+    </button>
   );
 }
 

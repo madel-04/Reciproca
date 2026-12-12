@@ -14,7 +14,9 @@
     "evidence": "tsx --env-file-if-exists=.env.local scripts/build-evidence.ts",
     "evidence:report": "tsx --env-file-if-exists=.env.local scripts/build-evidence.ts --report",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "demo:derived": "tsx scripts/refresh-demo-derived.ts",
+    "nova:login": "tsx --env-file-if-exists=.env.local scripts/nova-login.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -34,6 +34,7 @@ export function TalentUniverse() {
 
   // Step 3
   const [lensesOn, setLensesOn] = useState<Set<Lens>>(new Set(ALL_LENSES));
+  const [wildcardOn, setWildcardOn] = useState(true);
   const [results, setResults] = useState<Partial<Record<Lens, MatchesResponse>>>({});
   const [lensLoading, setLensLoading] = useState<Set<Lens>>(new Set());
   const [lensErrors, setLensErrors] = useState<Partial<Record<Lens, string>>>({});
@@ -247,6 +248,8 @@ export function TalentUniverse() {
             highlight={highlight}
             onToggleLens={toggleLens}
             onRetryLens={(l) => loadLens(l, { force: true })}
+            wildcardOn={wildcardOn}
+            onToggleWildcard={() => setWildcardOn((on) => !on)}
             onHighlight={setHighlight}
             onIntro={openIntro}
           />

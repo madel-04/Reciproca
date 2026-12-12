@@ -1,10 +1,12 @@
 // Core product logic shared by the API routes and scripts/build-demo.ts. Server-only.
 import { z } from "zod";
-import { askJSON, askText, hasApiKey } from "./claude";
+import { askJSON, askText, hasApiKey, streamJSON } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
+import { completedGaps } from "./gap-stream";
+import { giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
-import { findWildcard, getNovaProfile } from "./nova";
+import { findWildcards, getNovaProfile } from "./nova";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
 
 // ---------- Gaps ----------
@@ -49,9 +51,21 @@ function networkContext(personaId: string): string {
   return lines.join("\n");
 }
 
-export async function getGaps(input: { goal: string; have: string; personaId?: string | null }): Promise<GapsResponse> {
+/** Most gaps shown. */
+export const MAX_GAPS = 4;
+const GapItemSchema = GapsSchema.shape.gaps.element;
+
+type GapsInput = { goal: string; have: string; personaId?: string | null };
+
+/**
+ * The gaps, streamed: `onGap` gets each gap as soon as Claude has finished writing it
+ * (ids g1…g4, in order). Resolves with the full answer, which is the one to keep: it is
+ * schema-checked and also holds the "overlooked" line.
+ */
+export async function streamGaps(input: GapsInput, onGap: (gap: Gap) => void = () => {}): Promise<GapsResponse> {
   const ctx = input.personaId ? personaContext(input.personaId) : "";
-  const out = await askJSON(GapsSchema, {
+  let sent = 0;
+  const out = await streamJSON(GapsSchema, {
     system: GAPS_SYSTEM,
     user: [
       `Goal: ${input.goal}`,
@@ -59,18 +73,32 @@ export async function getGaps(input: { goal: string; have: string; personaId?: s
       ctx ? `\nTheir real survey data (Spanish, use it as evidence):\n${ctx}` : "",
       input.personaId ? `\nTheir network:\n${networkContext(input.personaId)}` : "",
     ].join("\n"),
+    onText: (snapshot) => {
+      const done = completedGaps(snapshot);
+      while (sent < Math.min(done.length, MAX_GAPS)) {
+        const gap = GapItemSchema.safeParse(done[sent]);
+        if (!gap.success) return; // the final answer still carries it
+        sent++;
+        onGap({ ...gap.data, id: `g${sent}` });
+      }
+    },
   });
   return {
-    gaps: out.gaps.slice(0, 4).map((g, i) => ({ ...g, id: `g${i + 1}` })),
+    gaps: out.gaps.slice(0, MAX_GAPS).map((g, i) => ({ ...g, id: `g${i + 1}` })),
     overlooked: out.overlooked,
   };
+}
+
+/** The gaps in one go (scripts, and anything that doesn't need them as they arrive). */
+export function getGaps(input: GapsInput): Promise<GapsResponse> {
+  return streamGaps(input);
 }
 
 // ---------- Matches ----------
 
 /** Matches returned per lens. The UI shows 3 per lens and uses the rest to replace people already shown under another lens. */
 export const PICKS_PER_LENS = 5;
-const POOL_SIZE = 40;
+export const POOL_SIZE = 40;
 
 const RerankSchema = z.object({
   picks: z
@@ -93,6 +121,9 @@ export async function getMatches(input: {
   const { personaId, lens } = input;
   const me = personaId ? getProfile(personaId) : undefined;
   const candidates = shortlist({ lens, goal: input.goal, gaps: input.gaps, personaId, limit: POOL_SIZE });
+  // What the user can offer each candidate, decided in code from their survey answers (null when nothing fits).
+  const meRaw = personaId ? getPersona(personaId) : undefined;
+  const giveBackOf = (id: string) => giveBackFor(meRaw, getPersona(id));
 
   let picks: { id: string; why: string }[] = [];
   if (hasApiKey() && candidates.length) {
@@ -103,14 +134,15 @@ export async function getMatches(input: {
           {
             const path = personaId ? warmPath(personaId, p.id) : null;
             const reach = path ? `reachable via ${path.hops.slice(1, -1).map((h) => h.name).join(" → ") || "direct"} (${path.strength})` : "no mutual contact";
-            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach}`;
+            const offer = giveBackOf(p.id)?.text ?? "nothing specific";
+            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach} | the user can offer: ${offer}`;
           },
         )
         .join("\n");
       const out = await askJSON(RerankSchema, {
         system: `You pick the best people for a networking intro, ranked. Lens: ${LENS_BRIEF[lens]}.
 Only pick someone if talking to them would clearly help close one of the user's gaps; a shared generic theme (e.g. "also freelance") is not enough. Skip anyone the user would have to apologise for contacting.
-When two candidates are about equally good, prefer the one reachable through a mutual contact.
+When two candidates are about equally good, prefer the one reachable through a mutual contact, then the one the user can offer something to ("the user can offer").
 Write each "why" to the user, in second person, naming the shared problem concretely.`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
           .map((g) => `- [${g.type}] ${g.title}: ${g.why}`)
@@ -144,15 +176,18 @@ Write each "why" to the user, in second person, naming the shared problem concre
       warmPath: personaId ? warmPath(personaId, id) : null,
       source: "dataset",
       score: strength.get(id) ?? null,
+      giveBack: giveBackOf(id)?.text ?? null,
     };
   });
 
+  const wildcards = await findWildcards({ goal: input.goal, gaps: input.gaps, personaId });
   return {
     lens,
     me: { id: personaId ?? null, name: me?.name ?? "You" },
     contacts: personaId ? contactsOf(personaId) : [],
     matches,
-    wildcard: await findWildcard({ goal: input.goal, gaps: input.gaps, personaId }),
+    wildcard: wildcards[0] ?? null,
+    wildcards,
     doors: personaId && me ? doorsToCompanies(personaId, me.target_companies.map((c) => c.id)).slice(0, 5) : [],
   };
 }
@@ -161,13 +196,25 @@ Write each "why" to the user, in second person, naming the shared problem concre
 
 const LANG: Record<string, string> = { es: "Spanish", ca: "Catalan", en: "English" };
 
-export async function getIntro(input: {
+type IntroInput = {
   personaId?: string | null;
   matchId: string;
   via?: string | null;
   shorter?: boolean;
   previous?: string;
-}): Promise<string> {
+};
+
+export async function getIntro(input: IntroInput): Promise<string> {
+  const { system, user } = introPrompt(input);
+  return askText({ system, user, maxTokens: 2000 });
+}
+
+/**
+ * The prompt for an intro message (pure, so it can be tested without an API key).
+ * When the sender can genuinely offer the target something (lib/give-back.ts, computed
+ * here from both survey rows, never taken from the client), the message leads with it.
+ */
+export function introPrompt(input: IntroInput): { system: string; user: string; giveBack: GiveBack | null } {
   const me = input.personaId ? getProfile(input.personaId) : undefined;
   const meRaw = input.personaId ? getPersona(input.personaId) : undefined;
   const target = getProfile(input.matchId);
@@ -177,12 +224,21 @@ export async function getIntro(input: {
   const viaTrigger = via?.reply_trigger || "";
   const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
   const rel = input.personaId && input.via ? warmPath(input.personaId, input.via)?.hops[1] : undefined;
+  const giveBack = target ? giveBackFor(meRaw, getPersona(input.matchId)) : null;
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
 Rules: max 60 words. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
 One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.
 Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.
-If you offer something in return, it must come from what the sender can help with.`;
+If you offer something in return, it must come from what the sender can help with.
+When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.`;
+
+  const targetName = target?.name ?? nova?.name ?? "the target";
+  const offer = giveBack
+    ? `Offer to lead with: the sender can help ${targetName} with "${giveBack.offer}" (the sender's own survey answer), and ${targetName} is looking to "${giveBack.goal}" (their own survey answer). In English: ${giveBack.text}${
+        via ? ` Mention it as something the sender could do for ${targetName}, so ${via.name} sees why the intro is worth making.` : ""
+      }`
+    : "";
 
   const who = target
     ? `${target.name}, ${target.role} in ${target.city}. ${target.summary}`
@@ -197,15 +253,18 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}`
 
   const user = [
     brief,
-    `What makes ${target?.name ?? nova?.name ?? "the target"} reply: ${targetTrigger || "unknown"} (mention what would make the intro worth their time).`,
+    offer,
+    `What makes ${targetName} reply: ${targetTrigger || "unknown"} (mention what would make the intro worth their time).`,
     `Sender: ${me ? `${me.name}, ${me.role}, ${me.city}. ${me.summary}` : "unknown"}`,
     me?.can_help_with.length ? `Sender can help others with: ${me.can_help_with.join("; ")}` : "",
     input.personaId ? `Sender facts (their own survey answers and job history):\n${personaContext(input.personaId)}` : "",
     meRaw ? `Sender's goal (their words): ${meRaw.p11_conexiones_que_buscas ?? ""} ${meRaw.p09_reto_profesional ?? ""}` : "",
-    input.shorter && input.previous ? `\nRewrite this previous draft to be about half as long, same tone:\n${input.previous}` : "",
+    input.shorter && input.previous
+      ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
 
-  return askText({ system, user, maxTokens: 2000 });
+  return { system, user, giveBack };
 }
