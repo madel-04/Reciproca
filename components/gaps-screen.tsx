@@ -8,17 +8,17 @@ import { LoadingSteps } from "./loading-steps";
 import { applyGapEdits, isOwnGap, MAX_GAP_TITLE, newOwnGapId, type GapEdits } from "@/lib/gap-edits";
 import { splitOverlooked } from "@/lib/overlooked";
 import { cn } from "@/lib/utils";
+import type { Messages } from "@/lib/i18n";
 import type { Gap, GapType, GapsResponse } from "@/lib/types";
+import { useT, useTr } from "./i18n";
 
-const TYPES: Record<GapType, { label: string; Icon: LucideIcon }> = {
-  people: { label: "People", Icon: Users },
-  knowledge: { label: "Knowledge", Icon: Lightbulb },
-  visibility: { label: "Visibility", Icon: Eye },
-  access: { label: "Access", Icon: DoorOpen },
-  skill: { label: "Skill", Icon: Wrench },
-};
+const ICONS: Record<GapType, LucideIcon> = { people: Users, knowledge: Lightbulb, visibility: Eye, access: DoorOpen, skill: Wrench };
 
-const typeOf = (g: Gap) => (isOwnGap(g.id) ? { label: "Added by you", Icon: UserPen } : (TYPES[g.type] ?? TYPES.people));
+function typeOf(g: Gap, t: Messages["gaps"]): { label: string; Icon: LucideIcon } {
+  if (isOwnGap(g.id)) return { label: t.own, Icon: UserPen };
+  const type = ICONS[g.type] ? g.type : "people";
+  return { label: t.types[type], Icon: ICONS[type] };
+}
 
 /** Skeletons shown at first: the most gaps Claude gives (MAX_GAPS in lib/engine.ts, which is server-only). */
 const EXPECTED_GAPS = 4;
@@ -41,6 +41,10 @@ export function GapsScreen(props: {
   onNext: () => void;
 }) {
   const { data, loading } = props;
+  const t = useT().gaps;
+  const tr = useTr();
+  /** Claude's words are translated; a gap they wrote or reworded stays as they wrote it. */
+  const titleOf = (g: Gap) => (isOwnGap(g.id) || props.edits[g.id] != null ? g.title : tr(g.title));
   /** The gap being written, and its edit before that, to go back to on Cancel. */
   const [editing, setEditing] = useState<{ id: string; before: string | null } | null>(null);
   /** Where the keyboard goes when the editor closes: that gap's edit button, or "add". */
@@ -72,10 +76,10 @@ export function GapsScreen(props: {
   return (
     <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-center gap-5 px-4 py-5 short:gap-4 short:py-4 shorter:gap-3 shorter:py-2.5 lg:px-6">
       <div className="space-y-2 short:space-y-1 lg:pl-2">
-        <h1 className="type-screen">Here&apos;s what&apos;s missing.</h1>
+        <h1 className="type-screen">{t.title}</h1>
         {/* They wrote this a moment ago: a reminder is enough. */}
         <p className="type-caption max-w-[46rem] truncate text-muted-foreground" title={props.goal}>
-          For your goal: {props.goal}
+          {t.forGoal(props.goal)}
         </p>
         {loading && props.loadingSteps?.length ? <LoadingSteps steps={props.loadingSteps} className="text-foreground/80" /> : null}
       </div>
@@ -85,14 +89,14 @@ export function GapsScreen(props: {
         <div className="grid gap-3 shorter:gap-2 sm:grid-cols-2">
           {shown.map((g, i) => {
             const on = props.selected.has(g.id);
-            const { label, Icon } = typeOf(g);
+            const { label, Icon } = typeOf(g, t);
             return (
               <div key={g.id} style={{ "--i": i } as React.CSSProperties} className="relative flex animate-rise sm:last:odd:col-span-2">
                 {editing?.id === g.id ? (
                   <GapEditor
                     label={label}
                     Icon={Icon}
-                    value={props.edits[g.id] ?? g.title}
+                    value={props.edits[g.id] ?? titleOf(g)}
                     own={isOwnGap(g.id)}
                     isNew={isOwnGap(g.id) && editing.before === null}
                     onChange={(title) => props.onEdit(g.id, title)}
@@ -124,8 +128,8 @@ export function GapsScreen(props: {
                         </span>
                       </span>
                       <span className={cn("transition-opacity duration-200", !on && "opacity-60")}>
-                        <span className="type-lead mt-2.5 block wrap-anywhere short:mt-1.5">{g.title}</span>
-                        {g.why && <span className="type-caption mt-2 block text-pretty text-muted-foreground short:mt-1.5">{g.why}</span>}
+                        <span className="type-lead mt-2.5 block wrap-anywhere short:mt-1.5">{titleOf(g)}</span>
+                        {g.why && <span className="type-caption mt-2 block text-pretty text-muted-foreground short:mt-1.5">{tr(g.why)}</span>}
                       </span>
                     </button>
                     {/* Beside the card's button, not inside it. Only for gaps that count: a dropped one has nothing to reword. */}
@@ -134,8 +138,8 @@ export function GapsScreen(props: {
                         type="button"
                         autoFocus={returnTo === g.id}
                         onClick={() => setEditing({ id: g.id, before: props.edits[g.id] ?? null })}
-                        aria-label={`Edit gap: ${g.title}`}
-                        title="Edit"
+                        aria-label={t.editGap(titleOf(g))}
+                        title={t.edit}
                         className="absolute top-5 right-15 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground short:top-4 short:right-13 short:size-7 shorter:top-3 shorter:right-12"
                       >
                         <Pencil className="size-4" />
@@ -168,7 +172,7 @@ export function GapsScreen(props: {
               style={{ "--i": shown.length + pending } as React.CSSProperties}
               className="glass-cell type-body flex animate-rise items-center justify-center gap-2 border-dashed! px-5 py-3.5 text-muted-foreground hover:text-foreground disabled:opacity-50 short:py-2.5 shorter:py-2 sm:last:odd:col-span-2"
             >
-              <Plus className="size-4" /> Add your own gap
+              <Plus className="size-4" /> {t.add}
             </button>
           )}
         </div>
@@ -178,12 +182,13 @@ export function GapsScreen(props: {
         <div className="glass relative space-y-5 p-6 short:space-y-4 short:p-5 lg:sticky lg:bottom-4">
           {overlooked && (
             <div style={{ "--i": total } as React.CSSProperties} className="animate-rise border-b border-border pb-5 short:pb-4">
+              {/* Who or what is translated on its own, so it can keep its large type. */}
               <p className={overlooked.what ? "type-lead" : "type-body"}>
-                {overlooked.lead}
-                {overlooked.what && <span className="text-primary">{overlooked.what}</span>}
+                {overlooked.what ? t.overlooking : tr(overlooked.lead)}
+                {overlooked.what && <span className="text-primary">{tr(overlooked.what)}</span>}
                 {overlooked.mark}
               </p>
-              {overlooked.rest && <p className="type-caption mt-2 text-pretty text-muted-foreground">{overlooked.rest}</p>}
+              {overlooked.rest && <p className="type-caption mt-2 text-pretty text-muted-foreground">{tr(overlooked.rest)}</p>}
             </div>
           )}
           <p className="flex items-baseline gap-2" aria-live="polite">
@@ -191,19 +196,15 @@ export function GapsScreen(props: {
               <>
                 <span className="text-4xl font-semibold tracking-[-0.05em] tabular-nums">{chosen}</span>
                 <span className="type-body text-muted-foreground">
-                  {loading
-                    ? `${chosen === 1 ? "gap" : "gaps"} selected, still looking…`
-                    : chosen === 0
-                      ? "gaps selected. Pick at least one."
-                      : `of ${total} gaps to solve`}
+                  {loading ? t.stillLooking(chosen) : chosen === 0 ? t.pickOne : t.ofTotal(total)}
                 </span>
               </>
             ) : (
-              <span className="type-body text-muted-foreground">Comparing your goal with what you have…</span>
+              <span className="type-body text-muted-foreground">{t.comparing}</span>
             )}
           </p>
           <Button size="xl" className="w-full" disabled={loading || !data || chosen === 0} onClick={props.onNext}>
-            Explore the universes <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+            {t.next} <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
           </Button>
         </div>
       </div>
@@ -223,6 +224,7 @@ function GapEditor(props: {
   onCancel: () => void;
   onRemove: () => void;
 }) {
+  const t = useT().gaps;
   return (
     <form
       className={CARD}
@@ -240,7 +242,7 @@ function GapEditor(props: {
       <span className="field mt-2 w-full short:mt-1">
         <textarea
           autoFocus
-          aria-label={props.isNew ? "Your own gap" : "Gap"}
+          aria-label={props.isNew ? t.ownGap : t.gap}
           value={props.value}
           maxLength={MAX_GAP_TITLE}
           onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
@@ -251,20 +253,20 @@ function GapEditor(props: {
             e.preventDefault();
             e.currentTarget.form?.requestSubmit();
           }}
-          placeholder="Someone who has hired career changers"
+          placeholder={t.placeholder}
           className="max-h-[3lh] min-h-[1lh]"
         />
       </span>
       <span className="mt-3 flex w-full items-center gap-2 short:mt-2">
         <Button type="submit" size="lg" className="px-4">
-          {props.isNew ? "Add gap" : "Done"}
+          {props.isNew ? t.addGap : t.done}
         </Button>
         <Button type="button" variant="ghost" size="lg" className="px-4" onClick={props.onCancel}>
-          Cancel
+          {t.cancel}
         </Button>
         {props.own && !props.isNew && (
           <Button type="button" variant="ghost" size="lg" className="ml-auto px-4" onClick={props.onRemove}>
-            Remove
+            {t.remove}
           </Button>
         )}
       </span>

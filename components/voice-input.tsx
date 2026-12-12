@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
 import { dictate, recogniserClass, type Dictation, type VoiceLang } from "@/lib/dictation";
 import { voiceLangFor, type SiteLang } from "@/lib/site-language";
 import { cn } from "@/lib/utils";
+import { useT } from "./i18n";
 import { LanguageMenu } from "./language-menu";
 import { useSiteLang } from "./site-language";
 
@@ -21,6 +22,7 @@ export function useVoice() {
   );
   // The page's language (components/site-language.ts): the header's menu changes it too.
   const lang: VoiceLang = voiceLangFor(useSiteLang());
+  const messages = useT().voice;
   const [active, setActive] = useState<{ field: string; listening: boolean } | null>(null);
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
   const session = useRef<Dictation | null>(null);
@@ -41,6 +43,7 @@ export function useVoice() {
     session.current = dictate({
       Recogniser,
       lang: inLang,
+      messages,
       text,
       onText,
       // Only if still on: the microphone can open just after a click to stop.
@@ -88,6 +91,7 @@ export function VoiceButton(props: {
   const { voice, field, value, textarea } = props;
   const on = voice.active?.field === field;
   const listening = on && voice.active!.listening;
+  const t = useT().voice;
 
   // Keep the newest words in view in a field that scrolls.
   useEffect(() => {
@@ -100,7 +104,7 @@ export function VoiceButton(props: {
       type="button"
       aria-label={props.label}
       aria-pressed={on}
-      title={on ? "Stop listening" : props.label}
+      title={on ? t.stop : props.label}
       onClick={() => (on ? voice.stop() : voice.start({ field, text: value, onText: props.onChange }))}
       className={cn(
         "grid size-9 place-items-center rounded-full transition-colors",
@@ -120,7 +124,12 @@ export function VoiceButton(props: {
  */
 export function VoiceLanguageMenu({ voice, className }: { voice: Voice; className?: string }) {
   if (!voice.supported) return null;
-  return <LanguageMenu heading="Speak in" label="Language" onPick={voice.pickLang} className={className} />;
+  return <VoiceMenu voice={voice} className={className} />;
+}
+
+function VoiceMenu({ voice, className }: { voice: Voice; className?: string }) {
+  const t = useT().voice;
+  return <LanguageMenu heading={t.speakIn} label={t.language} onPick={voice.pickLang} className={className} />;
 }
 
 export function VoiceError({ voice, field }: { voice: Voice; field: string }) {

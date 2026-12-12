@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "build-sky": "tsx scripts/build-sky.ts",
     "demo:derived": "tsx scripts/refresh-demo-derived.ts",
+    "translate-demo": "tsx --env-file-if-exists=.env.local scripts/translate-demo.ts",
     "nova:login": "tsx --env-file-if-exists=.env.local scripts/nova-login.ts"
   },
   "dependencies": {

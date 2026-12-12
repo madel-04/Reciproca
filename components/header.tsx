@@ -6,14 +6,11 @@ import { Button } from "@/components/ui/button";
 import { DEMO_PERSONAS, exampleFor } from "@/lib/examples";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./brand";
+import { useT, useTr } from "./i18n";
 import { LanguageMenu } from "./language-menu";
 
 export type Step = "goal" | "gaps" | "universe";
-const STEPS: { id: Step; label: string }[] = [
-  { id: "goal", label: "Goal" },
-  { id: "gaps", label: "Gaps" },
-  { id: "universe", label: "Universe" },
-];
+const STEPS: Step[] = ["goal", "gaps", "universe"];
 
 export function Header(props: {
   step: Step;
@@ -27,32 +24,33 @@ export function Header(props: {
   demoPersona?: string | null;
 }) {
   const current = props.demoActive ? props.demoPersona : null;
+  const t = useT().header;
   return (
     <div className="sticky top-0 z-30 h-(--header-height) shrink-0 px-4 pt-4 shorter:pt-2.5 lg:px-6">
       <header className="glass relative mx-auto grid h-15 shorter:h-13 max-w-[80rem] grid-cols-[1fr_auto] items-center rounded-full! pr-2.5 pl-5 sm:grid-cols-[1fr_auto_1fr]">
         <button
           onClick={() => props.onStep("goal")}
-          aria-label="Talent Universe, back to your goal"
+          aria-label={t.home}
           className="w-fit rounded-full"
         >
           <Wordmark compact={props.demoActive} />
         </button>
 
-        <nav aria-label="Steps" className="hidden items-center gap-1 sm:flex">
+        <nav aria-label={t.stepsLabel} className="hidden items-center gap-1 sm:flex">
           {STEPS.map((s) => {
-            const current = props.step === s.id;
+            const current = props.step === s;
             return (
               <button
-                key={s.id}
-                disabled={!props.reachable[s.id]}
+                key={s}
+                disabled={!props.reachable[s]}
                 aria-current={current ? "step" : undefined}
-                onClick={() => props.onStep(s.id)}
+                onClick={() => props.onStep(s)}
                 className={cn(
                   "rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:text-foreground/55",
                   current ? "bg-foreground/12 text-foreground" : "text-muted-foreground enabled:hover:text-foreground",
                 )}
               >
-                {s.label}
+                {t.steps[s]}
               </button>
             );
           })}
@@ -62,11 +60,11 @@ export function Header(props: {
           {props.demoActive && (
             <span className="type-caption flex items-center gap-2 whitespace-nowrap text-muted-foreground sm:max-lg:hidden">
               <span className="size-1.5 rounded-full bg-[var(--wildcard)]" />
-              {current ? `Demo: ${personaName(current)}` : "Demo data"}
+              {current ? t.demoOf(personaName(current)) : t.demoData}
             </span>
           )}
-          {/* The page's language: drafts are written in it and the microphone listens in it. */}
-          <LanguageMenu heading="Drafts and voice in" label="Page language" globe className="-mr-2 h-10 px-3" />
+          {/* The page's language: the interface, what it shows, the drafts and the microphone. */}
+          <LanguageMenu heading={t.language} label={t.languageLabel} globe className="-mr-2 h-10 px-3" />
           <DemoMenu current={current ?? null} loading={props.demoLoading} onPick={props.onDemo} />
         </div>
       </header>
@@ -83,20 +81,22 @@ const personaName = (id: string) => personaParts(id).name;
 
 /** The Demo button: a small menu of the personas with a precomputed bundle (DEMO_PERSONAS). */
 function DemoMenu(props: { current: string | null; loading: boolean; onPick: (personaId: string) => void }) {
+  const t = useT().header;
+  const tr = useTr();
   return (
     <Menu.Root>
       <Menu.Trigger
         disabled={props.loading}
         render={
           <Button variant="outline" className="h-10 gap-1.5 pr-4 pl-5">
-            Demo <ChevronDown className="size-4 opacity-70" aria-hidden />
+            {t.demo} <ChevronDown className="size-4 opacity-70" aria-hidden />
           </Button>
         }
       />
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
           <Menu.Popup className="glass min-w-64 rounded-2xl! p-1.5 outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-            <p className="type-caption px-3 pt-1.5 pb-1 text-muted-foreground">Try the demo as</p>
+            <p className="type-caption px-3 pt-1.5 pb-1 text-muted-foreground">{t.tryDemoAs}</p>
             {/* Controlled by the loaded bundle; picking the current persona again restarts its demo. */}
             <Menu.RadioGroup value={props.current ?? ""}>
               {DEMO_PERSONAS.map((id) => {
@@ -114,7 +114,7 @@ function DemoMenu(props: { current: string | null; loading: boolean; onPick: (pe
                     </Menu.RadioItemIndicator>
                     <span className="col-start-2 min-w-0">
                       <span className="type-card block">{name}</span>
-                      {about && <span className="type-caption block text-muted-foreground">{about}</span>}
+                      {about && <span className="type-caption block text-muted-foreground">{tr(about)}</span>}
                     </span>
                   </Menu.RadioItem>
                 );

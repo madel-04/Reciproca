@@ -9,6 +9,7 @@ import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type M
 import { cn } from "@/lib/utils";
 import { byStrength, topMatchIds, visibleMatches } from "@/lib/visible-matches";
 import { wildcardsOf } from "@/lib/wildcards";
+import { useT, useTr } from "./i18n";
 import { LoadingSteps } from "./loading-steps";
 import { MatchCard, MatchRow, MatchSkeleton } from "./match-card";
 import { Notice } from "./notice";
@@ -39,6 +40,7 @@ export function UniverseScreen(props: {
   const anyLoading = active.some((l) => props.loading.has(l.id));
   const { first, contacts, matches, wildcards, all, listed, top } = usePeople(props.lensesOn, props.results, props.wildcardOn, anyLoading);
   const failed = active.filter((l) => props.errors[l.id]);
+  const t = useT().universe;
 
   // Nobody is open until they are asked for, and only one person at a time.
   const open = all.find((m) => m.id === picked) ?? null;
@@ -90,7 +92,7 @@ export function UniverseScreen(props: {
     // No blur on this screen: only open sky is behind the glass, and it would slow the camera move.
     <section ref={rootRef} className="relative -mt-(--header-height) h-dvh min-h-[38rem] overflow-hidden md:min-h-[30rem]">
       <UniverseGraph
-        meName={first?.me.name ?? "You"}
+        meName={first?.me.name ?? t.you}
         contacts={contacts}
         matches={all}
         top={top}
@@ -111,17 +113,17 @@ export function UniverseScreen(props: {
           {/* A phone has no room to spare: there the graph speaks for itself. */}
           <div className="min-w-0 flex-1 basis-60 max-md:sr-only md:pt-1 md:pl-2">
             <div data-view="overlay" className="w-fit max-w-[24.5rem] shorter:max-w-[16.5rem]">
-              <h1 className="type-lead">A universe of possibilities.</h1>
-              <p className="type-caption text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
+              <h1 className="type-lead">{t.title}</h1>
+              <p className="type-caption text-muted-foreground">{t.subtitle}</p>
             </div>
           </div>
 
           <div data-view="controls" className="pointer-events-auto flex flex-wrap items-center gap-2 max-md:w-full md:ml-auto">
-            <div className="glass relative grid grid-cols-2 gap-1 rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full md:flex" role="group" aria-label="Lenses">
+            <div className="glass relative grid grid-cols-2 gap-1 rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full md:flex" role="group" aria-label={t.lensesLabel}>
               {LENSES.map((l) => (
                 <Toggle
                   key={l.id}
-                  label={l.label}
+                  label={t.lenses[l.id]}
                   color={l.color}
                   on={props.lensesOn.has(l.id)}
                   loading={props.loading.has(l.id)}
@@ -130,7 +132,7 @@ export function UniverseScreen(props: {
               ))}
               {wildcards.length > 0 && (
                 <Toggle
-                  label={wildcards.length > 1 ? `Wildcards (${wildcards.length})` : "Wildcard"}
+                  label={t.wildcards(wildcards.length)}
                   color={WILDCARD_COLOR}
                   on={props.wildcardOn}
                   onClick={() => toggle("wildcard")}
@@ -146,7 +148,7 @@ export function UniverseScreen(props: {
                 aria-controls="people-list"
                 onClick={() => (listOpen ? closeList() : setListOpen(true))}
               >
-                <List /> {listOpen ? "Hide the list" : listed.length === 1 ? "See 1 person" : `See all ${listed.length} people`}
+                <List /> {listOpen ? t.hideList : t.seeAll(listed.length)}
               </Button>
             )}
           </div>
@@ -157,12 +159,12 @@ export function UniverseScreen(props: {
             <aside
               id="people-list"
               data-view="list"
-              aria-label="Everyone on the graph"
+              aria-label={t.listLabel}
               className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:right-0 md:w-[24rem]"
             >
               <div className="flex shrink-0 items-center justify-between py-1 pr-1 pl-3.5">
-                <h2 className="type-card">{listed.length === 1 ? "1 person" : `${listed.length} people`}, strongest first</h2>
-                <Button variant="ghost" size="icon" aria-label="Close the list" onClick={closeList}>
+                <h2 className="type-card">{t.listTitle(listed.length)}</h2>
+                <Button variant="ghost" size="icon" aria-label={t.closeList} onClick={closeList}>
                   <X />
                 </Button>
               </div>
@@ -195,19 +197,19 @@ export function UniverseScreen(props: {
             data-view="overlay"
             className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto", listOpen && "md:mr-[25rem]")}
           >
-            {active.length === 0 && <Message title="All lenses are off">Turn one on above to see the people behind it.</Message>}
+            {active.length === 0 && <Message title={t.allOff}>{t.allOffBody}</Message>}
             {failed.map((l) => (
               <Message
                 key={l.id}
                 tone="error"
-                title={`We couldn't load "${l.label}"`}
-                action={{ label: "Try again", onClick: () => props.onRetryLens(l.id) }}
+                title={t.lensFailed(t.lenses[l.id])}
+                action={{ label: t.tryAgain, onClick: () => props.onRetryLens(l.id) }}
               >
                 {props.errors[l.id]}
               </Message>
             ))}
             {active.length > 0 && !anyLoading && !failed.length && matches.length === 0 && (
-              <Message title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Message>
+              <Message title={t.noMatches}>{t.noMatchesBody}</Message>
             )}
             {anyLoading && props.loadingSteps?.length ? (
               <div className="glass relative flex animate-rise items-center gap-3 px-4 py-3 backdrop-filter-none!">
@@ -326,16 +328,18 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
 
 /** People in your network who can get you into a target company. */
 function Doors({ doors }: { doors: CompanyDoor[] }) {
+  const t = useT().universe;
+  const tr = useTr();
   return (
     <div className="glass pointer-events-auto relative animate-rise rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:py-2.5">
-      <p className="type-caption text-muted-foreground">Doors into your target companies</p>
+      <p className="type-caption text-muted-foreground">{t.doors}</p>
       <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">
         {doors.slice(0, 3).map((d) => (
           <li key={d.companyId + d.insider.id}>
-            <span className="type-body block leading-snug font-semibold">{d.companyName}</span>
+            <span className="type-body block leading-snug font-semibold">{tr(d.companyName)}</span>
             <span className="type-caption block text-muted-foreground">
-              Through {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
-              {d.insider.current ? "" : ", who used to work there"}
+              {t.through(d.path.hops.slice(1).map((h) => h.name).join(" → "))}
+              {d.insider.current ? "" : t.usedToWork}
             </span>
           </li>
         ))}
