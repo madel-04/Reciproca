@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { exampleFor, type Example } from "@/lib/examples";
+import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
 import type { DemoBundle, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
 import { GapsScreen } from "./gaps-screen";
@@ -15,7 +16,7 @@ import { UniverseScreen } from "./universe-screen";
 const ALL_LENSES: Lens[] = ["other", "been", "unusual"];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function TalentUniverse() {
+export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [step, setStep] = useState<Step>("goal");
 
   // Step 1
@@ -70,13 +71,14 @@ export function TalentUniverse() {
     setDemo(null);
     setGapsError(null);
     setGapsLoading(true);
+    setStep("gaps"); // wait on the Gaps screen, where the loading copy says what is happening
     try {
       const data = await api.gaps({ goal, have, personaId: persona?.id ?? null });
       setGaps(data);
       setSelected(new Set(data.gaps.map((g) => g.id)));
-      setStep("gaps");
     } catch (e) {
       setGapsError((e as Error).message);
+      setStep("goal"); // the Goal screen shows the error and keeps what they wrote
     } finally {
       setGapsLoading(false);
     }
@@ -197,7 +199,7 @@ export function TalentUniverse() {
     if (!intro) return;
     const m = intro.match;
     const previous = intro.message;
-    setIntro({ ...intro, loading: true });
+    setIntro({ ...intro, loading: true, shortening: true });
     const via = m.warmPath?.hops.length === 3 ? m.warmPath.hops[1].id : null;
     try {
       let message: string;
@@ -208,11 +210,35 @@ export function TalentUniverse() {
       } else {
         message = (await api.intro({ personaId: persona?.id ?? null, matchId: m.id, via, shorter: true, previous })).message;
       }
-      setIntro((s) => (s && s.match.id === m.id ? { ...s, message, loading: false } : s));
+      setIntro((s) => (s && s.match.id === m.id ? { ...s, message, loading: false, shortening: false } : s));
     } catch (e) {
-      setIntro((s) => (s && s.match.id === m.id ? { ...s, loading: false, error: (e as Error).message } : s));
+      setIntro((s) => (s && s.match.id === m.id ? { ...s, loading: false, shortening: false, error: (e as Error).message } : s));
     }
   };
+
+  // ---- What the loading states say (lib/loading-copy.ts): only steps that really run.
+  const demoInfo = demo ? { name: persona?.label ?? null } : null;
+  const gapsLoadingSteps = gapsSteps({ persona: !!persona, demo: demoInfo });
+  // Same rule as loadLens: with a reworded or added gap, the demo searches for real, so say so.
+  const demoGapsAsFound =
+    !!gaps && applyGapEdits(gaps.gaps, gapEdits).filter((g) => selected.has(g.id) && g.title).every((g) => gaps.gaps.includes(g));
+  const universeLoadingSteps = universeSteps({
+    lenses: ALL_LENSES.filter((l) => lensesOn.has(l) && lensLoading.has(l)),
+    persona: !!persona,
+    novaLive,
+    demo: demoGapsAsFound ? demoInfo : null,
+  });
+  const introVia = intro?.match.warmPath?.hops.length === 3 ? intro.match.warmPath.hops[1].name : null;
+  const introLoadingSteps = intro
+    ? introSteps({
+        target: intro.match.name,
+        via: introVia,
+        giveBack: !!intro.match.giveBack,
+        shorter: !!intro.shortening,
+        reconnect: intro.mode === "reconnect",
+        demo: !!demo?.intros[intro.match.id],
+      })
+    : [];
 
   const pickExample = (ex: Example) => {
     setGoal(ex.goal);
@@ -255,6 +281,7 @@ export function TalentUniverse() {
             goal={goal}
             data={gaps}
             loading={gapsLoading}
+            loadingSteps={gapsLoadingSteps}
             edits={gapEdits}
             onEdit={editGap}
             selected={selected}
@@ -274,6 +301,7 @@ export function TalentUniverse() {
             lensesOn={lensesOn}
             results={results}
             loading={lensLoading}
+            loadingSteps={universeLoadingSteps}
             errors={lensErrors}
             highlight={highlight}
             onToggleLens={toggleLens}
@@ -287,6 +315,7 @@ export function TalentUniverse() {
       </main>
       <IntroPanel
         state={intro}
+        loadingSteps={introLoadingSteps}
         onClose={() => setIntro(null)}
         onShorter={shorterIntro}
         onRetry={() => intro && openIntro(intro.match)}

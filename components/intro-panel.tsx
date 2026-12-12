@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { hopCaption } from "@/lib/hop-label";
 import { matchPercent } from "@/lib/graph-layout";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
+import { LoadingSteps } from "./loading-steps";
 import { fitTitle, GiveBack, lensMeta } from "./match-card";
 import { Notice } from "./notice";
 import { Planet } from "./planet";
@@ -16,6 +17,10 @@ export type IntroState = {
   message: string;
   loading: boolean;
   error: string | null;
+  /** "Make it shorter" is running (changes the loading copy). */
+  shortening?: boolean;
+  /** A reconnect message to a dormant contact (#9), once the UI offers it. */
+  mode?: "intro" | "reconnect";
 };
 
 /** An outgoing message: right-aligned, with the sender's corner squared off. */
@@ -52,6 +57,8 @@ function WhyThem({ match: m, named }: { match: Match; named: boolean }) {
 
 export function IntroPanel(props: {
   state: IntroState | null;
+  /** What to say while the message is written (lib/loading-copy.ts). */
+  loadingSteps?: string[];
   onClose: () => void;
   onShorter: () => void;
   onRetry: () => void;
@@ -94,16 +101,22 @@ export function IntroPanel(props: {
                   {s.error}
                 </Notice>
               ) : s.loading ? (
-                <div role="status" className={`${BUBBLE} mt-auto flex w-fit items-center gap-1.5 px-4 py-4`}>
-                  <span className="sr-only">Writing your message…</span>
-                  {[0, 1, 2].map((i) => (
-                    <span
-                      key={i}
-                      style={{ "--i": i } as React.CSSProperties}
-                      className="size-2 animate-typing rounded-full bg-primary-foreground"
-                    />
-                  ))}
-                </div>
+                <>
+                  {/* The caption is the live region; the typing dots are decoration. */}
+                  <LoadingSteps
+                    steps={props.loadingSteps?.length ? props.loadingSteps : ["Writing your message…"]}
+                    className="mt-auto self-end text-right"
+                  />
+                  <div aria-hidden className={`${BUBBLE} flex w-fit items-center gap-1.5 px-4 py-4`}>
+                    {[0, 1, 2].map((i) => (
+                      <span
+                        key={i}
+                        style={{ "--i": i } as React.CSSProperties}
+                        className="size-2 animate-typing rounded-full bg-primary-foreground"
+                      />
+                    ))}
+                  </div>
+                </>
               ) : (
                 <>
                   <textarea
