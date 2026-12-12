@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { closestLang, dictate, QUIET_MS, type Recogniser } from "@/lib/dictation";
+import { closestLang, dictate, nothingHeard, QUIET_MS, type Recogniser } from "@/lib/dictation";
 
 /** Stands in for the browser: the test says what it hears. */
 class FakeRecogniser implements Recogniser {
@@ -132,8 +132,41 @@ describe("dictate", () => {
 
 describe("closestLang", () => {
   it("follows the browser's languages in order, and falls back to Spanish", () => {
-    expect(closestLang(["fr-FR", "ca", "es-ES"])).toBe("ca-ES");
+    expect(closestLang(["de-DE", "ca", "es-ES"])).toBe("ca-ES");
     expect(closestLang(["en-GB"])).toBe("en-US");
-    expect(closestLang(["fr"])).toBe("es-ES");
+    expect(closestLang(["de"])).toBe("es-ES");
+  });
+
+  it("starts in Italian, French or Portuguese when the browser is set to one of them", () => {
+    expect(closestLang(["it"])).toBe("it-IT");
+    expect(closestLang(["fr-CA", "en"])).toBe("fr-FR");
+    expect(closestLang(["pt-BR"])).toBe("pt-PT");
+  });
+});
+
+describe("messages that point at the language", () => {
+  it("names the language and suggests switching when nothing is heard", () => {
+    const { onEnd } = listen();
+    vi.advanceTimersByTime(QUIET_MS);
+    expect(onEnd).toHaveBeenCalledWith(nothingHeard("ca-ES"));
+    expect(nothingHeard("fr-FR")).toBe(
+      "We didn't hear anything in Français. Check your microphone, or switch the language next to it.",
+    );
+  });
+
+  it("names the language and suggests another when the browser can't listen in it", () => {
+    const { rec, onEnd } = listen();
+    rec.fail("language-not-supported");
+    rec.onend?.();
+    expect(onEnd).toHaveBeenCalledWith(
+      "This browser can't listen in Català. Pick another language next to the microphone, or type instead.",
+    );
+  });
+
+  it("leaves other errors alone: switching language wouldn't help", () => {
+    const { rec, onEnd } = listen();
+    rec.fail("not-allowed");
+    rec.onend?.();
+    expect(onEnd.mock.calls[0][0]).not.toMatch(/language/);
   });
 });
