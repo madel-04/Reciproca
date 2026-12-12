@@ -138,6 +138,19 @@ export function UniverseScreen(props: {
             {/* One bar, with nothing drawn around each lens: with all of them on, which is how it
                 starts, five buttons side by side were more noise than the graph. */}
             <div className="glass relative flex flex-wrap items-center rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full">
+              {/* The lit disc in the middle of the graph. A key, not a lens: your contacts are always there. */}
+              {contacts.length > 0 && (
+                <>
+                  <p
+                    title={t.alreadyKnow}
+                    className="type-caption flex h-8 items-center justify-center gap-2 px-3 font-medium whitespace-nowrap text-foreground/90 max-md:w-full md:max-xl:px-2"
+                  >
+                    <span aria-hidden className="size-3 shrink-0 rounded-full border border-primary bg-primary/25" />
+                    {t.yourNetwork}
+                  </p>
+                  <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 max-md:hidden md:max-xl:mx-0.5" />
+                </>
+              )}
               <div className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
                 {LENSES.map((l) => (
                   <Toggle
@@ -160,28 +173,22 @@ export function UniverseScreen(props: {
               </div>
               {(listed.length > 0 || listOpen) && (
                 <>
-                  <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 max-md:mx-3 max-md:my-1 max-md:h-px max-md:w-full" />
+                  <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 md:max-xl:mx-0.5 max-md:mx-3 max-md:my-1 max-md:h-px max-md:w-full" />
                   <button
                     ref={seeAllRef}
                     type="button"
-                    className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-semibold whitespace-nowrap text-foreground transition-colors duration-200 hover:bg-foreground/10 max-md:w-full"
+                    className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-semibold whitespace-nowrap text-foreground transition-colors duration-200 hover:bg-foreground/10 max-md:w-full md:max-xl:px-2"
                     aria-expanded={listOpen}
                     aria-controls="people-list"
                     onClick={() => (listOpen ? closeList() : openList())}
                   >
-                    <List aria-hidden className="size-4 text-muted-foreground" /> {listOpen ? t.hideList : t.seeAll(listed.length)}
+                    <List aria-hidden className="size-4 text-muted-foreground md:max-xl:hidden" /> {listOpen ? t.hideList : t.seeAll(listed.length)}
                   </button>
                 </>
               )}
             </div>
           </div>
         </div>
-
-        {/* What the lit disc is. From md up, the graph writes it on the disc itself. */}
-        <p data-view="overlay" className="type-caption flex items-center justify-center gap-2 text-primary md:hidden">
-          <span aria-hidden className="size-2.5 rounded-full border border-primary bg-primary/25" />
-          {t.yourNetwork}: {t.alreadyKnow}
-        </p>
 
         <div className="relative flex min-h-0 flex-1 items-end justify-between gap-4 max-md:flex-col max-md:items-stretch max-md:justify-end">
           {listOpen && (
@@ -377,7 +384,7 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
       type="button"
       aria-pressed={props.on}
       onClick={props.onClick}
-      className="type-caption flex h-8 items-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground aria-pressed:text-foreground/90"
+      className="type-caption flex h-8 items-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground aria-pressed:text-foreground/90 md:max-xl:px-2"
     >
       {props.loading ? (
         <Loader2 className="size-2 shrink-0 animate-spin" style={{ color: props.color }} strokeWidth={5} />

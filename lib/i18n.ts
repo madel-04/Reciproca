@@ -92,7 +92,7 @@ const en = {
     usedToWork: ", who used to work there",
     you: "You",
     yourNetwork: "Your network",
-    alreadyKnow: "people you already know",
+    alreadyKnow: "People you already know",
     knowsSome: (n: number) => `Knows ${n} matches`,
   },
   match: {
@@ -259,7 +259,7 @@ const es: Messages = {
     usedToWork: ", que trabajó allí",
     you: "Tú",
     yourNetwork: "Tu red",
-    alreadyKnow: "personas que ya conoces",
+    alreadyKnow: "Personas que ya conoces",
     knowsSome: (n) => `Conoce a ${n} de ellos`,
   },
   match: {
@@ -424,7 +424,7 @@ const ca: Messages = {
     usedToWork: ", que hi treballava",
     you: "Tu",
     yourNetwork: "La teva xarxa",
-    alreadyKnow: "persones que ja coneixes",
+    alreadyKnow: "Persones que ja coneixes",
     knowsSome: (n) => `En coneix ${n}`,
   },
   match: {
@@ -589,7 +589,7 @@ const it: Messages = {
     usedToWork: ", che ci lavorava",
     you: "Tu",
     yourNetwork: "La tua rete",
-    alreadyKnow: "persone che conosci già",
+    alreadyKnow: "Persone che conosci già",
     knowsSome: (n) => `Ne conosce ${n}`,
   },
   match: {
@@ -754,7 +754,7 @@ const fr: Messages = {
     usedToWork: ", qui y a travaillé",
     you: "Toi",
     yourNetwork: "Ton réseau",
-    alreadyKnow: "des personnes que tu connais déjà",
+    alreadyKnow: "Des personnes que tu connais déjà",
     knowsSome: (n) => `En connaît ${n}`,
   },
   match: {
@@ -919,7 +919,7 @@ const pt: Messages = {
     usedToWork: ", que lá trabalhou",
     you: "Tu",
     yourNetwork: "A tua rede",
-    alreadyKnow: "pessoas que já conheces",
+    alreadyKnow: "Pessoas que já conheces",
     knowsSome: (n) => `Conhece ${n} deles`,
   },
   match: {

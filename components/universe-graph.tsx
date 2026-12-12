@@ -52,7 +52,7 @@ type GNode = {
   leadsTo?: string[]; // your contacts: the matches they can introduce you to
 };
 /** What the canvas writes itself, in the page's language. */
-type Words = { you: string; yourNetwork: string; alreadyKnow: string; wildcard: string; knows: (names: string[]) => string };
+type Words = { you: string; wildcard: string; knows: (names: string[]) => string };
 type GLink = {
   // The nodes themselves: with ids, links would vanish for a frame each time the data changes.
   source: GNode;
@@ -148,8 +148,6 @@ export default function UniverseGraph(props: {
   /** What the canvas writes itself, in the page's language. */
   const words: Words = {
     you: t.universe.you,
-    yourNetwork: t.universe.yourNetwork,
-    alreadyKnow: t.universe.alreadyKnow,
     wildcard: t.match.wildcard,
     knows: (names) => (names.length === 1 ? t.intro.knows(names[0]) : t.universe.knowsSome(names.length)),
   };
@@ -579,7 +577,7 @@ export default function UniverseGraph(props: {
           drawSky(ctx, scale, centre);
           ctx.save();
           ctx.globalAlpha = revealed();
-          drawGuides(ctx, scale, font, data.guideAngle, taken.current, words);
+          drawGuides(ctx, scale, font, data.guideAngle, taken.current);
           ctx.restore();
         }}
         onRenderFramePost={moveCard}
@@ -829,14 +827,11 @@ function drawConstellation(ctx: CanvasRenderingContext2D, { stars, lines }: Cons
   }
 }
 
-/** Where the name of the disc may go: the top first, then the bottom, then away from them on both sides. */
-const NAME_ANGLES = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6].flatMap((turn) => [-Math.PI / 2 + turn, Math.PI / 2 + turn]);
-
 /**
  * What makes distance readable: your light over your own network, then a ring every 25%
  * of match strength, fainter the farther out it is.
  */
-function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[], words: Words) {
+function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[]) {
   const free = (x: number, y: number, half: number) =>
     !taken.some((b) => touch(b, { l: x * scale - half, r: x * scale + half, t: y * scale - 8, b: y * scale + 8 }));
   ctx.save();
@@ -875,19 +870,6 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
     if (!free(x, y, 16)) continue;
     ctx.strokeText(`${p}%`, x, y);
     ctx.fillText(`${p}%`, x, y);
-  }
-  // The name of the disc, on its edge: at the top, or the nearest place to it where nobody is.
-  // With no room for what it means, its name alone. A phone has room for neither, and says it
-  // above the graph (universe-screen.tsx).
-  ctx.font = `600 ${13 / scale}px ${font}`;
-  for (const text of [`${words.yourNetwork}: ${words.alreadyKnow}`, words.yourNetwork]) {
-    const half = (ctx.measureText(text).width * scale) / 2 + 4;
-    const spot = NAME_ANGLES.map((a) => ({ x: Math.cos(a) * NETWORK_RADIUS, y: Math.sin(a) * NETWORK_RADIUS })).find((p) => free(p.x, p.y, half));
-    if (!spot) continue;
-    ctx.strokeText(text, spot.x, spot.y);
-    ctx.fillStyle = YOU_COLOR;
-    ctx.fillText(text, spot.x, spot.y);
-    break;
   }
   ctx.restore();
 }
