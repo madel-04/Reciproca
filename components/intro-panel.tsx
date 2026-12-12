@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { matchPercent } from "@/lib/graph-layout";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
-import { lensMeta } from "./match-card";
+import { fitTitle, GiveBack, lensMeta } from "./match-card";
 import { Notice } from "./notice";
 import { Planet } from "./planet";
 
@@ -25,7 +25,7 @@ const BUBBLE =
 function WhyThem({ match: m, named }: { match: Match; named: boolean }) {
   const { label, color } = lensMeta(m);
   return (
-    <section aria-label={`Why ${m.name}`} className="glass-cell mb-5 shrink-0 p-4">
+    <section aria-label={`Why ${m.name}`} className="glass-cell mb-5 shrink-0 p-4" style={{ "--tone": color } as React.CSSProperties}>
       <div className="flex items-start gap-3.5">
         {/* Writing straight to them, the header already shows their planet and name. */}
         {named && <Planet id={m.id} color={color} ringed={m.lens === "wildcard"} size={30} className="mt-1" />}
@@ -34,12 +34,13 @@ function WhyThem({ match: m, named }: { match: Match; named: boolean }) {
           <p className={named ? "type-caption text-foreground/75" : "type-body font-medium"}>{m.role}</p>
           <p className="type-caption text-foreground/75">{m.city}</p>
         </div>
-        <p className="shrink-0 text-right" style={{ color }}>
+        <p className="shrink-0 text-right" style={{ color }} title={fitTitle(m)}>
           <span className="type-card block tabular-nums">{matchPercent(m.score) ?? "Wildcard"}</span>
-          {m.lens !== "wildcard" && <span className="type-caption block">{label}</span>}
+          <span className="type-caption block">{m.lens === "wildcard" ? "via Nova" : label}</span>
         </p>
       </div>
       <p className="type-body mt-3 border-t border-border pt-3 text-pretty text-foreground/90">{m.why}</p>
+      {m.giveBack && <GiveBack text={m.giveBack} className="mt-3" />}
     </section>
   );
 }

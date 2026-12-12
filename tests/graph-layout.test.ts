@@ -38,7 +38,7 @@ describe("matchRadius", () => {
     expect(matchRadius(null)).toBe(UNSCORED_RADIUS);
     expect(matchRadius(undefined)).toBe(UNSCORED_RADIUS);
     expect(matchRadius(Number.NaN)).toBe(UNSCORED_RADIUS);
-    expect(UNSCORED_RADIUS).toBeGreaterThan(MATCH_RADIUS_MAX);
+    expect(UNSCORED_RADIUS).toBe(MATCH_RADIUS_MAX); // on the galaxy's outer edge, not beyond it
   });
 });
 
