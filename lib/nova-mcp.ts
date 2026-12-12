@@ -1,8 +1,8 @@
 // Minimal client for the Nova Recruiter MCP server (Streamable HTTP, JSON-RPC).
 //
 // Auth: the server takes OAuth bearer tokens from its own sign-in flow. Run
-// `npm run nova:login` once; it writes NOVA_MCP_TOKEN, NOVA_MCP_REFRESH_TOKEN and
-// NOVA_MCP_CLIENT_ID to .env.local. When the access token expires, this client
+// `npm run nova:login` once; it writes NOVA_MCP_TOKEN, NOVA_MCP_REFRESH_TOKEN,
+// NOVA_MCP_CLIENT_ID and NOVA_MCP_CLIENT_SECRET to .env.local. When the access token expires, this client
 // refreshes it and keeps the new pair in data/cache/nova/token.json (gitignored).
 // Tokens are never logged.
 import fs from "node:fs";
@@ -55,7 +55,13 @@ async function refresh(mcpUrl: string, current: Tokens): Promise<Tokens | null> 
   const res = await fetch(await tokenEndpoint(mcpUrl), {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: current.refresh_token, client_id: clientId }),
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: current.refresh_token,
+      client_id: clientId,
+      // Nova issues a secret to every registered client and requires it here.
+      ...(process.env.NOVA_MCP_CLIENT_SECRET ? { client_secret: process.env.NOVA_MCP_CLIENT_SECRET.trim() } : {}),
+    }),
   });
   if (!res.ok) return null;
   const j = (await res.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
@@ -69,19 +75,62 @@ async function refresh(mcpUrl: string, current: Tokens): Promise<Tokens | null> 
   return next;
 }
 
+type RpcReply = { id?: number; result?: unknown; error?: { message?: string } };
+
+/** The JSON messages in complete server-sent events ("data:" lines, blank line between events). */
+function eventMessages(events: string): RpcReply[] {
+  return events
+    .split(/\r?\n\r?\n/)
+    .map((ev) =>
+      ev
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith("data:"))
+        .map((l) => l.slice(5).replace(/^ /, ""))
+        .join("\n"),
+    )
+    .filter((data) => data.trim())
+    .map((data) => JSON.parse(data) as RpcReply);
+}
+
 /** Parse a JSON-RPC reply sent as plain JSON or as a server-sent event stream. */
-export function parseRpcBody(contentType: string, text: string): { result?: unknown; error?: { message?: string } } {
+export function parseRpcBody(contentType: string, text: string): RpcReply {
   if (contentType.includes("text/event-stream")) {
-    const data = text
-      .split(/\r?\n/)
-      .filter((l) => l.startsWith("data:"))
-      .map((l) => l.slice(5).trim())
-      .filter(Boolean)
-      .pop();
-    if (!data) throw new NovaUnavailable("empty event stream");
-    return JSON.parse(data);
+    const reply = eventMessages(text).pop();
+    if (!reply) throw new NovaUnavailable("empty event stream");
+    return reply;
   }
   return JSON.parse(text);
+}
+
+const isReplyTo = (m: RpcReply, id: number) => (m.id === undefined || m.id === id) && ("result" in m || "error" in m);
+
+/**
+ * Read the reply to request `id`. Nova answers with an event stream that it keeps open
+ * after the reply, so read event by event and stop at the reply instead of waiting for
+ * the stream to end.
+ */
+async function readReply(res: Response, id: number): Promise<RpcReply> {
+  const type = res.headers.get("content-type") ?? "";
+  if (!type.includes("text/event-stream") || !res.body) return parseRpcBody(type, await res.text());
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: true });
+      const cut = done ? buffer.length : buffer.search(/\r?\n\r?\n(?![\s\S]*\r?\n\r?\n)/);
+      if (cut > 0) {
+        const complete = buffer.slice(0, cut);
+        buffer = buffer.slice(cut).replace(/^\r?\n\r?\n/, "");
+        const reply = eventMessages(complete).find((m) => isReplyTo(m, id));
+        if (reply) return reply;
+      }
+      if (done) throw new NovaUnavailable("Nova closed the stream without a reply");
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
 }
 
 export class NovaMcp {
@@ -91,7 +140,7 @@ export class NovaMcp {
 
   constructor(
     private url = process.env.NOVA_MCP_URL ?? "",
-    private signal?: AbortSignal,
+    public signal?: AbortSignal,
   ) {
     this.tokens = loadTokens();
   }
@@ -118,8 +167,9 @@ export class NovaMcp {
   }
 
   private async request(method: string, params?: unknown): Promise<unknown> {
-    const res = await this.post({ jsonrpc: "2.0", id: ++this.nextId, method, params });
-    const reply = parseRpcBody(res.headers.get("content-type") ?? "", await res.text());
+    const id = ++this.nextId;
+    const res = await this.post({ jsonrpc: "2.0", id, method, params });
+    const reply = await readReply(res, id);
     if (reply.error) throw new NovaUnavailable(`Nova ${method}: ${reply.error.message ?? "error"}`);
     return reply.result;
   }
@@ -130,7 +180,8 @@ export class NovaMcp {
       capabilities: {},
       clientInfo: { name: "talent-universe", version: "0.1.0" },
     });
-    await this.post({ jsonrpc: "2.0", method: "notifications/initialized" });
+    const ack = await this.post({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await ack.body?.cancel().catch(() => {});
   }
 
   /** Call a tool and return its JSON result. */

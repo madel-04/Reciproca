@@ -2,8 +2,8 @@
  * Sign in to the Nova Recruiter MCP server once and save a token that renews itself.
  *   npm run nova:login
  * Needs NOVA_MCP_URL in .env.local. Opens Nova's sign-in page in your browser (OAuth
- * with PKCE); after you approve, writes NOVA_MCP_TOKEN, NOVA_MCP_REFRESH_TOKEN and
- * NOVA_MCP_CLIENT_ID to .env.local. Tokens are never printed.
+ * with PKCE); after you approve, writes NOVA_MCP_TOKEN, NOVA_MCP_REFRESH_TOKEN,
+ * NOVA_MCP_CLIENT_ID and NOVA_MCP_CLIENT_SECRET to .env.local. Tokens are never printed.
  */
 import { execFile } from "node:child_process";
 import crypto from "node:crypto";
@@ -58,10 +58,12 @@ async function main() {
   const as = await getJson<AuthServer>(`${issuer}/.well-known/oauth-authorization-server`);
 
   // 2. Register this app as a client (dynamic client registration), unless one is set.
+  //    Nova gives every client a secret and asks for it at the token endpoint.
   let clientId = process.env.NOVA_MCP_CLIENT_ID?.trim();
-  if (!clientId) {
+  let clientSecret = process.env.NOVA_MCP_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) {
     if (!as.registration_endpoint) throw new Error("Nova offers no client registration; set NOVA_MCP_CLIENT_ID by hand.");
-    const reg = await getJson<{ client_id: string }>(as.registration_endpoint, {
+    const reg = await getJson<{ client_id: string; client_secret?: string }>(as.registration_endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -69,10 +71,10 @@ async function main() {
         redirect_uris: [REDIRECT],
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
-        token_endpoint_auth_method: "none",
       }),
     });
     clientId = reg.client_id;
+    clientSecret = reg.client_secret;
   }
 
   // 3. Sign in through the browser (authorization code + PKCE).
@@ -120,6 +122,7 @@ async function main() {
       code,
       redirect_uri: REDIRECT,
       client_id: clientId,
+      ...(clientSecret ? { client_secret: clientSecret } : {}),
       code_verifier: verifier,
       resource: mcpUrl,
     }),
@@ -128,9 +131,10 @@ async function main() {
     NOVA_MCP_TOKEN: tokens.access_token,
     NOVA_MCP_REFRESH_TOKEN: tokens.refresh_token ?? "",
     NOVA_MCP_CLIENT_ID: clientId,
+    NOVA_MCP_CLIENT_SECRET: clientSecret ?? "",
   });
   fs.rmSync(path.join(process.cwd(), "data", "cache", "nova", "token.json"), { force: true }); // stale renewed token
-  console.log(`Saved NOVA_MCP_TOKEN${tokens.refresh_token ? ", NOVA_MCP_REFRESH_TOKEN" : ""} and NOVA_MCP_CLIENT_ID to .env.local.`);
+  console.log(`Saved NOVA_MCP_TOKEN${tokens.refresh_token ? ", NOVA_MCP_REFRESH_TOKEN" : ""}, NOVA_MCP_CLIENT_ID and NOVA_MCP_CLIENT_SECRET to .env.local.`);
   console.log("Restart `npm run dev` so the app picks them up.");
 }
 

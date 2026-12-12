@@ -110,13 +110,14 @@ export function shortName(full: string | undefined): string {
 }
 
 export function toNovaProfile(r: NovaResult): NovaProfile {
-  const role = r.latestExperience?.title || r.title || r.headline || "Professional";
-  const company = r.latestExperience?.company || undefined;
+  const clean = (s: string | null | undefined) => s?.replace(/\s+/g, " ").trim() || undefined;
+  const role = clean(r.latestExperience?.title) ?? clean(r.title) ?? clean(r.headline) ?? "Professional";
+  const company = clean(r.latestExperience?.company);
   return {
     id: `nova:${r.profileId}`,
     name: shortName(r.fullName),
     role: company ? `${role} at ${company}` : role,
-    city: r.location ?? "",
+    city: clean(r.location) ?? "",
     area: "",
     angle: company ? `work as ${role} at ${company}` : `work as ${role}`,
     match: r.matchPercentage ?? undefined,
@@ -173,8 +174,10 @@ async function searchNova(goal: string, gaps: Gap[]): Promise<NovaProfile[]> {
     const run = await nova.call<{ data?: NovaResult[] }>("search_execute", { searchId: agent.searchId, limit: 10 });
     return pickLive(run.data ?? []);
   } finally {
-    // Keep the recruiter's search list clean; the results are already in hand.
-    nova.call("search_delete", { searchId: agent.searchId }).catch(() => {});
+    // Keep the recruiter's search list clean. Wait for it (with its own short limit, so it
+    // also runs when the search itself timed out); the results are already in hand.
+    nova.signal = AbortSignal.timeout(10_000);
+    await nova.call("search_delete", { searchId: agent.searchId }).catch(() => {});
   }
 }
 
@@ -187,7 +190,7 @@ function liveMatch(p: NovaProfile): Match {
     city: p.city,
     area: p.area,
     lens: "wildcard",
-    why: `Found by Nova outside your network: ${where}.${p.match != null ? ` Nova rates them a ${p.match}% fit for your goal.` : ""}`,
+    why: `Found by Nova outside your network: ${where}.${p.match != null ? ` Nova fit for your goal: ${p.match}%.` : ""}`,
     warmPath: null,
     source: "nova",
     score: null, // outside the dataset: no evidence to score

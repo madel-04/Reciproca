@@ -17,17 +17,29 @@ const row = (id: string, match: number, extra: Partial<NovaResult> = {}): NovaRe
   location: "Málaga",
   matchPercentage: match,
   blacklist: null,
-  latestExperience: { title: "Architect & Interior Design PM", company: "Gil Arquitectos", isCurrent: true },
+  latestExperience: { title: "Architect & Interior Design PM", company: "  Gil  Arquitectos ", isCurrent: true },
   ...extra,
 });
 
 /** A fake Nova MCP server: answers JSON-RPC over fetch and records the tool calls. */
-function fakeNova(opts: { rows?: NovaResult[]; delayMs?: number; failTool?: string; expiredOnce?: boolean } = {}) {
+function fakeNova(opts: { rows?: NovaResult[]; delayMs?: number; failTool?: string; expiredOnce?: boolean; openStream?: boolean } = {}) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const auth: string[] = [];
   let expired = !!opts.expiredOnce;
-  const json = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "mcp-session-id": "s1" } });
+  const json = (body: unknown, status = 200) => {
+    if (!opts.openStream || status !== 200) {
+      return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "mcp-session-id": "s1" } });
+    }
+    // Like Nova: the reply comes as an event, in two chunks, and the stream stays open.
+    const event = `event: message\ndata: ${JSON.stringify(body)}\n\n`;
+    const stream = new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode(event.slice(0, 20)));
+        c.enqueue(new TextEncoder().encode(event.slice(20)));
+      },
+    });
+    return new Response(stream, { status, headers: { "content-type": "text/event-stream", "mcp-session-id": "s1" } });
+  };
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
@@ -85,11 +97,16 @@ describe("findWildcards with Nova configured", () => {
     expect(out.map((m) => m.id)).toEqual(["nova:a", "nova:d", "nova:e"]); // Nova's order, no weak fit, no blacklist, max 3
     expect(out[0]).toMatchObject({ name: "Estela Z.", lens: "wildcard", source: "nova", score: null, giveBack: null, city: "Málaga" });
     expect(out[0].why).toBe(
-      "Found by Nova outside your network: Architect & Interior Design PM at Gil Arquitectos, Málaga. Nova rates them a 85% fit for your goal.",
+      "Found by Nova outside your network: Architect & Interior Design PM at Gil Arquitectos, Málaga. Nova fit for your goal: 85%.",
     );
     expect(nova.calls.map((c) => c.name)).toEqual(["agent_search_criteria", "search_update", "search_execute", "search_delete"]);
     expect(nova.calls[1].args.searchCriteria).toMatchObject({ general: { locations: [{ value: "Spain" }] } });
     expect(nova.auth[0]).toBe("Bearer env-token");
+  });
+
+  it("reads replies from an event stream that Nova keeps open", async () => {
+    fakeNova({ rows: [row("a", 85)], openStream: true });
+    expect((await findWildcards({ goal: goal(), gaps })).map((m) => m.id)).toEqual(["nova:a"]);
   });
 
   it("keeps live profiles for intros, also on disk", async () => {
