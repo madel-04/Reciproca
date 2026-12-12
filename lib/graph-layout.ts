@@ -10,8 +10,12 @@ export const CONTACT_RADIUS = 110;
 export const MATCH_RADIUS_MIN = 170;
 /** Where a 0% match sits. */
 export const MATCH_RADIUS_MAX = 400;
-/** Profiles with no score (Nova wildcard, outside the dataset) sit just beyond the 0% ring. */
-export const UNSCORED_RADIUS = MATCH_RADIUS_MAX + 50;
+/**
+ * Profiles with no score (the mock wildcards) sit on the outer edge of the galaxy, at the
+ * 0% ring, and are labelled "Wildcard" rather than given a %. Live Nova people have
+ * Nova's fit as their score, so they sit on the rings like everyone else.
+ */
+export const UNSCORED_RADIUS = MATCH_RADIUS_MAX;
 /** Guide rings drawn behind the graph so distances can be read as percentages. */
 export const GUIDE_PERCENTS = [100, 75, 50, 25] as const;
 
