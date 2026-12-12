@@ -6,7 +6,13 @@ import type { Company, Profile, RawPersona, Relation, WorkStint } from "./types"
 const ROOT = process.cwd();
 export const KIT_DIR = path.join(ROOT, "data", "kit_hackathon_networking", "json");
 export const PROFILES_PATH = path.join(ROOT, "data", "profiles.json");
-export const DEMO_PATH = path.join(ROOT, "data", "demo.json");
+/** Demo-mode bundles, one per persona: data/demo/<personaId>.json. */
+export const DEMO_DIR = path.join(ROOT, "data", "demo");
+
+/** Path of a persona's demo bundle, or null when the id is not a persona id (keeps reads inside DEMO_DIR). */
+export function demoPath(personaId: string): string | null {
+  return /^R\d{3}$/.test(personaId) ? path.join(DEMO_DIR, `${personaId}.json`) : null;
+}
 
 function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, "utf8")) as T;

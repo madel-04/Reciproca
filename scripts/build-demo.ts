@@ -1,29 +1,38 @@
 /**
- * Regenerate data/demo.json for Demo mode by running the real pipeline for R001.
- *   npm run build-demo                   # gaps + matches + intros (~2 min)
- *   npm run build-demo -- --intros-only  # keep gaps/matches from data/demo.json, redo intros
- * Requires ANTHROPIC_API_KEY.
+ * Regenerate a Demo-mode bundle (data/demo/<personaId>.json) by running the real pipeline.
+ *   npm run build-demo                        # R001 (default): gaps + matches + intros (~2 min)
+ *   npm run build-demo -- R076                # another persona from lib/examples.ts
+ *   npm run build-demo -- R076 --intros-only  # keep gaps/matches from the bundle, redo intros
+ * Requires ANTHROPIC_API_KEY. Results vary between runs: read the bundle before committing it.
+ * The wildcards stay the mock profiles (team decision): Nova is never called here.
  */
 import fs from "node:fs";
-import { DEMO_PATH } from "../lib/data";
+import { DEMO_DIR, demoPath } from "../lib/data";
 import { getGaps, getIntro, getMatches } from "../lib/engine";
-import { DEMO_EXAMPLE } from "../lib/examples";
+import { DEMO_PERSONA, exampleFor } from "../lib/examples";
 import type { DemoBundle, Lens } from "../lib/types";
 import { visibleMatches } from "../lib/visible-matches";
 import { wildcardsOf } from "../lib/wildcards";
 
 async function main() {
-  const { personaId, goal, have } = DEMO_EXAMPLE;
+  process.env.NOVA_MCP_URL = ""; // demo bundles keep the mock wildcards, never live Nova people
+
+  const args = process.argv.slice(2);
+  const id = args.find((a) => !a.startsWith("--")) ?? DEMO_PERSONA;
+  const example = exampleFor(id);
+  const file = demoPath(id);
+  if (!example || !file) throw new Error(`${id}: add this persona to lib/examples.ts first`);
+  const { personaId, goal, have } = example;
   const lenses: Lens[] = ["other", "been", "unusual"];
   let gaps: DemoBundle["gaps"];
   let matches: DemoBundle["matches"];
 
-  if (process.argv.includes("--intros-only")) {
-    const prev: DemoBundle = JSON.parse(fs.readFileSync(DEMO_PATH, "utf8"));
+  if (args.includes("--intros-only")) {
+    const prev: DemoBundle = JSON.parse(fs.readFileSync(file, "utf8"));
     ({ gaps, matches } = prev);
-    console.log("reusing gaps and matches from data/demo.json");
+    console.log(`reusing gaps and matches from ${file}`);
   } else {
-    console.log("gaps…");
+    console.log(`${personaId}: gaps…`);
     gaps = await getGaps({ goal, have, personaId });
     console.log("matches…");
     const results = await Promise.all(lenses.map((lens) => getMatches({ goal, gaps: gaps.gaps, lens, personaId })));
@@ -46,8 +55,9 @@ async function main() {
   );
 
   const bundle: DemoBundle = { personaId, goal, have, gaps, matches, intros };
-  fs.writeFileSync(DEMO_PATH, JSON.stringify(bundle, null, 2));
-  console.log(`Wrote ${DEMO_PATH}`);
+  fs.mkdirSync(DEMO_DIR, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(bundle, null, 2));
+  console.log(`Wrote ${file}`);
 }
 
 main().catch((e) => {

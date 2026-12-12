@@ -1,7 +1,11 @@
 // Example chips on the Goal screen. Each one is a real persona from the kit (translated to English).
 export type Example = { personaId: string; label: string; goal: string; have: string };
 
+/** Default persona for Demo mode. */
 export const DEMO_PERSONA = "R001";
+
+/** Personas with a precomputed Demo-mode bundle (data/demo/<id>.json), default first. */
+export const DEMO_PERSONAS: string[] = ["R001", "R076"];
 
 export const DEMO_EXAMPLE: Example = {
   personaId: "R001",
@@ -36,3 +40,8 @@ export const EXAMPLES: Example[] = [
     have: "6 years in production: assistant, then head of production at a small company doing events, music videos and theatre, plus podcast production on the side. A master's in executive production. A close, trusted network in Madrid's culture and media scene. I can mentor people on running events and theatre productions on a tiny budget, introduce people from my network, and offer paid gigs.",
   },
 ];
+
+/** The goal-screen example for a persona (the demo one included). */
+export function exampleFor(personaId: string): Example | undefined {
+  return [DEMO_EXAMPLE, ...EXAMPLES].find((e) => e.personaId === personaId);
+}
