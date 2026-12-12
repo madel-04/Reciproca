@@ -87,6 +87,9 @@ export const OFFER_TABLE: { offer: Offer; serves: Pair[] }[] = [
   },
 ];
 
+/** All six P22 options, most specific first. */
+export const OFFERS: Offer[] = OFFER_TABLE.map((o) => o.offer);
+
 /** UI wording (English, neutral: no "her"/"his"). */
 const OFFER_TEXT: Record<Offer, string> = {
   "Invertir o asesorar a startups": "Advise or invest in their startup",
