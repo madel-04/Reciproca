@@ -4,6 +4,7 @@ import { Check, Copy, Scissors } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { hopCaption } from "@/lib/graph";
 import { matchPercent } from "@/lib/graph-layout";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
 import { lensMeta } from "./match-card";
@@ -54,6 +55,7 @@ export function IntroPanel(props: {
   const [copied, setCopied] = useState(false);
   const s = props.state;
   const via = s?.match.warmPath?.hops.length === 3 ? s.match.warmPath.hops[1] : null;
+  const viaDetail = via ? hopCaption(via) : undefined;
   const words = s?.message ? s.message.trim().split(/\s+/).length : 0;
 
   return (
@@ -74,7 +76,7 @@ export function IntroPanel(props: {
                 <SheetTitle className="type-card">{via ? `Ask ${via.name} for an intro` : `Message ${s.match.name}`}</SheetTitle>
                 <SheetDescription className="type-caption">
                   {via
-                    ? `Knows ${s.match.name}${via.contexto ? ` (${via.contexto})` : ""}`
+                    ? `Knows ${s.match.name}${viaDetail ? ` (${viaDetail})` : ""}`
                     : "No mutual contact, so this goes straight to them"}
                 </SheetDescription>
               </div>

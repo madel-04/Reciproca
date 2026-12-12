@@ -106,6 +106,8 @@ export type PathHop = {
   cercania?: string;
   confianza?: string;
   contexto?: string;
+  /** Short English how-you-know label for this hop (from tipo_relacion / contexto / desde). */
+  label?: string;
   /** The edge into this hop is a hidden ex-colleague tie; contexto then reads "Worked together at X until Y". */
   hidden?: boolean;
 };
