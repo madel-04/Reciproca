@@ -93,7 +93,6 @@ const en = {
     you: "You",
     yourNetwork: "Your network",
     alreadyKnow: "People you already know",
-    knowsSome: (n: number) => `Knows ${n} matches`,
   },
   match: {
     strength: { strong: "warm", medium: "lukewarm", weak: "cool" },
@@ -260,7 +259,6 @@ const es: Messages = {
     you: "Tú",
     yourNetwork: "Tu red",
     alreadyKnow: "Personas que ya conoces",
-    knowsSome: (n) => `Conoce a ${n} de ellos`,
   },
   match: {
     strength: { strong: "cálido", medium: "templado", weak: "frío" },
@@ -425,7 +423,6 @@ const ca: Messages = {
     you: "Tu",
     yourNetwork: "La teva xarxa",
     alreadyKnow: "Persones que ja coneixes",
-    knowsSome: (n) => `En coneix ${n}`,
   },
   match: {
     strength: { strong: "càlid", medium: "temperat", weak: "fred" },
@@ -590,7 +587,6 @@ const it: Messages = {
     you: "Tu",
     yourNetwork: "La tua rete",
     alreadyKnow: "Persone che conosci già",
-    knowsSome: (n) => `Ne conosce ${n}`,
   },
   match: {
     strength: { strong: "caldo", medium: "tiepido", weak: "freddo" },
@@ -755,7 +751,6 @@ const fr: Messages = {
     you: "Toi",
     yourNetwork: "Ton réseau",
     alreadyKnow: "Des personnes que tu connais déjà",
-    knowsSome: (n) => `En connaît ${n}`,
   },
   match: {
     strength: { strong: "chaleureux", medium: "tiède", weak: "froid" },
@@ -920,7 +915,6 @@ const pt: Messages = {
     you: "Tu",
     yourNetwork: "A tua rede",
     alreadyKnow: "Pessoas que já conheces",
-    knowsSome: (n) => `Conhece ${n} deles`,
   },
   match: {
     strength: { strong: "próximo", medium: "morno", weak: "distante" },

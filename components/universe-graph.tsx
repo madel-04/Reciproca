@@ -49,10 +49,10 @@ type GNode = {
   top?: boolean; // one of the strongest matches: larger, with a glow
   matchId?: string;
   pct?: string | null; // "82%" for matches with a score
-  leadsTo?: string[]; // your contacts: the matches they can introduce you to
+  leads?: boolean; // your contacts: they can introduce you to a match
 };
 /** What the canvas writes itself, in the page's language. */
-type Words = { you: string; wildcard: string; knows: (names: string[]) => string };
+type Words = { you: string; wildcard: string };
 type GLink = {
   // The nodes themselves: with ids, links would vanish for a frame each time the data changes.
   source: GNode;
@@ -149,7 +149,6 @@ export default function UniverseGraph(props: {
   const words: Words = {
     you: t.universe.you,
     wildcard: t.match.wildcard,
-    knows: (names) => (names.length === 1 ? t.intro.knows(names[0]) : t.universe.knowsSome(names.length)),
   };
 
   useEffect(() => {
@@ -220,7 +219,7 @@ export default function UniverseGraph(props: {
         // The first path through a contact decides how the line to them bends: the same way, so
         // the two legs read as one line. Any other path through them shares it.
         if (!tie.leads) Object.assign(tie, { leads: true, bend: Math.sign(bend) * 0.1 });
-        Object.assign(via, { r: 8 * planet, leadsTo: [...(via.leadsTo ?? []), m.name] });
+        Object.assign(via, { r: 8 * planet, leads: true });
         links.push({ source: via, target: node, kind: "warm", bend, bendToContact: tie.bend, matchId: m.id });
       } else if (hops.length === 2) {
         links.push({ source: me, target: node, kind: "warm", bend: 0, bendToContact: 0, matchId: m.id });
@@ -415,7 +414,7 @@ export default function UniverseGraph(props: {
    * contact and everyone they lead to. Null: nobody in particular.
    */
   const lit = useMemo(() => {
-    if (!props.highlight && pointedAt?.leadsTo) {
+    if (!props.highlight && pointedAt?.leads) {
       return new Set([pointedAt.id, ...data.links.filter((l) => l.matchId && l.source === pointedAt).map((l) => l.target.id)]);
     }
     const id = props.highlight ?? pointedAt?.matchId ?? props.open;
@@ -520,7 +519,7 @@ export default function UniverseGraph(props: {
       onPointerMove={(e) => {
         // A finger doesn't point at anyone, and the open card isn't part of the graph.
         if (e.pointerType !== "mouse" || e.buttons) return;
-        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.matchId || !!n.leadsTo)?.id ?? null) : null);
+        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.matchId || !!n.leads)?.id ?? null) : null);
       }}
       onPointerLeave={() => setHovered(null)}
     >
@@ -564,7 +563,7 @@ export default function UniverseGraph(props: {
                 h: note ? TWO_LINES : px + 3,
                 // You, the contacts who lead to a match, the matches from strongest to weakest, and
                 // the rest of your contacts. The list and the cards name any match left out.
-                rank: n.kind === "me" ? 4 : n.leadsTo ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : 0,
+                rank: n.kind === "me" ? 4 : n.leads ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : 0,
               };
             });
             const left = centre.x * scale - size.w / 2;
@@ -615,7 +614,7 @@ export default function UniverseGraph(props: {
             ctx.fill();
             ctx.restore();
           } else if (n.kind === "contact") {
-            drawContact(ctx, scale, { x, y, r }, out, dim ? 0.45 : 1, !!n.leadsTo, !!focus);
+            drawContact(ctx, scale, { x, y, r }, out, dim ? 0.45 : 1, !!n.leads, !!focus);
           } else {
             const half = (r * PLANET_SCALE) / 2;
             ctx.save();
@@ -674,12 +673,11 @@ export default function UniverseGraph(props: {
           ctx.textAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
           ctx.textBaseline = "top";
           // Contacts who lead nowhere yet are there, but they don't ask to be read.
-          const quiet = n.kind === "contact" && !n.leadsTo;
+          const quiet = n.kind === "contact" && !n.leads;
           const { weight, px } = labelStyle(n);
           label(labelText(n, words.you), weight, px, 1, hexA(INK, dim ? (quiet ? 0.45 : 0.62) : quiet ? 0.72 : 1));
           const note = noteOf(n, words);
-          const noteColor = n.kind === "contact" ? YOU_COLOR : n.color;
-          if (note) label(note, NOTE.weight, NOTE.px, 18, dim ? hexA(noteColor, 0.62) : noteColor);
+          if (note) label(note, NOTE.weight, NOTE.px, 18, dim ? hexA(n.color, 0.62) : n.color);
           ctx.restore();
         }}
       />
@@ -701,10 +699,9 @@ export default function UniverseGraph(props: {
 }
 
 const labelText = (n: GNode, you: string) => (n.kind === "me" ? you : n.name);
-const labelStyle = (n: GNode) => (n.kind === "contact" && !n.leadsTo ? { weight: 500, px: 12 } : { weight: 600, px: 14 });
-/** The line under a name: a match's percentage, or who a contact can introduce you to. */
-const noteOf = (n: GNode, words: Words) =>
-  n.kind === "match" ? (n.pct ?? words.wildcard) : n.leadsTo ? words.knows(n.leadsTo) : null;
+const labelStyle = (n: GNode) => (n.kind === "contact" && !n.leads ? { weight: 500, px: 12 } : { weight: 600, px: 14 });
+/** The line under a match's name: their percentage. */
+const noteOf = (n: GNode, words: Words) => (n.kind === "match" ? (n.pct ?? words.wildcard) : null);
 const NOTE = { weight: 600, px: 13 };
 /** How tall a name with a note is. */
 const TWO_LINES = 33;
