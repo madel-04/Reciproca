@@ -1,0 +1,251 @@
+# Capability taxonomy + cross-industry map. Edit freely.
+#
+# id          stable snake_case id (code + LLM output use it)
+# name        Spanish label shown in the UI
+# definition  what counts as demonstrating it (the LLM reads this)
+# keywords    used only by the keyword-search baseline (blind test)
+# industries  HYPOTHESES: where this capability is common. `area` must be one
+#             of the 15 values in areas.yaml. prior_weight 0-1. `note` records
+#             the original industry idea (telecom, gaming...) mapped to the area.
+#             Evidence counts are computed later from verified profile quotes;
+#             a mapping with zero evidence never drives a recommendation.
+
+capabilities:
+  - id: user_retention
+    name: Retención de usuarios y clientes
+    definition: Mantener activos a usuarios, clientes o pacientes y reducir abandonos o bajas, con programas de fidelización, seguimiento o atención proactiva.
+    keywords: [retención, fidelización, abandono, bajas, recurrencia, retention, loyalty]
+    industries:
+      - { area: Tecnología, prior_weight: 0.8, note: "telecom, suscripciones digitales" }
+      - { area: Finanzas y seguros, prior_weight: 0.8, note: "seguros, banca" }
+      - { area: "Cultura, medios y diseño", prior_weight: 0.6, note: suscripciones de medios }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.5, note: "fidelización de clientes, gimnasios" }
+      - { area: Retail y moda, prior_weight: 0.5, note: programas de fidelidad }
+
+  - id: behaviour_change
+    name: Cambio de comportamiento
+    definition: Conseguir que personas adopten y mantengan hábitos o conductas nuevas (adherencia a tratamientos, hábitos de estudio, prevención, ahorro).
+    keywords: [hábitos, adherencia, motivación, comportamiento, prevención, behaviour change]
+    industries:
+      - { area: Salud, prior_weight: 0.9, note: "salud, adherencia" }
+      - { area: Educación, prior_weight: 0.8, note: educación }
+      - { area: Sector público y tercer sector, prior_weight: 0.5, note: campañas sociales }
+      - { area: Marketing y RR. HH., prior_weight: 0.4, note: marketing de comportamiento }
+
+  - id: engagement_optimization
+    name: Optimización del engagement
+    definition: Diseñar o mejorar bucles de uso recurrente (notificaciones, gamificación, contenido, comunidad) que hacen que la gente vuelva.
+    keywords: [engagement, gamificación, notificaciones, uso recurrente, audiencia, comunidad activa]
+    industries:
+      - { area: "Cultura, medios y diseño", prior_weight: 0.8, note: "gaming, medios" }
+      - { area: Tecnología, prior_weight: 0.8, note: "apps de consumo, gaming" }
+      - { area: Marketing y RR. HH., prior_weight: 0.5, note: marketing digital }
+
+  - id: funnel_analysis
+    name: Análisis de embudos
+    definition: Medir y analizar los pasos de un proceso (registro, onboarding, compra, admisión) para localizar dónde se pierden personas.
+    keywords: [embudo, funnel, onboarding, captación, métricas, kpi, analítica]
+    industries:
+      - { area: Tecnología, prior_weight: 0.8, note: producto digital }
+      - { area: Retail y moda, prior_weight: 0.7, note: e-commerce }
+      - { area: Marketing y RR. HH., prior_weight: 0.7, note: marketing de performance }
+      - { area: Finanzas y seguros, prior_weight: 0.5, note: captación de clientes }
+
+  - id: experimentation
+    name: Experimentación y tests A/B
+    definition: Diseñar y ejecutar experimentos controlados o tests A/B, pilotos medidos o ensayos para validar hipótesis.
+    keywords: [test a/b, a/b testing, experimento, piloto, hipótesis, ensayo]
+    industries:
+      - { area: Tecnología, prior_weight: 0.8, note: producto digital }
+      - { area: Retail y moda, prior_weight: 0.6, note: e-commerce }
+      - { area: Marketing y RR. HH., prior_weight: 0.6, note: growth marketing }
+      - { area: Ciencia e investigación, prior_weight: 0.6, note: diseño experimental }
+      - { area: Salud, prior_weight: 0.4, note: ensayos clínicos }
+
+  - id: conversion_optimization
+    name: Optimización de la conversión
+    definition: Aumentar la proporción de personas que completan una acción clave (compra, reserva, alta, matrícula).
+    keywords: [conversión, ventas online, reservas, cro, tasa de conversión, landing]
+    industries:
+      - { area: Retail y moda, prior_weight: 0.8, note: "e-commerce, retail" }
+      - { area: Tecnología, prior_weight: 0.7, note: marketplaces }
+      - { area: Marketing y RR. HH., prior_weight: 0.7, note: performance marketing }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.5, note: reservas online }
+
+  - id: churn_prediction
+    name: Predicción de abandono
+    definition: Usar datos o modelos para anticipar qué clientes o usuarios van a abandonar y actuar antes.
+    keywords: [churn, predicción, abandono, modelo predictivo, scoring, machine learning]
+    industries:
+      - { area: Finanzas y seguros, prior_weight: 0.8, note: "banca, seguros" }
+      - { area: Tecnología, prior_weight: 0.8, note: "telecom, suscripciones" }
+
+  - id: customer_success
+    name: Éxito y atención al cliente
+    definition: Acompañar a clientes después de la venta (atención, soporte, cuentas clave) para que obtengan valor y sigan.
+    keywords: [atención al cliente, customer success, soporte, cuentas, postventa, servicio al cliente]
+    industries:
+      - { area: Tecnología, prior_weight: 0.8, note: SaaS }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.6, note: atención al huésped }
+      - { area: Finanzas y seguros, prior_weight: 0.5, note: atención en banca y seguros }
+      - { area: Derecho y consultoría, prior_weight: 0.5, note: gestión de cuentas }
+
+  - id: community_building
+    name: Creación de comunidades
+    definition: Crear, dinamizar o hacer crecer comunidades de personas (usuarios, socios, voluntarios, alumni, asociaciones).
+    keywords: [comunidad, asociación, voluntariado, meetup, red, dinamización, eventos]
+    industries:
+      - { area: Sector público y tercer sector, prior_weight: 0.7, note: "ONG, asociaciones" }
+      - { area: "Cultura, medios y diseño", prior_weight: 0.7, note: "audiencias, cultura" }
+      - { area: Educación, prior_weight: 0.5, note: comunidades educativas }
+      - { area: Tecnología, prior_weight: 0.5, note: comunidades de usuarios }
+
+  - id: pricing
+    name: Pricing y gestión de ingresos
+    definition: Definir precios, tarifas, márgenes o revenue management.
+    keywords: [precios, pricing, tarifas, márgenes, revenue management, rentabilidad]
+    industries:
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.7, note: revenue management hotelero }
+      - { area: Retail y moda, prior_weight: 0.7, note: retail }
+      - { area: Finanzas y seguros, prior_weight: 0.6, note: tarificación de seguros }
+      - { area: Tecnología, prior_weight: 0.5, note: SaaS }
+
+  - id: b2b_sales
+    name: Ventas B2B
+    definition: Vender a empresas u organizaciones (prospección, negociación, cierre, gestión de cartera comercial).
+    keywords: [ventas, comercial, b2b, cartera de clientes, negociación, key account]
+    industries:
+      - { area: Tecnología, prior_weight: 0.7, note: software B2B }
+      - { area: Industria y energía, prior_weight: 0.7, note: venta industrial }
+      - { area: Derecho y consultoría, prior_weight: 0.6, note: consultoría }
+      - { area: Logística, prior_weight: 0.5, note: servicios logísticos }
+
+  - id: partnerships
+    name: Alianzas y partnerships
+    definition: Cerrar y gestionar acuerdos con socios, proveedores, distribuidores o instituciones.
+    keywords: [alianzas, partners, acuerdos, colaboraciones, convenios, distribuidores]
+    industries:
+      - { area: Tecnología, prior_weight: 0.6, note: ecosistemas de partners }
+      - { area: "Cultura, medios y diseño", prior_weight: 0.5, note: "coproducciones, patrocinios" }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.5, note: turoperadores }
+      - { area: Sector público y tercer sector, prior_weight: 0.5, note: convenios institucionales }
+
+  - id: regulatory_compliance
+    name: Cumplimiento normativo
+    definition: Asegurar que productos o procesos cumplen normativa (sanitaria, financiera, protección de datos, calidad, seguridad).
+    keywords: [normativa, compliance, regulación, cumplimiento, rgpd, auditoría, calidad, certificación]
+    industries:
+      - { area: Finanzas y seguros, prior_weight: 0.9, note: "banca, auditoría" }
+      - { area: Derecho y consultoría, prior_weight: 0.9, note: legal }
+      - { area: Salud, prior_weight: 0.8, note: regulación sanitaria }
+      - { area: Agroalimentación, prior_weight: 0.6, note: seguridad alimentaria }
+      - { area: Industria y energía, prior_weight: 0.6, note: calidad y seguridad industrial }
+
+  - id: product_design_ux
+    name: Diseño de producto y UX
+    definition: Diseñar productos, servicios o interfaces centrados en las personas usuarias (investigación de usuarios, prototipos, usabilidad).
+    keywords: [ux, ui, diseño de producto, usabilidad, prototipo, investigación de usuarios, diseño de servicios]
+    industries:
+      - { area: Tecnología, prior_weight: 0.8, note: producto digital }
+      - { area: "Cultura, medios y diseño", prior_weight: 0.8, note: diseño }
+
+  - id: data_analysis
+    name: Análisis de datos
+    definition: Analizar datos para tomar decisiones (cuadros de mando, estadística, BI, modelos).
+    keywords: [datos, análisis, bi, estadística, dashboard, sql, python, data]
+    industries:
+      - { area: Tecnología, prior_weight: 0.8, note: data }
+      - { area: Ciencia e investigación, prior_weight: 0.8, note: investigación cuantitativa }
+      - { area: Finanzas y seguros, prior_weight: 0.7, note: "riesgos, actuarial" }
+      - { area: Marketing y RR. HH., prior_weight: 0.5, note: analítica de marketing }
+
+  - id: software_engineering
+    name: Ingeniería de software
+    definition: Construir, mantener o liderar el desarrollo de software.
+    keywords: [desarrollo, programación, software, ingeniería, backend, frontend, developer]
+    industries:
+      - { area: Tecnología, prior_weight: 0.9, note: software }
+      - { area: Finanzas y seguros, prior_weight: 0.4, note: fintech }
+
+  - id: operations_logistics
+    name: Operaciones y logística
+    definition: Planificar y mejorar operaciones, cadena de suministro, producción, compras o logística.
+    keywords: [operaciones, logística, cadena de suministro, compras, producción, almacén, procesos]
+    industries:
+      - { area: Logística, prior_weight: 0.9, note: logística }
+      - { area: Industria y energía, prior_weight: 0.8, note: producción industrial }
+      - { area: Retail y moda, prior_weight: 0.6, note: aprovisionamiento }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.6, note: operaciones hoteleras }
+      - { area: Agroalimentación, prior_weight: 0.6, note: cadena agroalimentaria }
+
+  - id: people_management
+    name: Gestión de equipos
+    definition: Dirigir y desarrollar equipos de personas (liderazgo, coordinación, evaluación).
+    keywords: [equipo, liderazgo, gestión de personas, coordinación, dirección, manager]
+    industries:
+      - { area: Industria y energía, prior_weight: 0.6, note: plantas }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.6, note: equipos de sala y hotel }
+      - { area: Salud, prior_weight: 0.5, note: supervisión de enfermería }
+      - { area: Construcción e inmobiliaria, prior_weight: 0.5, note: jefatura de obra }
+
+  - id: hiring
+    name: Selección y contratación
+    definition: Atraer, seleccionar y contratar talento.
+    keywords: [selección, reclutamiento, recruiting, talent acquisition, contratación, headhunting]
+    industries:
+      - { area: Marketing y RR. HH., prior_weight: 0.9, note: recursos humanos }
+
+  - id: content_communication
+    name: Contenido y comunicación
+    definition: Crear contenidos o comunicar mensajes a públicos (redacción, periodismo, redes sociales, divulgación).
+    keywords: [contenido, comunicación, redes sociales, periodismo, redacción, divulgación, storytelling]
+    industries:
+      - { area: "Cultura, medios y diseño", prior_weight: 0.9, note: medios }
+      - { area: Marketing y RR. HH., prior_weight: 0.8, note: marketing de contenidos }
+      - { area: Educación, prior_weight: 0.5, note: divulgación }
+
+  - id: fundraising
+    name: Captación de fondos e inversión
+    definition: Conseguir financiación (inversión, subvenciones, becas, donaciones, proyectos competitivos).
+    keywords: [inversión, financiación, subvenciones, fundraising, ronda, donaciones, becas]
+    industries:
+      - { area: Sector público y tercer sector, prior_weight: 0.7, note: "ONG, subvenciones" }
+      - { area: Ciencia e investigación, prior_weight: 0.6, note: proyectos de investigación }
+      - { area: Tecnología, prior_weight: 0.6, note: startups }
+
+  - id: internationalization
+    name: Internacionalización
+    definition: Llevar productos, servicios u organizaciones a otros países o trabajar con mercados internacionales.
+    keywords: [internacional, exportación, expansión, mercados exteriores, global, extranjero]
+    industries:
+      - { area: Industria y energía, prior_weight: 0.6, note: exportación industrial }
+      - { area: Agroalimentación, prior_weight: 0.6, note: exportación agroalimentaria }
+      - { area: Retail y moda, prior_weight: 0.5, note: expansión de marcas }
+      - { area: "Hostelería, turismo y ocio", prior_weight: 0.5, note: turismo internacional }
+
+  - id: career_change
+    name: Cambio de carrera y reciclaje
+    definition: Haber hecho o acompañado un cambio de sector o de profesión, aprendiendo un oficio nuevo.
+    keywords: [cambio de sector, reciclaje, reconversión, bootcamp, transición profesional, reskilling]
+    industries:
+      - { area: Educación, prior_weight: 0.6, note: formación para el empleo }
+      - { area: Marketing y RR. HH., prior_weight: 0.5, note: "orientación, outplacement" }
+
+  - id: project_management
+    name: Gestión de proyectos
+    definition: Planificar, coordinar y entregar proyectos con plazos, presupuesto y varias partes implicadas.
+    keywords: [proyectos, gestión de proyectos, coordinación, planificación, pmo, agile, scrum]
+    industries:
+      - { area: Construcción e inmobiliaria, prior_weight: 0.8, note: dirección de obra }
+      - { area: Tecnología, prior_weight: 0.6, note: proyectos de software }
+      - { area: Industria y energía, prior_weight: 0.6, note: proyectos industriales }
+      - { area: Derecho y consultoría, prior_weight: 0.5, note: consultoría }
+
+  - id: teaching_training
+    name: Docencia y formación
+    definition: Enseñar, formar o capacitar a otras personas (clases, cursos, formación interna, tutorías).
+    keywords: [docencia, formación, profesor, clases, cursos, tutoría, capacitación]
+    industries:
+      - { area: Educación, prior_weight: 0.9, note: educación }
+      - { area: Ciencia e investigación, prior_weight: 0.5, note: docencia universitaria }
+      - { area: Salud, prior_weight: 0.4, note: educación para la salud }

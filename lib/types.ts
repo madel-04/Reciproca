@@ -117,6 +117,11 @@ export type Match = {
   why: string;
   warmPath: WarmPath | null;
   source: "dataset" | "nova";
+  /**
+   * Match strength 0–1, computed in code (never by Claude). Sets how far the node sits
+   * from "You" in the graph. Null for profiles from outside the dataset (Nova wildcard).
+   */
+  score?: number | null;
 };
 
 export type Contact = {
