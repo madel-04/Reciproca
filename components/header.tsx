@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./brand";
@@ -21,13 +20,18 @@ export function Header(props: {
   demoLoading: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6">
-        <button onClick={() => props.onStep("goal")} aria-label="Talent Universe, back to your goal" className="rounded-md">
+    // 4.75rem tall with its margin; the Universe screen subtracts that from the window.
+    <div className="sticky top-0 z-30 h-19 shrink-0 px-4 pt-4 lg:px-6">
+      <header className="glass relative mx-auto grid h-15 max-w-[80rem] grid-cols-[1fr_auto] items-center rounded-full! pr-2.5 pl-5 sm:grid-cols-[1fr_auto_1fr]">
+        <button
+          onClick={() => props.onStep("goal")}
+          aria-label="Talent Universe, back to your goal"
+          className="w-fit rounded-full"
+        >
           <Wordmark compact={props.demoActive} />
         </button>
 
-        <nav aria-label="Steps" className="hidden h-full items-center gap-6 sm:flex">
+        <nav aria-label="Steps" className="hidden items-center gap-1 sm:flex">
           {STEPS.map((s) => {
             const current = props.step === s.id;
             return (
@@ -37,9 +41,8 @@ export function Header(props: {
                 aria-current={current ? "step" : undefined}
                 onClick={() => props.onStep(s.id)}
                 className={cn(
-                  "relative h-full text-sm font-medium transition-colors disabled:text-muted-foreground/55",
-                  "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-left after:bg-primary after:transition-transform after:duration-300",
-                  current ? "text-foreground after:scale-x-100" : "text-muted-foreground after:scale-x-0 enabled:hover:text-foreground",
+                  "rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:text-foreground/40",
+                  current ? "bg-foreground/12 text-foreground" : "text-foreground/75 enabled:hover:text-foreground",
                 )}
               >
                 {s.label}
@@ -48,17 +51,17 @@ export function Header(props: {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-4">
+        <div className="flex items-center justify-end gap-4">
           {props.demoActive && (
-            <span className="type-caption flex items-center gap-2 text-[var(--wildcard)]">
-              <span className="size-1.5 rounded-full bg-current" /> Demo data
+            <span className="type-caption flex items-center gap-2 text-foreground/75">
+              <span className="size-1.5 rounded-full bg-[var(--wildcard)]" /> Demo data
             </span>
           )}
-          <Button variant="outline" className="px-3" onClick={props.onDemo} disabled={props.demoLoading}>
-            <Sparkles /> Demo
+          <Button variant="outline" className="h-10 px-5" onClick={props.onDemo} disabled={props.demoLoading}>
+            Demo
           </Button>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 }

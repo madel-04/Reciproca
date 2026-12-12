@@ -8,6 +8,7 @@ import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
 import { IntroPanel, type IntroState } from "./intro-panel";
+import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
 
 const ALL_LENSES: Lens[] = ["other", "been", "unusual"];
@@ -194,6 +195,7 @@ export function TalentUniverse() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SpaceBackdrop step={step} />
       <Header
         step={step}
         reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}

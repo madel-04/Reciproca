@@ -50,8 +50,10 @@ Lenses:
 ```
 app/page.tsx                 → components/talent-universe.tsx (state for the 3-step flow + demo mode)
 components/                  goal-screen, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
-                             shared: brand (logo, step label), notice (empty/error states), starfield, example-orbit
-app/globals.css              design tokens: colours, type scale (type-*), surface + chip states (--tone), motion
+                             shared: space-backdrop (the camera move between steps), planet, brand (logo), notice (empty/error states)
+app/globals.css              design tokens: colours, type scale (type-*), glass material, motion
+lib/black-hole.ts            the live WebGL black hole; public/space/*.webp are stills of it for loading and no-WebGL
+lib/planet.ts                draws a person's planet, the same one in the graph, the list and the intro panel
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
 lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText

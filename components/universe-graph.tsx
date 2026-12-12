@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
 import { CONTACT_RADIUS, GUIDE_PERCENTS, MATCH_RADIUS_MIN, matchPercent, matchRadius, polar } from "@/lib/graph-layout";
-import { LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
+import { PLANET_SCALE, planetSprite } from "@/lib/planet";
+import { CONTACT_COLOR, LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 
 type GNode = {
   id: string;
@@ -14,6 +15,7 @@ type GNode = {
   r: number; // screen pixels, whatever the zoom
   fx: number;
   fy: number;
+  ringed?: boolean;
   matchId?: string;
   pct?: string | null; // "82%" for matches with a score
 };
@@ -21,13 +23,12 @@ type GLink = { source: string; target: string; color: string; width: number; das
 
 const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Record<string, string>;
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
-const CONTACT_COLOR = "#A6ACC4";
-const PANEL = "#0C0F1D"; // --panel in app/globals.css
-/** Edge of the tinted "Your network" disc, between your contacts and the 100% ring. */
+const SPACE = "#03060C"; // --background in app/globals.css
+/** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
 const NETWORK_RADIUS = 140;
 const WILDCARD_ANGLE = -Math.PI / 6;
 /** Room kept around the outermost nodes for their labels, in screen pixels. */
-const PAD = { x: 56, y: 48 };
+const PAD = { x: 64, y: 68 };
 
 function hexA(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -39,7 +40,7 @@ export default function UniverseGraph(props: {
   contacts: Contact[];
   matches: Match[]; // includes wildcard last
   highlight: string | null;
-  onSelect: (matchId: string) => void;
+  onSelect: (matchId: string | null) => void; // null: clicked empty space
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods<NodeObject<GNode>, LinkObject<GNode, GLink>> | undefined>(undefined);
@@ -59,14 +60,14 @@ export default function UniverseGraph(props: {
   }, []);
 
   const data = useMemo(() => {
-    const nodes: GNode[] = [{ id: "me", name: props.meName, kind: "me", color: "#8B7CF6", r: 12, fx: 0, fy: 0 }];
+    const nodes: GNode[] = [{ id: "me", name: props.meName, kind: "me", color: "#7FD4FF", r: 10, fx: 0, fy: 0 }];
     const links: GLink[] = [];
     const contactIds = new Set(props.contacts.map((c) => c.id));
 
     props.contacts.forEach((c, i) => {
-      nodes.push({ id: c.id, name: c.name, kind: "contact", color: CONTACT_COLOR, r: 5, ...polar(i, props.contacts.length, CONTACT_RADIUS) });
+      nodes.push({ id: c.id, name: c.name, kind: "contact", color: CONTACT_COLOR, r: 7, ...polar(i, props.contacts.length, CONTACT_RADIUS) });
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
-      links.push({ source: "me", target: c.id, color: hexA("#ECEEF5", strong ? 0.35 : 0.14), width: strong ? 1.5 : 0.8, dashed: false });
+      links.push({ source: "me", target: c.id, color: hexA("#F4F8FF", strong ? 0.35 : 0.14), width: strong ? 1.5 : 0.8, dashed: false });
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
@@ -83,7 +84,8 @@ export default function UniverseGraph(props: {
         name: m.name,
         kind: "match",
         color,
-        r: 8,
+        r: m.lens === "wildcard" ? 15 : 14,
+        ringed: m.lens === "wildcard",
         matchId: m.id,
         pct: matchPercent(m.score),
         ...polar(i, n, matchRadius(m.score), offset),
@@ -94,7 +96,7 @@ export default function UniverseGraph(props: {
       } else if (hops.length === 2) {
         links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.7), width: 1.6, dashed: false, matchId: m.id });
       } else {
-        links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.25), width: 1, dashed: true, matchId: m.id });
+        links.push({ source: "me", target: `m:${m.id}`, color: hexA("#F4F8FF", 0.1), width: 1, dashed: true, matchId: m.id });
       }
     });
     // Ring labels run between the last match and the first, so they never land on a node.
@@ -125,9 +127,10 @@ export default function UniverseGraph(props: {
         backgroundColor="rgba(0,0,0,0)"
         cooldownTicks={30}
         enableNodeDrag={false}
-        linkColor={(l) => (hl && l.matchId && l.matchId !== hl ? hexA("#ECEEF5", 0.05) : l.color)}
-        linkWidth={(l) => (hl && l.matchId === hl ? l.width * 2 : l.width)}
+        linkColor={(l) => (!hl || !l.matchId ? l.color : l.matchId === hl ? hexA("#F4F8FF", 0.6) : hexA("#F4F8FF", 0.04))}
+        linkWidth={(l) => (hl && l.matchId === hl ? l.width * 1.6 : l.width)}
         linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
+        onBackgroundClick={() => props.onSelect(null)}
         onNodeClick={(n) => n.matchId && props.onSelect(n.matchId)}
         onRenderFramePre={(ctx, scale) => drawGuides(ctx, scale, font, data.guideAngle)}
         nodeLabel={() => ""}
@@ -144,24 +147,35 @@ export default function UniverseGraph(props: {
           const dim = hl && n.kind === "match" && n.matchId !== hl;
           const focus = (hl && n.matchId === hl) || (hlContact && n.id === hlContact);
 
-          if (n.kind !== "contact") {
-            const halo = r * (focus ? 3.2 : 2.2);
-            const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, halo);
-            g.addColorStop(0, hexA(n.color, dim ? 0.08 : 0.4));
+          if (n.kind === "me") {
+            // You are the star: everything else is lit from here.
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+            g.addColorStop(0, "rgba(255,255,255,1)");
+            g.addColorStop(0.17, "rgba(226,245,255,0.95)");
+            g.addColorStop(0.26, hexA(n.color, 0.5));
+            g.addColorStop(0.55, hexA(n.color, 0.14));
             g.addColorStop(1, hexA(n.color, 0));
             ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.arc(x, y, halo, 0, 2 * Math.PI);
+            ctx.arc(x, y, r * 5, 0, 2 * Math.PI);
             ctx.fill();
-          }
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, 2 * Math.PI);
-          ctx.fillStyle = dim ? hexA(n.color, 0.35) : n.color;
-          ctx.fill();
-          if (focus) {
-            ctx.lineWidth = 2 / scale;
-            ctx.strokeStyle = "#ECEEF5";
-            ctx.stroke();
+          } else {
+            const half = (r * PLANET_SCALE) / 2;
+            ctx.save();
+            ctx.translate(x, y);
+            if (focus) {
+              ctx.beginPath();
+              ctx.arc(0, 0, r + 6 / scale, 0, 2 * Math.PI);
+              ctx.lineWidth = 1.25 / scale;
+              ctx.strokeStyle = "rgba(244,248,255,0.85)";
+              ctx.stroke();
+            }
+            // Sprites are lit from the left, so turn each one to face the centre.
+            ctx.rotate(Math.atan2(y, x));
+            ctx.globalAlpha = dim ? 0.35 : 1;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(planetSprite(n.id.replace(/^m:/, ""), n.color, n.ringed), -half, -half, half * 2, half * 2);
+            ctx.restore();
           }
 
           // Labels keep one size on screen and a dark outline, so links never cut through them.
@@ -169,41 +183,41 @@ export default function UniverseGraph(props: {
             ctx.font = `${weight} ${px / scale}px ${font}`;
             ctx.lineWidth = 4 / scale;
             ctx.lineJoin = "round";
-            ctx.strokeStyle = PANEL;
+            ctx.strokeStyle = SPACE;
             ctx.strokeText(text, x, y + r + top / scale);
             ctx.fillStyle = color;
             ctx.fillText(text, x, y + r + top / scale);
           };
           ctx.textAlign = "center";
           ctx.textBaseline = "top";
-          const ink = dim ? "rgba(236,238,245,0.4)" : n.kind === "contact" ? "rgba(236,238,245,0.75)" : "#ECEEF5";
-          label(n.kind === "me" ? "You" : n.name, n.kind === "contact" ? 400 : 600, n.kind === "contact" ? 12 : 13, 5, ink);
-          if (n.kind === "match") label(n.pct ?? "Wildcard", 500, 12, 21, dim ? hexA(n.color, 0.4) : n.color);
+          const ink = dim ? "rgba(244,248,255,0.4)" : n.kind === "contact" ? "rgba(244,248,255,0.75)" : "#F4F8FF";
+          label(n.kind === "me" ? "You" : n.name, n.kind === "contact" ? 400 : 600, n.kind === "contact" ? 12 : 13, n.kind === "me" ? 9 : 6, ink);
+          if (n.kind === "match") label(n.pct ?? "Wildcard", 500, 12, 22, dim ? hexA(n.color, 0.4) : n.color);
         }}
       />
-      <p className="type-caption pointer-events-none absolute top-4 left-5 max-w-[11rem] text-muted-foreground">
-        The closer to you, the stronger the match
-      </p>
     </div>
   );
 }
 
 /**
- * What makes distance readable: a tinted disc for your own network, then a ring every 25%
+ * What makes distance readable: your light over your own network, then a ring every 25%
  * of match strength, fainter the farther out it is.
  */
 function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number) {
   ctx.save();
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, NETWORK_RADIUS);
+  glow.addColorStop(0, "rgba(127,212,255,0.16)");
+  glow.addColorStop(1, "rgba(127,212,255,0.045)");
   ctx.beginPath();
   ctx.arc(0, 0, NETWORK_RADIUS, 0, 2 * Math.PI);
-  ctx.fillStyle = "rgba(139,124,246,0.10)";
+  ctx.fillStyle = glow;
   ctx.fill();
 
   ctx.lineWidth = 1 / scale;
   GUIDE_PERCENTS.forEach((p, i) => {
     ctx.beginPath();
     ctx.arc(0, 0, matchRadius(p / 100), 0, 2 * Math.PI);
-    ctx.strokeStyle = `rgba(236,238,245,${0.26 - i * 0.045})`;
+    ctx.strokeStyle = `rgba(244,248,255,${0.26 - i * 0.045})`;
     ctx.stroke();
   });
 
@@ -212,8 +226,8 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
   ctx.textBaseline = "middle";
   ctx.lineWidth = 6 / scale;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = PANEL; // masks the ring under the label
-  ctx.fillStyle = "rgba(236,238,245,0.62)";
+  ctx.strokeStyle = SPACE; // masks the ring under the label
+  ctx.fillStyle = "rgba(244,248,255,0.62)";
   const tight = (matchRadius(0.75) - matchRadius(1)) * scale < 32; // small panel: fewer labels
   for (const p of GUIDE_PERCENTS) {
     if (tight && p % 50 !== 0) continue;
@@ -222,7 +236,7 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
     ctx.fillText(`${p}%`, Math.cos(angle) * r, Math.sin(angle) * r);
   }
   if (!tight) {
-    ctx.fillStyle = "rgba(190,180,255,0.9)";
+    ctx.fillStyle = "rgba(127,212,255,0.9)";
     ctx.fillText("Your network", 0, -(NETWORK_RADIUS + MATCH_RADIUS_MIN) / 2); // between the disc and the 100% ring
   }
   ctx.restore();

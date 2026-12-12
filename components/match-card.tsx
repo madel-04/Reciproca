@@ -1,13 +1,14 @@
 "use client";
 
-import { MapPin, MessageSquarePlus, Route } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
+import { Planet } from "./planet";
 
-const STRENGTH_LABEL = { strong: "Warm", medium: "Lukewarm", weak: "Cool" } as const;
+const STRENGTH_LABEL = { strong: "warm", medium: "lukewarm", weak: "cool" } as const;
 
 export function lensMeta(m: Match) {
   if (m.lens === "wildcard") return { label: "Wildcard from Nova", color: WILDCARD_COLOR };
@@ -15,11 +16,15 @@ export function lensMeta(m: Match) {
   return { label: l.label, color: l.color };
 }
 
+/** One person in the list: a single line that opens to show why they matter and how to reach them. */
 export function MatchCard(props: {
   match: Match;
+  open: boolean;
+  /** Hovered here or in the graph. */
   active: boolean;
   /** Position in the list, for the staggered entrance. */
   index: number;
+  onOpen: () => void;
   onHover: (id: string | null) => void;
   onIntro: () => void;
 }) {
@@ -27,80 +32,89 @@ export function MatchCard(props: {
   const meta = lensMeta(m);
   const hops = m.warmPath?.hops ?? [];
   const pct = matchPercent(m.score);
+  const bodyId = `match-${m.lens}-${m.id}`;
 
   return (
     <article
       data-match={m.id}
-      data-active={props.active}
+      data-open={props.open}
       onMouseEnter={() => props.onHover(m.id)}
       onMouseLeave={() => props.onHover(null)}
       onFocus={() => props.onHover(m.id)}
       onBlur={() => props.onHover(null)}
       style={{ "--tone": meta.color, "--i": props.index } as React.CSSProperties}
-      className="surface flex animate-rise flex-col gap-2.5 p-5"
+      className={cn(
+        "animate-rise rounded-[1.25rem] transition-colors duration-200",
+        props.open ? "bg-foreground/9" : props.active && "bg-foreground/5",
+      )}
     >
-      <div className="type-caption flex items-center justify-between gap-3 font-medium">
-        <span className="flex items-center gap-2 text-muted-foreground">
-          <span className="size-2 rounded-full bg-(--tone)" /> {meta.label}
-        </span>
-        {pct && (
-          <span className="text-(--tone) tabular-nums" title="Match strength, computed in code">
-            {pct} match
+      <h3>
+        <button
+          type="button"
+          aria-expanded={props.open}
+          aria-controls={bodyId}
+          onClick={props.onOpen}
+          className="flex w-full items-center gap-3.5 rounded-[1.25rem] px-3.5 py-2 text-left -outline-offset-2"
+        >
+          <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
+          <span className="min-w-0 flex-1">
+            <span className="type-card block truncate">{m.name}</span>
+            <span className={cn("type-caption block font-normal text-foreground/70", !props.open && "truncate")}>{m.role}</span>
           </span>
+          <span className="type-body font-semibold text-(--tone) tabular-nums" title={pct ? "Match strength, computed in code" : undefined}>
+            {pct ?? "Wildcard"}
+          </span>
+        </button>
+      </h3>
+
+      <div
+        id={bodyId}
+        inert={!props.open}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-(--ease-out-soft)",
+          props.open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
         )}
-      </div>
-
-      <div className="min-w-0">
-        <h3 className="type-card truncate">{m.name}</h3>
-        <p className="type-caption truncate text-muted-foreground" title={m.role}>
-          {m.role}
-        </p>
-      </div>
-
-      <p className="type-body">{m.why}</p>
-
-      <div className="mt-1 flex items-center justify-between gap-4">
-        <div className="type-caption flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <MapPin className="size-3.5" /> {m.city}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Route className="size-3.5 shrink-0" />
-            {hops.length ? (
-              <>
-                <span className="truncate text-foreground">You → {hops.slice(1).map((h) => h.name).join(" → ")}</span>
-                <span
-                  className={cn(
-                    "rounded-md px-1.5 py-0.5 text-xs font-medium",
-                    m.warmPath!.strength === "weak" ? "bg-foreground/8" : "bg-foreground/15 text-foreground",
-                  )}
-                >
-                  {STRENGTH_LABEL[m.warmPath!.strength]}
-                </span>
-              </>
-            ) : m.source === "nova" ? (
-              "Reach via Nova Recruiter"
-            ) : (
-              "No warm path yet"
-            )}
-          </span>
+      >
+        <div className="overflow-hidden">
+          <div className="space-y-3.5 px-4 pt-1 pb-4">
+            <p className="type-body text-foreground/90">{m.why}</p>
+            <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
+              <Fact label="City">{m.city}</Fact>
+              <Fact label="Path">
+                {hops.length
+                  ? `You → ${hops.slice(1).map((h) => h.name).join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
+                  : m.source === "nova"
+                    ? "Via Nova Recruiter"
+                    : "None yet, write directly"}
+              </Fact>
+            </dl>
+            <Button className="h-10 px-5" onClick={props.onIntro}>
+              Draft intro <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+            </Button>
+          </div>
         </div>
-        <Button variant="secondary" className="bg-foreground/10 px-3 hover:bg-foreground/16" onClick={props.onIntro}>
-          <MessageSquarePlus /> Draft intro
-        </Button>
       </div>
     </article>
   );
 }
 
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-border pt-2">
+      <dt className="type-label text-foreground/65">{label}</dt>
+      <dd className="type-body mt-0.5 font-medium">{children}</dd>
+    </div>
+  );
+}
+
 export function MatchSkeleton() {
   return (
-    <div className="surface flex flex-col gap-3 p-5">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-5 w-40" />
-      <Skeleton className="mt-1 h-3.5 w-full" />
-      <Skeleton className="h-3.5 w-11/12" />
-      <Skeleton className="h-8 w-28 self-end" />
+    <div className="flex items-center gap-3.5 px-3.5 py-2.5">
+      <Skeleton className="mx-0.5 size-[22px] rounded-full" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-3 w-48" />
+      </div>
     </div>
   );
 }

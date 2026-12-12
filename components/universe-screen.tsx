@@ -1,14 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { DoorOpen, Loader2 } from "lucide-react";
-import { useRef } from "react";
+import { Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { LENSES, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { visibleMatches } from "@/lib/visible-matches";
-import { StepLabel } from "./brand";
 import { MatchCard, MatchSkeleton } from "./match-card";
 import { Notice } from "./notice";
-import { Starfield } from "./starfield";
 
 const UniverseGraph = dynamic(() => import("./universe-graph"), { ssr: false });
 
@@ -24,6 +22,7 @@ export function UniverseScreen(props: {
   onIntro: (m: Match) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
   const first = active.map((l) => props.results[l.id]).find(Boolean) ?? Object.values(props.results).find(Boolean);
 
@@ -34,23 +33,42 @@ export function UniverseScreen(props: {
   const anyLoading = active.some((l) => props.loading.has(l.id));
   const failed = active.filter((l) => props.errors[l.id]);
 
-  // Clicking a node brings its card into view.
-  const selectFromGraph = (id: string) => {
-    props.onHighlight(id);
-    listRef.current
-      ?.querySelector(`[data-match="${CSS.escape(id)}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // One person is always open: the one picked, or the first in the list. Lenses arrive in any
+  // order, so wait for all of them before settling on a first.
+  const pickedHere = all.some((m) => m.id === picked) ? picked : null;
+  const openId = pickedHere ?? (anyLoading ? null : all[0]?.id);
+
+  const pickFromGraph = (id: string | null) => {
+    setPicked(id);
+    if (id)
+      listRef.current
+        ?.querySelector(`[data-match="${CSS.escape(id)}"]`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
   return (
-    // On desktop the screen fits the window: the graph stays put and only the cards scroll.
-    <section className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-6 pt-7 pb-6 lg:h-[calc(100dvh-4.0625rem)] lg:min-h-[31rem] lg:flex-none">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="space-y-2">
-          <StepLabel step={3}>Your universe</StepLabel>
-          <h1 className="type-screen">People who already solved it</h1>
+    // On desktop the screen fits the window: the graph stays put and only the list scrolls.
+    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col gap-4 px-4 pt-4 pb-4 lg:h-[calc(100dvh-4.75rem)] lg:min-h-[30rem] lg:flex-none lg:flex-row lg:px-6 lg:pb-5">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="space-y-1.5 pt-2 lg:pl-2">
+          <h1 className="type-screen">People who already solved it.</h1>
+          <p className="type-body text-foreground/75">The closer they orbit, the stronger the match.</p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lenses">
+        <div className="relative h-[26rem] min-h-0 [mask-image:linear-gradient(transparent,black_6%,black_96%,transparent)] lg:h-auto lg:flex-1">
+          <UniverseGraph
+            meName={first?.me.name ?? "You"}
+            contacts={first?.contacts ?? []}
+            matches={all}
+            highlight={props.highlight ?? pickedHere}
+            onSelect={pickFromGraph}
+          />
+        </div>
+        {!!first?.doors.length && <Doors doors={first.doors} />}
+      </div>
+
+      {/* No blur on this screen: only open sky is behind the glass, and it would slow the camera move. */}
+      <div className="glass relative flex min-h-0 flex-col p-2 backdrop-filter-none! lg:w-[25rem] xl:w-[27rem]">
+        <div className="flex shrink-0 gap-1 rounded-full bg-foreground/6 p-1" role="group" aria-label="Lenses">
           {LENSES.map((l) => {
             const on = props.lensesOn.has(l.id);
             return (
@@ -59,86 +77,74 @@ export function UniverseScreen(props: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => props.onToggleLens(l.id)}
-                className="chip px-4 py-1.5 text-sm"
-                style={{ "--tone": l.color } as React.CSSProperties}
+                className="type-caption flex flex-auto items-center justify-center gap-2 rounded-full px-2.5 py-2 font-medium whitespace-nowrap max-sm:gap-1.5 max-sm:px-1.5 max-sm:text-xs text-foreground/60 transition-colors duration-200 hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
               >
                 {props.loading.has(l.id) ? (
-                  <Loader2 className="size-2.5 animate-spin text-(--tone)" strokeWidth={4} />
+                  <Loader2 className="size-2.5 animate-spin" style={{ color: l.color }} strokeWidth={4} />
                 ) : (
-                  <span className="size-2.5 rounded-full border-2 border-(--tone)" style={on ? { background: l.color } : undefined} />
+                  <span
+                    className="size-2.5 rounded-full border-2 transition-colors"
+                    style={{ borderColor: l.color, background: on ? l.color : "transparent" }}
+                  />
                 )}
                 {l.label}
               </button>
             );
           })}
         </div>
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-(--panel)">
-          <div className="relative h-[26rem] min-h-0 lg:h-auto lg:flex-1">
-            <Starfield />
-            <UniverseGraph
-              meName={first?.me.name ?? "You"}
-              contacts={first?.contacts ?? []}
-              matches={all}
-              highlight={props.highlight}
-              onSelect={selectFromGraph}
-            />
-          </div>
-          {!!first?.doors.length && <Doors doors={first.doors} />}
-        </div>
 
         <div
           ref={listRef}
-          className="flex min-h-0 flex-col gap-3 lg:-mr-3 lg:overflow-y-auto lg:pr-3 lg:pb-6 lg:[mask-image:linear-gradient(to_top,transparent,black_2rem)] lg:[scrollbar-color:var(--secondary)_transparent] lg:[scrollbar-width:thin]"
+          className="mt-2 min-h-0 flex-1 rounded-[1.25rem] lg:overflow-y-auto lg:pb-6 lg:[mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)] lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]"
         >
-          {active.length === 0 && (
-            <Notice title="All lenses are off">Turn one on above to see the people behind it.</Notice>
-          )}
-          {failed.map((l) => (
-            <Notice
-              key={l.id}
-              tone="error"
-              title={`We couldn't load "${l.label}"`}
-              action={{ label: "Try again", onClick: () => props.onRetryLens(l.id) }}
-            >
-              {props.errors[l.id]}
-            </Notice>
-          ))}
-          {active.length > 0 && !anyLoading && !failed.length && matches.length === 0 && (
-            <Notice title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Notice>
-          )}
+          <div className="space-y-2 not-empty:pb-2">
+            {active.length === 0 && (
+              <Notice title="All lenses are off">Turn one on above to see the people behind it.</Notice>
+            )}
+            {failed.map((l) => (
+              <Notice
+                key={l.id}
+                tone="error"
+                title={`We couldn't load "${l.label}"`}
+                action={{ label: "Try again", onClick: () => props.onRetryLens(l.id) }}
+              >
+                {props.errors[l.id]}
+              </Notice>
+            ))}
+            {active.length > 0 && !anyLoading && !failed.length && matches.length === 0 && (
+              <Notice title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Notice>
+            )}
+          </div>
           {all.map((m, i) => (
             <MatchCard
               key={`${m.lens}:${m.id}`}
               match={m}
-              index={Math.min(i, 5)}
+              index={i}
+              open={openId === m.id}
               active={props.highlight === m.id}
+              onOpen={() => setPicked(m.id)}
               onHover={props.onHighlight}
               onIntro={() => props.onIntro(m)}
             />
           ))}
-          {anyLoading && Array.from({ length: 2 }).map((_, i) => <MatchSkeleton key={i} />)}
+          {anyLoading && Array.from({ length: 3 }).map((_, i) => <MatchSkeleton key={i} />)}
         </div>
       </div>
     </section>
   );
 }
 
-/** People in your network who can get you into a target company. Closes the graph panel. */
+/** People in your network who can get you into a target company. */
 function Doors({ doors }: { doors: CompanyDoor[] }) {
   return (
-    <div className="flex animate-rise flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-border bg-card px-5 py-3">
-      <p className="type-caption flex items-center gap-2 font-medium text-muted-foreground">
-        <DoorOpen className="size-4 text-primary" /> Doors into your target companies
-      </p>
-      <ul className="flex flex-wrap gap-x-6 gap-y-1">
+    <div className="glass relative flex animate-rise flex-wrap backdrop-filter-none! items-center gap-x-8 gap-y-2 px-5 py-3">
+      <p className="type-caption max-w-[8rem] text-foreground/70">Doors into your target companies</p>
+      <ul className="flex flex-1 flex-wrap gap-x-8 gap-y-2">
         {doors.slice(0, 3).map((d) => (
-          <li key={d.companyId + d.insider.id} className="type-caption">
-            <span className="font-medium">{d.companyName}</span>{" "}
-            <span className="text-muted-foreground">
-              through {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
+          <li key={d.companyId + d.insider.id}>
+            <span className="type-card block">{d.companyName}</span>
+            <span className="type-caption block text-foreground/75">
+              Through {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
               {d.insider.current ? "" : ", who used to work there"}
             </span>
           </li>

@@ -12,8 +12,8 @@ export function Notice(props: {
     <div
       role={error ? "alert" : "status"}
       className={cn(
-        "flex animate-rise flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border px-4 py-3",
-        error ? "border-destructive/45 bg-destructive/10" : "border-dashed border-input",
+        "flex animate-rise flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[1.25rem] border px-4 py-3",
+        error ? "border-destructive/45 bg-destructive/10" : "border-border bg-foreground/5",
       )}
     >
       <div className="min-w-0">
