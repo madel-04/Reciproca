@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cached, wantsFresh } from "@/lib/cache";
 import { hasApiKey } from "@/lib/claude";
 import { getMatches } from "@/lib/engine";
+import { findWildcards } from "@/lib/nova";
 import type { Lens } from "@/lib/types";
 import { errorResponse } from "../_util";
 
@@ -17,7 +18,10 @@ export async function POST(req: Request) {
     const { value, status } = await cached("matches", { ...input, ranked: hasApiKey() }, () => getMatches(input), {
       fresh: wantsFresh(req),
     });
-    return NextResponse.json(value, { headers: { "x-cache": status } });
+    // Wildcards are looked up on every request (the Nova search has its own cache), so a
+    // one-off fallback to the mock profiles, when Nova was slow, does not stick here.
+    const wildcards = await findWildcards(input);
+    return NextResponse.json({ ...value, wildcard: wildcards[0] ?? null, wildcards }, { headers: { "x-cache": status } });
   } catch (err) {
     return errorResponse(err);
   }
