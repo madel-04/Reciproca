@@ -3,13 +3,13 @@
 // joins them while they are near each other. Now and then your question leaves the centre
 // as a ring of light, and people light up as it passes.
 //
-// Everyone's orbit, colour and pace is decided once, in peopleTheOrbits(). Each frame only
+// Everyone's orbit, colour and pace is decided once, in lib/crowd.ts. Each frame only
 // sends the time and the camera, and the graphics card works out where everyone is, so it's
 // cheap and there is nothing to download. It runs in a worker (lib/galaxy.worker.ts).
 //
 // Distances are in disc radii. public/space/galaxy.webp is a frame of this at 16:10, for
 // when WebGL2 is missing, not accelerated or slow to start.
-import { LENSES, WILDCARD_COLOR } from "./types";
+import { NUMBERS, peopleTheOrbits, REACH, rgb, SIZE_AT } from "./crowd";
 
 /** Where the galaxy sits on screen and how we look at it. */
 export type Camera = {
@@ -32,10 +32,6 @@ export const ENTRANCE = 3.5;
 export const AT_REST = 8.2;
 
 const YOU = "#7FD4FF"; // --primary in app/globals.css
-const ORBITS = 17;
-const RING_SIDES = 120;
-/** How near two people must be for a line to join them. */
-const REACH = 0.27;
 /** Your question sets off every so many seconds, and takes this long to reach the edge. */
 const QUESTION_EVERY = 6.5;
 const QUESTION_TRAVELS = 3.6;
@@ -117,10 +113,11 @@ precision mediump float;
 in vec4 vColor;
 in float vAcross;
 flat in float vHalf;
+uniform float uLevel;
 out vec4 o;
 void main() {
   float a = min(vColor.a, 1.0) * clamp(vHalf + 0.5 - abs(vAcross), 0.0, 1.0);
-  o = vec4(vColor.rgb * a, a);
+  o = vec4(vColor.rgb * a, a) * uLevel;
 }`;
 
 const PERSON_VERT = `${VIEW}
@@ -141,6 +138,7 @@ void main() {
     float twinkle = 0.12 * sin(uTime * 1.1 + aSelf.x);
     vLook = vec4(size * (1.0 + 0.75 * lit), (0.5 + 0.4 * nearness(q) + twinkle + lit * 0.5) * out1, 0.0, 0.0);
   }
+  if (aPlace.w == 0.0) vLook = vec4(0.0); // they are on the graph now
   vColor = aColor;
   vAt = CORNERS[gl_VertexID] * (max(vLook.x, vLook.z) + 1.0);
   gl_Position = toClip(toScreen(q) + vAt);
@@ -151,6 +149,7 @@ precision mediump float;
 in vec2 vAt;
 flat in vec3 vColor;
 flat in vec4 vLook;
+uniform float uLevel;
 out vec4 o;
 void main() {
   float d = length(vAt);
@@ -159,6 +158,7 @@ void main() {
   float glow = away * away * 0.9 * vLook.w;
   vec3 face = vLook.z > 0.0 ? mix(vColor, vec3(1.0), 0.25) : vColor;
   o = vec4(vColor * glow, glow) * (1.0 - body) + vec4(face * body, body);
+  o *= uLevel;
 }`;
 
 const LIGHT_VERT = `${VIEW}
@@ -175,6 +175,7 @@ precision highp float;
 in vec2 vAt;
 uniform vec3 uYou;
 uniform float uHaze;
+uniform float uLevel;
 out vec4 o;
 void main() {
   float d = length(vAt);
@@ -182,84 +183,29 @@ void main() {
   if (uHaze > 0.0) {
     // Dither, or the long dark gradient shows steps.
     float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-    float a = uHaze * (1.0 - d);
-    o = vec4(max(vec3(0.196, 0.431, 0.667) * a + n / 255.0, 0.0), a);
+    float a = uHaze * (1.0 - d) * uLevel;
+    o = vec4(max(vec3(0.196, 0.431, 0.667) * a + n / 255.0 * uLevel, 0.0), a);
     return;
   }
   vec4 c = mix(vec4(1.0), vec4(0.886, 0.961, 1.0, 0.95), min(d / 0.17, 1.0));
   c = mix(c, vec4(uYou, 0.5), clamp((d - 0.17) / 0.09, 0.0, 1.0));
   c = mix(c, vec4(uYou, 0.14), clamp((d - 0.26) / 0.29, 0.0, 1.0));
   c = mix(c, vec4(uYou, 0.0), clamp((d - 0.55) / 0.45, 0.0, 1.0));
-  o = vec4(c.rgb * c.a, c.a);
+  o = vec4(c.rgb * c.a, c.a) * uLevel;
 }`;
 
 export type Galaxy = {
   resize: (cssWidth: number, cssHeight: number, dpr: number) => void;
-  /** Draws one frame, so many seconds into the entrance. Returns false while it is still getting ready. */
-  frame: (seconds: number, camera: Camera) => boolean;
+  /** Leaves these people out (rows of peopleTheOrbits().people), and puts back everyone else. */
+  hide: (people: number[]) => void;
+  /**
+   * Draws one frame, so many seconds into the entrance, with so much of it left (0 to 1).
+   * Returns false while it is still getting ready.
+   */
+  frame: (seconds: number, camera: Camera, level: number) => boolean;
 };
 
-type RGB = [number, number, number];
-const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB;
-const mix = (a: RGB, b: RGB, t: number) => a.map((v, i) => v + (b[i] - v) * t) as RGB;
 const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
-
-function random(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Always the same crowd, as the numbers the two shaders read: 10 for each person and each line. */
-function peopleTheOrbits() {
-  const rnd = random(21);
-  const turn = 2 * Math.PI;
-  const you = rgb(YOU);
-  // Each lens keeps to its own part of the disc, with strangers mixed in.
-  const around = [...LENSES.map((l) => l.color), WILDCARD_COLOR].map(rgb);
-  const people: number[] = [];
-  const lines: number[] = [];
-  const standOut: { r: number; angle: number; pace: number; color: RGB }[] = [];
-
-  for (let k = 0; k < ORBITS; k++) {
-    const r = 0.17 + k * 0.052;
-    const places = Math.round(16 + r * 92);
-    for (let i = 0; i < RING_SIDES; i++) {
-      lines.push(r, (i / RING_SIDES) * turn, 0, 0, r, ((i + 1) / RING_SIDES) * turn, 0, 0.957, 0.973, 1);
-    }
-    for (let i = 0; i < places; i++) {
-      if (rnd() < 0.2) continue; // gaps, or the orbits look like beads on a string
-      const angle = ((i + rnd() * 0.55) / places) * turn + k * 0.37;
-      const part = (((angle / turn + (rnd() - 0.5) * 0.3 - k * 0.018) % 1) + 1) % 1;
-      const large = rnd() ** 15;
-      const size = 1.15 + rnd() * 0.9 + large * 5.5;
-      const color = mix(around[Math.floor(part * around.length)], you, Math.max(0, 0.65 - r) * 0.9);
-      const twinkle = rnd() * turn;
-      const late = rnd() * 0.5;
-      let pace = turn / (170 + r * 110); // a slow turn, slower still farther out
-      const stands = size > 2.9;
-      if (stands) {
-        pace *= 1 + (rnd() - 0.35) * 1.5; // their own pace, so they meet new people
-        standOut.push({ r, angle, pace, color });
-      }
-      people.push(r, angle, pace, size, ...color, twinkle, late, stands ? 1 : 0);
-    }
-  }
-  standOut.forEach((p, i) => {
-    for (const o of standOut.slice(i + 1)) {
-      if (Math.abs(p.r - o.r) < REACH) lines.push(p.r, p.angle, p.pace, 1, o.r, o.angle, o.pace, ...p.color);
-    }
-    if (p.r < 0.52) lines.push(0, 0, 0, 2, p.r, p.angle, p.pace, ...you);
-  });
-  for (let i = 0; i < RING_SIDES; i++) {
-    lines.push(0, (i / RING_SIDES) * turn, 0, 3, 0, ((i + 1) / RING_SIDES) * turn, 0, ...you);
-  }
-  return { people: new Float32Array(people), lines: new Float32Array(lines) };
-}
-const NUMBERS = 10;
 
 /** Returns null when the browser can't do it, or could only do it slowly. */
 export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
@@ -287,7 +233,8 @@ export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
   const table = (data: Float32Array, inputs: number[]) => {
     const array = gl.createVertexArray();
     gl.bindVertexArray(array);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     let offset = 0;
     inputs.forEach((size, i) => {
@@ -296,7 +243,7 @@ export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
       gl.vertexAttribDivisor(i, 1);
       offset += size;
     });
-    return { array, rows: data.length / NUMBERS };
+    return { array, buffer, rows: data.length / NUMBERS };
   };
   const crowd = peopleTheOrbits();
   const lines = table(crowd.lines, [4, 3, 3]);
@@ -317,7 +264,7 @@ export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
       console.warn("Galaxy shader:", programs.map((p) => gl.getProgramInfoLog(p)).join("\n"));
       return;
     }
-    const names = ["uRes", "uCenter", "uSize", "uTilt", "uRoll", "uTime", "uDot", "uWave", "uRadius", "uYou", "uHaze"];
+    const names = ["uRes", "uCenter", "uSize", "uTilt", "uRoll", "uTime", "uDot", "uWave", "uRadius", "uYou", "uHaze", "uLevel"];
     uniforms = programs.map((p) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)])));
     ready = true;
   };
@@ -328,7 +275,13 @@ export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
       canvas.width = Math.max(1, Math.round(cssWidth * pixelRatio));
       canvas.height = Math.max(1, Math.round(cssHeight * pixelRatio));
     },
-    frame(seconds, camera) {
+    hide(hidden) {
+      const numbers = crowd.people.slice();
+      for (const person of hidden) numbers[person * NUMBERS + SIZE_AT] = 0;
+      gl.bindBuffer(gl.ARRAY_BUFFER, people.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, numbers);
+    },
+    frame(seconds, camera, level) {
       if (!ready) prepare();
       if (!ready || gl.isContextLost()) return false;
       const { width, height } = canvas;
@@ -341,6 +294,7 @@ export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
       gl.viewport(0, 0, width, height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      if (level === 0) return true;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       uniforms.forEach((u, i) => {
@@ -353,6 +307,7 @@ export function createGalaxy(canvas: OffscreenCanvas): Galaxy | null {
         gl.uniform1f(u.uTime, seconds);
         gl.uniform1f(u.uDot, dot);
         gl.uniform1f(u.uWave, wave);
+        gl.uniform1f(u.uLevel, level);
       });
 
       const drawLight = (radius: number, haze: number) => {

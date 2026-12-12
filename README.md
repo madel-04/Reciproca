@@ -25,6 +25,7 @@ npm run enrich -- --force   # ignore the cache
 npm run build-demo          # regenerate data/demo/R001.json through the live pipeline
 npm run build-demo -- R076   # same for another demo persona (from lib/examples.ts)
 npm run build-demo -- R076 --intros-only   # keep gaps/matches, redo only the intros
+npm run build-demo -- R076 --missing-only  # keep all of it, add only the lenses and intros it lacks
 npm run build-sky           # repaint the sky behind every screen (a second, no API calls)
 ```
 
@@ -57,6 +58,8 @@ app/globals.css              design tokens: colours, type scale (type-*), glass 
 lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
                              public/space/galaxy.webp is a still of it, for computers without a fast GPU
 scripts/build-sky.ts         paints the sky → public/space/ (only to change the look)
+lib/crowd.ts                 the people in the galaxy, and which of them turns into each person on the graph
+lib/galaxy-stage.ts          how the graph directs the galaxy behind it, so one becomes the other
 lib/planet.ts                draws a person's planet, the same in the graph, the list and the draft pop-up
 lib/draft-history.ts         the draft's earlier versions, for undo (rewrites and edits by hand)
 app/api/{gaps,matches,intro,demo}/route.ts
@@ -83,10 +86,12 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
 - **Voice input uses the browser's recogniser** (Chrome and Edge; the button is hidden elsewhere): no API key and no backend, but it needs internet, because the browser sends the audio to its maker's speech service. The microphone turns itself off after 15 seconds without a word.
 - **Rewording a gap drops its "why"**, which explained the old title and would still steer the matching. Added gaps are sent as type `people`. In the demo, a reworded or added gap switches the matches from the precomputed bundle to a live search.
-- **All three lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
+- **All four lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
 - **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
 - **Warm path scoring**: edge weight = cercanía (Fuerte 1, Media 0.7, Débil 0.3) × confianza (Sí 1, Quizá 0.7, No 0.2). A 2-hop path is the product of its edges × 0.9. Labels: ≥0.6 warm, ≥0.3 lukewarm, otherwise cool. If no path exists within 2 hops, the card says "direct message" and the intro goes straight to the person.
 - **"Doors"**: people in your network (up to 2 hops) who work or worked at your P26 target companies, shown under the graph.
+- **The galaxy turns into your connections** (#69). Going into Universe, the camera rises until it looks straight down on the galaxy, centred where the graph puts "You". Then some of its stars, each in the colour of its lens, travel to their place and grow into your contacts and matches, with their lines, while the rest fades. The graph directs it through `lib/galaxy-stage.ts`, and both read the same crowd (`lib/crowd.ts`), so they are the same stars in the same spots. If lenses are still loading, a faint galaxy stays for the rest to come from.
+- **Only warm paths carry light.** A path through a contact is a glowing curve from your colour to the lens's, with light travelling from you to the match. Someone with no path gets a thin dashed line that only breathes, so even a screen with one path isn't still and it's clear why a path matters. Nova people have no line. Pointing at someone, on the graph or in the list, lights up their whole path and dims the rest. The graph therefore draws all the time, except with reduced motion, where everything is in place at once and still.
 - **The background is people, not space**: the galaxy is a crowd on clean orbits around "You", in the lens colours, with lines between those who are near each other. It replaced a realistic spiral, which looked good but made us look like a space website (#73).
 - **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
 - **Top matches** are the 3 strongest people on screen, by match %, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their %, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.

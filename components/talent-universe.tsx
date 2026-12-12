@@ -17,8 +17,6 @@ import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
 
 const ALL_LENSES: Lens[] = ["other", "been", "unusual", "comp"];
-/** Complementary skills stays off until the user opts in (#77 planet count). */
-const DEFAULT_LENSES: Lens[] = ["other", "been", "unusual"];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
@@ -41,7 +39,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [gapEdits, setGapEdits] = useState<GapEdits>({});
 
   // Step 3
-  const [lensesOn, setLensesOn] = useState<Set<Lens>>(new Set(DEFAULT_LENSES));
+  const [lensesOn, setLensesOn] = useState<Set<Lens>>(new Set(ALL_LENSES));
   const [wildcardOn, setWildcardOn] = useState(true);
   const [results, setResults] = useState<Partial<Record<Lens, MatchesResponse>>>({});
   const [lensLoading, setLensLoading] = useState<Set<Lens>>(new Set());

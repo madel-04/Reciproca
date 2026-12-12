@@ -1,12 +1,17 @@
 "use client";
 
 // Rendered client-only (see universe-screen.tsx: dynamic import with ssr:false).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
+import { castStars, peopleTheOrbits, type Cast, type Star } from "@/lib/crowd";
+import { AT_REST } from "@/lib/galaxy";
+import { galaxyStage } from "@/lib/galaxy-stage";
 import {
   CONTACT_RADIUS,
   GUIDE_PERCENTS,
+  MATCH_RADIUS_MAX,
   MATCH_RADIUS_MIN,
+  bendAround,
   fitView,
   matchPercent,
   matchRadius,
@@ -14,14 +19,18 @@ import {
   placeLabels,
   planetBox,
   polar,
+  routeLength,
+  routeThrough,
+  stretch,
   touch,
   type Box,
   type Label,
+  type Route,
   type Side,
   type View,
 } from "@/lib/graph-layout";
-import { flightAt, flightsEnd, planFlights, type Flight } from "@/lib/graph-motion";
-import { PLANET_SCALE, planetSprite } from "@/lib/planet";
+import { breathAt, drawnAt, flightAt, flowAt, planFlights, type Flight } from "@/lib/graph-motion";
+import { PLANET_SCALE, planetSpriteAt } from "@/lib/planet";
 import { CONTACT_COLOR, LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 import { useT } from "./i18n";
 
@@ -44,20 +53,36 @@ type GLink = {
   // The nodes themselves: with ids, links would vanish for a frame each time the data changes.
   source: GNode;
   target: GNode;
-  color: string;
-  alpha: number;
-  width: number;
-  dashed: boolean;
+  /**
+   * "tie": you and your contact. "warm": the way to a match, through a contact or straight
+   * from you. "none": a match nobody leads to, so you would write to them directly.
+   */
+  kind: "tie" | "warm" | "none";
+  leads?: boolean; // a tie that a warm path goes through
+  strong?: boolean; // a tie you can count on
+  bend: number; // lib/graph-layout.ts
+  bendToContact: number; // for a warm path through a contact: how its first leg bends
   matchId?: string;
 };
 
 const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Record<string, string>;
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
+const YOU_COLOR = "#7FD4FF";
+const INK = "#F4F8FF";
 const SPACE = "#03060C"; // --background in app/globals.css
 /** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
 const NETWORK_RADIUS = 140;
 /** How far a top match glows, in planet radii. */
 const GLOW = 2.5;
+/** The galaxy's disc, laid under the graph: its edge is where the farthest matches go. */
+const DISC_RADIUS = MATCH_RADIUS_MAX;
+/** How large someone is while they're still a star, in screen pixels. */
+const STAR_RADIUS = 3;
+/** The camera needs this long to rise over the galaxy, and this long to follow when people arrive and the graph makes room. */
+const RISE_MS = 1250;
+const SETTLE_MS = 650;
+/** How long the rings, "You" and the lines take to appear, as the galaxy fades. */
+const REVEAL_MS = 700;
 const WILDCARD_ANGLE = -Math.PI / 6;
 /** Room kept around the outermost nodes, in screen pixels: their labels usually go below. */
 const PAD = { x: 64, top: 30, bottom: 64 };
@@ -73,7 +98,18 @@ function hexA(hex: string, alpha: number) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-/** A node that starts at the centre and flies to the given place. */
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const watchReducedMotion = (onChange: () => void) => {
+  const query = matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
+let stars: Star[] | null = null;
+/** The stars of the galaxy that can turn into someone. Always the same, so they're worked out once. */
+const galaxyStars = () => (stars ??= peopleTheOrbits().stars);
+
+/** A node with a place to go to. Where it is on the way there is worked out every frame. */
 const fliesTo = ({ fx, fy }: { fx: number; fy: number }) => ({ home: { x: fx, y: fy }, fx: 0, fy: 0 });
 
 export default function UniverseGraph(props: {
@@ -83,6 +119,7 @@ export default function UniverseGraph(props: {
   top: Set<string>; // the strongest of them (lib/visible-matches.ts)
   highlight: string | null; // pointed at in the list
   view: View; // what lies over the graph
+  loading: boolean; // more people may be on their way
   open: string | null; // whose card is open
   card: React.ReactNode;
   onSelect: (matchId: string | null) => void; // null: clicked empty space
@@ -92,6 +129,8 @@ export default function UniverseGraph(props: {
   const [size, setSize] = useState({ w: 600, h: 520 });
   // Canvas can't read CSS variables, so the resolved font family is looked up once.
   const [font, setFont] = useState("sans-serif");
+  /** Nothing moves: everyone is in place, the lines are finished and no light flows along them. */
+  const still = useSyncExternalStore(watchReducedMotion, () => matchMedia(REDUCED_MOTION).matches);
   const t = useT();
   /** What the canvas writes itself, in the page's language. */
   const words = { you: t.universe.you, yourNetwork: t.universe.yourNetwork, wildcard: t.match.wildcard };
@@ -112,17 +151,20 @@ export default function UniverseGraph(props: {
   const sheet = size.w < SHEET_BELOW;
   const planet = compact ? 0.7 : size.h < 400 ? 0.8 : 1;
   const data = useMemo(() => {
-    const me: GNode = { id: "me", name: props.meName, kind: "me", group: "me", color: "#7FD4FF", r: 10 * planet, ...fliesTo({ fx: 0, fy: 0 }) };
+    const me: GNode = { id: "me", name: props.meName, kind: "me", group: "me", color: YOU_COLOR, r: 10 * planet, ...fliesTo({ fx: 0, fy: 0 }) };
     const nodes: GNode[] = [me];
     const links: GLink[] = [];
     const contacts = new Map<string, GNode>();
+    const ties = new Map<string, GLink>();
 
     props.contacts.forEach((c, i) => {
       const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 7 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
       nodes.push(node);
       contacts.set(c.id, node);
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
-      links.push({ source: me, target: node, color: "#F4F8FF", alpha: strong ? 0.5 : 0.28, width: strong ? 1.5 : 0.8, dashed: false });
+      const tie: GLink = { source: me, target: node, kind: "tie", strong, bend: 0, bendToContact: 0 };
+      links.push(tie);
+      ties.set(c.id, tie);
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
@@ -155,12 +197,17 @@ export default function UniverseGraph(props: {
       nodes.push(node);
       const hops = m.warmPath?.hops ?? [];
       const via = hops.length === 3 ? contacts.get(hops[1].id) : undefined;
-      if (via) {
-        links.push({ source: via, target: node, color, alpha: 0.85, width: 1.8, dashed: false, matchId: m.id });
+      const tie = via && ties.get(via.id);
+      if (via && tie) {
+        const bend = bendAround(via.home, node.home);
+        // The first path through a contact decides how the line to them bends: the same way, so
+        // the two legs read as one line. Any other path through them shares it.
+        if (!tie.leads) Object.assign(tie, { leads: true, bend: Math.sign(bend) * 0.1 });
+        links.push({ source: via, target: node, kind: "warm", bend, bendToContact: tie.bend, matchId: m.id });
       } else if (hops.length === 2) {
-        links.push({ source: me, target: node, color, alpha: 0.85, width: 1.8, dashed: false, matchId: m.id });
+        links.push({ source: me, target: node, kind: "warm", bend: 0, bendToContact: 0, matchId: m.id });
       } else if (m.source !== "nova") {
-        links.push({ source: me, target: node, color: "#F4F8FF", alpha: 0.24, width: 1, dashed: true, matchId: m.id });
+        links.push({ source: me, target: node, kind: "none", bend: 0, bendToContact: 0, matchId: m.id });
       }
       // Nova people get no line at all: nobody in your network leads to them (#46).
     });
@@ -168,6 +215,81 @@ export default function UniverseGraph(props: {
     // Ring labels run between the last match and the first, so they never land on a node.
     return { nodes, links, onPath, guideAngle: offset - step / 2 };
   }, [props.meName, props.contacts, props.matches, props.top, planet]);
+
+  const motion = useRef<{
+    data: typeof data | null;
+    /** When this screen opened, and when the galaxy starts to turn into the graph (null: waiting for someone to show). */
+    opened: number | null;
+    begin: number | null;
+    cast: Cast;
+    flights: Map<string, Flight>;
+    /** The last things the galaxy was told, so it's only told once. */
+    told: { aim: string; hidden: number; fade: number };
+  }>({ data: null, opened: null, begin: null, cast: new Map(), flights: new Map(), told: { aim: "", hidden: 0, fade: 1 } });
+  const clock = () => (still ? Infinity : performance.now());
+  /** How far along someone is this frame. "You" never move. */
+  const progress = (id: string) => {
+    const flight = motion.current.flights.get(id);
+    return flight ? flightAt(flight, clock()) : { x: 0, y: 0, out: 1, landed: revealed() };
+  };
+  /** How much of the graph itself is there yet, from 0 to 1: it appears as the galaxy fades. */
+  const revealed = () => {
+    const { begin } = motion.current;
+    if (begin === null) return 0;
+    return still ? 1 : Math.min(1, Math.max(0, (performance.now() - begin) / REVEAL_MS));
+  };
+  /** Keeps the galaxy under the graph, and takes it apart as its stars become people. */
+  const directGalaxy = (now: number) => {
+    const fg = fgRef.current;
+    const { begin, cast, told } = motion.current;
+    const box = wrapRef.current?.getBoundingClientRect();
+    if (!fg || !box) return;
+    const begun = begin !== null && now >= begin;
+    // While more people may come, a faint galaxy stays for them to come from.
+    const fade = !begun ? 1 : props.loading ? 0.3 : 0;
+    if (told.fade !== 0 || fade !== 0) {
+      const you = fg.graph2ScreenCoords(0, 0);
+      const aim = { x: box.left + you.x, y: box.top + you.y, radius: DISC_RADIUS * fg.zoom() };
+      const key = [aim.x, aim.y, aim.radius].map(Math.round).join();
+      if (key !== told.aim) galaxyStage.tell({ type: "aim", ...aim });
+      told.aim = key;
+    }
+    if (begun && cast.size !== told.hidden) {
+      galaxyStage.tell({ type: "hide", people: [...cast.values()].map((c) => c.star.person) });
+      told.hidden = cast.size;
+    }
+    if (fade !== told.fade) galaxyStage.tell({ type: "fade", to: fade });
+    told.fade = fade;
+  };
+  /** Puts everyone where they are this frame. */
+  const moveEveryone = () => {
+    const now = performance.now();
+    const m = motion.current;
+    const galaxyTime = still ? null : galaxyStage.seconds();
+    m.opened ??= now;
+    const anyone = data.nodes.length > 1;
+    // The lenses start loading a moment after this screen opens, so it may have looked as if nobody was coming.
+    if (m.begin !== null && now < m.begin && !anyone && props.loading) m.begin = null;
+    if (m.begin === null && (anyone || !props.loading)) {
+      m.begin = galaxyTime === null ? now : Math.max(m.opened + RISE_MS, now + SETTLE_MS);
+    }
+    if (m.data !== data) {
+      m.data = data;
+      const waiting = m.begin !== null && now < m.begin;
+      // Someone else came in before it began: the graph made room, so let the camera get there.
+      if (waiting && galaxyTime !== null) m.begin = Math.max(m.begin!, now + SETTLE_MS);
+      const start = Math.max(now, m.begin ?? now);
+      const people = data.nodes.filter((n) => n.kind !== "me");
+      // Each person is one of the stars, caught where it will be when they set off.
+      m.cast = castStars(waiting ? new Map() : m.cast, people, galaxyStars(), (galaxyTime ?? AT_REST) + (start - now) / 1000, DISC_RADIUS);
+      m.flights = planFlights(waiting ? new Map() : m.flights, people.map((n) => ({ ...n, star: m.cast.get(n.id)?.from })), start);
+    }
+    for (const n of data.nodes as NodeObject<GNode>[]) {
+      const { x, y } = progress(n.id);
+      Object.assign(n, { x, y, fx: x, fy: y });
+    }
+    if (galaxyTime !== null) directGalaxy(now);
+  };
 
   /** How far the camera moved down to keep the open person above the sheet, to undo it later. */
   const lowered = useRef(0);
@@ -189,39 +311,12 @@ export default function UniverseGraph(props: {
     };
     // Alone at the start, be in place at once: otherwise the library opens on its own close-up of "You".
     if (data.nodes.length === 1) return fit(0);
+    // Before the graph appears there is nobody to see the camera move, and the galaxy needs to know where to go.
+    const { begin } = motion.current;
+    if (begin === null || performance.now() < begin) return fit(0);
     const t = setTimeout(() => fit(400), 60);
     return () => clearTimeout(t);
   }, [data, size.w, size.h, compact, area, overlays]);
-
-  const motion = useRef<{ data: typeof data | null; flights: Map<string, Flight>; end: number; still: boolean }>({
-    data: null,
-    flights: new Map(),
-    end: 0,
-    still: false,
-  });
-  /** How far along someone is this frame. "You" never move. */
-  const progress = (id: string) => {
-    const { flights, still } = motion.current;
-    const flight = flights.get(id);
-    return flight ? flightAt(flight, still ? Infinity : performance.now()) : { x: 0, y: 0, out: 1, landed: 1 };
-  };
-  /** Puts everyone where they are this frame, and keeps the graph drawing until they have all landed. */
-  const moveEveryone = () => {
-    const now = performance.now();
-    const m = motion.current;
-    if (m.data !== data) {
-      m.data = data;
-      m.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      m.flights = planFlights(m.flights, data.nodes.filter((n) => n.kind !== "me"), now);
-      m.end = m.still ? 0 : flightsEnd(m.flights);
-    }
-    for (const n of data.nodes as NodeObject<GNode>[]) {
-      const { x, y } = progress(n.id);
-      Object.assign(n, { x, y, fx: x, fy: y });
-    }
-    // The library stops drawing shortly after its layout engine does, so don't let it stop yet.
-    if (now < m.end) fgRef.current?.d3ReheatSimulation();
-  };
 
   const cardRef = useRef<HTMLDivElement>(null);
   const cardSide = useRef<{ id: string; side: Side } | null>(null);
@@ -267,10 +362,10 @@ export default function UniverseGraph(props: {
   /** How far from a planet a click still counts: a finger is less precise. */
   const reach = compact ? 12 : 6;
   /**
-   * Whose planet was clicked. The library checks clicks against a picture it repaints every
-   * 0.8 s at most, so one right after the camera moves would miss.
+   * Whose planet is under the pointer. The library checks clicks against a picture it repaints
+   * every 0.8 s at most, so one right after the camera moves would miss.
    */
-  const personAt = (e: MouseEvent): string | null => {
+  const personAt = (e: { clientX: number; clientY: number }): string | null => {
     const fg = fgRef.current;
     const box = wrapRef.current?.getBoundingClientRect();
     if (!fg || !box) return null;
@@ -286,11 +381,70 @@ export default function UniverseGraph(props: {
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
-  const hl = props.highlight ?? props.open;
+  /** What the labels and planets cover, and what they were placed for: they only move when one of those changes, not on every frame. */
+  const taken = useRef<Box[]>([]);
+  const placedFor = useRef<unknown[]>([]);
+  /** Pointed at on the graph. They may have left it since. */
+  const [hovered, setHovered] = useState<string | null>(null);
+  const hoveredHere = data.nodes.some((n) => n.matchId === hovered) ? hovered : null;
+  const hl = props.highlight ?? hoveredHere ?? props.open;
   const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
 
+  /** The line to someone this frame: a thread that comes with them, lit up once they land. */
+  const drawLink = (l: GLink, ctx: CanvasRenderingContext2D, scale: number) => {
+    const { flights } = motion.current;
+    const flight = flights.get(l.target.id);
+    if (!flight) return;
+    const now = clock();
+    const via = l.source.kind === "contact" ? l.source : undefined;
+    const viaFlight = via && flights.get(via.id);
+    const { out } = progress(l.target.id);
+    const lit = l.kind === "tie" ? !!l.leads && l.target.id === hlContact : l.matchId === hl;
+    // Whoever is pointed at keeps their whole path; everything else steps back.
+    const strength = !hl ? 1 : lit ? 1.5 : 0.22;
+    const at = (n: GNode) => ({ x: n.fx, y: n.fy });
+    // Straight between two stars, and bent into an orbit as they reach their place.
+    const leg = routeThrough([at(l.source), at(l.target)], [l.bend * out]);
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.globalAlpha = revealed();
+    // Every line starts as one of the galaxy's, and turns into what it is on the way.
+    if (out < 1 && (l.kind !== "warm" && !l.leads)) strokeRoute(ctx, leg, hexA(l.target.color, 0.6 * (1 - out)), 1.3 / scale);
+    if (l.kind === "none") {
+      const breath = still ? 0.5 : breathAt(now, l.target.home.x / 97);
+      ctx.setLineDash([3 / scale, 6 / scale]);
+      strokeRoute(ctx, leg, hexA(INK, lit ? 0.75 : (0.2 + 0.24 * breath) * strength), (lit ? 1.6 : 1) / scale);
+    } else if (l.kind === "tie" && !l.leads) {
+      strokeRoute(ctx, leg, hexA(INK, (l.strong ? 0.34 : 0.2) * strength), (l.strong ? 1.2 : 0.8) / scale);
+    } else {
+      const drawn = drawnAt(flight, now, viaFlight);
+      const end = l.kind === "tie" ? YOU_COLOR : l.target.color;
+      // As thin as the lines of the galaxy, until the light gets here.
+      if (drawn < 1) strokeRoute(ctx, leg, hexA(end, Math.min(1, 0.55 * strength)), 1.3 / scale);
+      const line = stretch(leg, 0, routeLength(leg) * drawn);
+      if (line.length) drawGlowingLine(ctx, scale, line, leg, end, strength);
+      if (line.length && drawn < 1) drawSpark(ctx, scale, line[line.length - 1], end);
+      if (l.kind === "warm" && !still) {
+        // Light goes all the way, from "You", so it needs the first leg too.
+        const route = via ? routeThrough([{ x: 0, y: 0 }, at(via), at(l.target)], [l.bendToContact, l.bend]) : leg;
+        for (const head of flowAt(routeLength(route), flight, now, viaFlight)) drawLight(ctx, scale, route, head, l.target.color, strength);
+      }
+    }
+    ctx.restore();
+  };
+
   return (
-    <div ref={wrapRef} className="absolute inset-0 overflow-hidden">
+    <div
+      ref={wrapRef}
+      className="absolute inset-0 overflow-hidden"
+      onPointerMove={(e) => {
+        // A finger doesn't point at anyone, and the open card isn't part of the graph.
+        if (e.pointerType === "mouse" && !e.buttons) setHovered(e.target instanceof HTMLCanvasElement ? personAt(e) : null);
+      }}
+      onPointerLeave={() => setHovered(null)}
+    >
       <ForceGraph2D<GNode, GLink>
         ref={fgRef}
         width={size.w}
@@ -299,13 +453,10 @@ export default function UniverseGraph(props: {
         backgroundColor="rgba(0,0,0,0)"
         cooldownTicks={30}
         enableNodeDrag={false}
-        linkColor={(l) => {
-          const { landed } = progress(l.target.id);
-          if (!hl || !l.matchId) return hexA(l.color, l.alpha * landed);
-          return hexA("#F4F8FF", (l.matchId === hl ? 0.75 : 0.1) * landed);
-        }}
-        linkWidth={(l) => (hl && l.matchId === hl ? l.width * 1.6 : l.width)}
-        linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
+        // The light on the paths never stops, so neither does the drawing, unless nothing moves.
+        autoPauseRedraw={still}
+        linkCanvasObject={(l, ctx, scale) => drawLink(l, ctx, scale)}
+        linkPointerAreaPaint={() => {}} // a click on a line is a click on what's behind it
         onBackgroundClick={(e) => props.onSelect(personAt(e))}
         onNodeClick={(n, e) => {
           const id = personAt(e);
@@ -313,30 +464,37 @@ export default function UniverseGraph(props: {
         }}
         onRenderFramePre={(ctx, scale) => {
           moveEveryone();
-          // Labels are placed for where everyone will land, so they don't switch sides on the way.
-          const onScreen = data.nodes.map((n) => {
-            const { weight, px } = labelStyle(n.kind);
-            ctx.font = `${weight} ${px}px ${font}`;
-            return {
-              id: n.id,
-              x: n.home.x * scale,
-              y: n.home.y * scale,
-              r: n.r,
-              w: ctx.measureText(labelText(n, words.you)).width + 6,
-              h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
-              // You, then the matches from strongest to weakest, then your contacts, with those
-              // who lead to a match first. The list and the cards name any match left out.
-              rank: n.kind === "me" ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : data.onPath.has(n.id) ? 0.5 : 0,
-            };
-          });
           const centre = fgRef.current?.centerAt() ?? { x: 0, y: 0 };
-          const left = centre.x * scale - size.w / 2;
-          const top = centre.y * scale - size.h / 2;
-          const panel = { l: left + area.l + EDGE, r: left + area.r - EDGE, t: top + area.t, b: top + area.b - EDGE };
-          const covered = overlays.map((o) => ({ l: left + o.l, r: left + o.r, t: top + o.t, b: top + o.b }));
-          labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""], covered);
-          const taken = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
-          drawGuides(ctx, scale, font, data.guideAngle, taken, words.yourNetwork);
+          const seen = [data, scale, centre.x, centre.y, size, font, hl, area, overlays, words.you];
+          if (seen.some((value, i) => value !== placedFor.current[i])) {
+            placedFor.current = seen;
+            // Labels are placed for where everyone will land, so they don't switch sides on the way.
+            const onScreen = data.nodes.map((n) => {
+              const { weight, px } = labelStyle(n.kind);
+              ctx.font = `${weight} ${px}px ${font}`;
+              return {
+                id: n.id,
+                x: n.home.x * scale,
+                y: n.home.y * scale,
+                r: n.r,
+                w: ctx.measureText(labelText(n, words.you)).width + 6,
+                h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
+                // You, then the matches from strongest to weakest, then your contacts, with those
+                // who lead to a match first. The list and the cards name any match left out.
+                rank: n.kind === "me" ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : data.onPath.has(n.id) ? 0.5 : 0,
+              };
+            });
+            const left = centre.x * scale - size.w / 2;
+            const top = centre.y * scale - size.h / 2;
+            const panel = { l: left + area.l + EDGE, r: left + area.r - EDGE, t: top + area.t, b: top + area.b - EDGE };
+            const covered = overlays.map((o) => ({ l: left + o.l, r: left + o.r, t: top + o.t, b: top + o.b }));
+            labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""], covered);
+            taken.current = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
+          }
+          ctx.save();
+          ctx.globalAlpha = revealed();
+          drawGuides(ctx, scale, font, data.guideAngle, taken.current, words.yourNetwork);
+          ctx.restore();
         }}
         onRenderFramePost={moveCard}
         nodeLabel={() => ""}
@@ -351,9 +509,10 @@ export default function UniverseGraph(props: {
           const x = n.x ?? 0;
           const y = n.y ?? 0;
           const { out, landed } = progress(n.id);
-          if (out === 0) return; // still waiting for their turn
-          const r = (n.r * out) / scale;
-          const dim = hl && n.kind === "match" && n.matchId !== hl;
+          const shown = revealed();
+          if (shown === 0) return; // for now they're still in the galaxy
+          const r = (n.kind === "me" ? n.r : STAR_RADIUS + (n.r - STAR_RADIUS) * out) / scale;
+          const dim = hl && n.kind !== "me" && n.matchId !== hl && n.id !== hlContact;
           const focus = (hl && n.matchId === hl) || (hlContact && n.id === hlContact);
 
           if (n.kind === "me") {
@@ -364,19 +523,32 @@ export default function UniverseGraph(props: {
             g.addColorStop(0.26, hexA(n.color, 0.5));
             g.addColorStop(0.55, hexA(n.color, 0.14));
             g.addColorStop(1, hexA(n.color, 0));
+            ctx.save();
+            ctx.globalAlpha = shown;
             ctx.fillStyle = g;
             ctx.beginPath();
             ctx.arc(x, y, r * 5, 0, 2 * Math.PI);
             ctx.fill();
+            ctx.restore();
           } else {
             const half = (r * PLANET_SCALE) / 2;
             ctx.save();
             ctx.translate(x, y);
             ctx.globalAlpha = dim ? 0.5 : 1;
+            if (out < 1) {
+              // The glow they had as a star, until the planet is there.
+              const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 3.6);
+              g.addColorStop(0, hexA(n.color, 0.55 * (1 - out)));
+              g.addColorStop(1, hexA(n.color, 0));
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 3.6, 0, 2 * Math.PI);
+              ctx.fill();
+            }
             if (n.top) {
               const g = ctx.createRadialGradient(0, 0, r * 0.9, 0, 0, r * GLOW);
-              g.addColorStop(0, hexA(n.color, 0.7));
-              g.addColorStop(0.35, hexA(n.color, 0.3));
+              g.addColorStop(0, hexA(n.color, 0.7 * out));
+              g.addColorStop(0.35, hexA(n.color, 0.3 * out));
               g.addColorStop(1, hexA(n.color, 0));
               ctx.fillStyle = g;
               ctx.beginPath();
@@ -392,8 +564,7 @@ export default function UniverseGraph(props: {
             }
             // Sprites are lit from the left, so turn each one to face the centre.
             ctx.rotate(Math.atan2(y, x));
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(planetSprite(n.color, n.ringed), -half, -half, half * 2, half * 2);
+            ctx.drawImage(planetSpriteAt(n.id.replace(/^m:/, ""), n.color, !!n.ringed, n.r * devicePixelRatio), -half, -half, half * 2, half * 2);
             ctx.restore();
           }
 
@@ -416,7 +587,7 @@ export default function UniverseGraph(props: {
           };
           ctx.textAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
           ctx.textBaseline = "top";
-          const ink = dim ? "rgba(244,248,255,0.62)" : n.kind === "contact" ? "rgba(244,248,255,0.88)" : "#F4F8FF";
+          const ink = dim ? `rgba(244,248,255,${n.kind === "contact" ? 0.5 : 0.62})` : n.kind === "contact" ? "rgba(244,248,255,0.88)" : "#F4F8FF";
           const { weight, px } = labelStyle(n.kind);
           label(labelText(n, words.you), weight, px, 1, ink);
           if (n.kind === "match") label(n.pct ?? words.wildcard, 600, 13, 18, dim ? hexA(n.color, 0.62) : n.color);
@@ -445,6 +616,65 @@ const labelStyle = (kind: GNode["kind"]) =>
   kind === "contact" ? { weight: 500, px: 12 } : { weight: 600, px: 14 };
 /** Name and percentage, on two lines. */
 const MATCH_LABEL_HEIGHT = 33;
+
+function strokeRoute(ctx: CanvasRenderingContext2D, route: Route, style: string | CanvasGradient, width: number) {
+  if (route.length < 2) return;
+  ctx.beginPath();
+  ctx.moveTo(route[0].x, route[0].y);
+  for (const { x, y } of route.slice(1)) ctx.lineTo(x, y);
+  ctx.strokeStyle = style;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+/** A gradient from one end of a line to the other. */
+function gradientAlong(ctx: CanvasRenderingContext2D, route: Route, stops: [number, string][]) {
+  const [a, b] = [route[0], route[route.length - 1]];
+  const gradient = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+  for (const [at, color] of stops) gradient.addColorStop(at, color);
+  return gradient;
+}
+
+/**
+ * One leg of a warm path, going from your colour to `end`. The glow is wider, fainter strokes:
+ * a canvas shadow looks the same and is far too slow to draw on every frame.
+ */
+function drawGlowingLine(ctx: CanvasRenderingContext2D, scale: number, line: Route, leg: Route, end: string, strength: number) {
+  const stroke = (width: number, alpha: number) => {
+    const a = Math.min(1, alpha * strength);
+    strokeRoute(ctx, line, gradientAlong(ctx, leg, [[0, hexA(YOU_COLOR, a)], [0.7, hexA(end, a)]]), width / scale);
+  };
+  stroke(11, 0.1);
+  stroke(5.5, 0.2);
+  stroke(2, 0.8);
+}
+
+/** How long the light on a path is, in graph units. */
+const LIGHT_LENGTH = 52;
+
+/** A light on its way to someone: bright at the head, fading out behind it. */
+function drawLight(ctx: CanvasRenderingContext2D, scale: number, route: Route, head: number, color: string, strength: number) {
+  const tail = stretch(route, head - LIGHT_LENGTH, head);
+  if (tail.length < 2) return;
+  const a = Math.min(1, strength);
+  ctx.globalCompositeOperation = "lighter";
+  strokeRoute(ctx, tail, gradientAlong(ctx, tail, [[0, hexA(color, 0)], [1, hexA(color, 0.5 * a)]]), 7 / scale);
+  strokeRoute(ctx, tail, gradientAlong(ctx, tail, [[0, hexA(INK, 0)], [1, hexA(INK, 0.95 * a)]]), 2.6 / scale);
+  drawSpark(ctx, scale, tail[tail.length - 1], color, a);
+}
+
+function drawSpark(ctx: CanvasRenderingContext2D, scale: number, { x, y }: { x: number; y: number }, color: string, alpha = 1) {
+  const r = 8 / scale;
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+  glow.addColorStop(0, hexA(INK, alpha));
+  glow.addColorStop(0.25, hexA(INK, 0.7 * alpha));
+  glow.addColorStop(0.45, hexA(color, 0.4 * alpha));
+  glow.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fill();
+}
 
 /**
  * What makes distance readable: your light over your own network, then a ring every 25%

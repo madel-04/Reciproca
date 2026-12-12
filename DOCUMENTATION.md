@@ -52,7 +52,7 @@ The guiding idea, visible in the code and the prompts, is **give before you ask*
 
 ### How it looks
 
-The results are presented as a "universe". The user sits at the centre, their existing contacts on an inner ring, and the recommended people on outer rings. The closer a person is to the centre, the stronger the match. Each person is drawn as a small planet, with one colour per search angle.
+The results are presented as a "universe". The user sits at the centre, their existing contacts on an inner ring, and the recommended people on outer rings. The closer a person is to the centre, the stronger the match. Each person is drawn as a small planet, with one colour per search angle. On entering, stars of the animated galaxy behind the previous screen travel to their place and become these people. A route through a contact is a glowing line with light travelling along it from the user to the match; someone with no route gets a faint dashed line.
 
 ### The data
 
@@ -156,7 +156,7 @@ Data files: kit JSON · data/profiles.json · data/demo/*.json · data/cache/ (n
 | Interface | `components/talent-universe.tsx` | Holds the state of the three steps and demo mode. |
 | | `components/universe-graph.tsx`, `lib/graph-layout.ts` | Draws the universe with a fixed layout: contacts on a ring of radius 110; matches between radius 170 (100% match) and 400 (0%). |
 | | `components/match-card.tsx`, `components/intro-panel.tsx` | Person cards and the message panel. |
-| | `lib/galaxy.ts`, `lib/galaxy.worker.ts`, `lib/planet.ts` | Animated galaxy background and planet drawings. |
+| | `lib/crowd.ts`, `lib/galaxy.ts`, `lib/galaxy.worker.ts`, `lib/galaxy-stage.ts`, `lib/planet.ts` | Animated galaxy background, how it turns into the graph, and planet drawings. |
 | | `lib/dictation.ts`, `components/voice-input.tsx` | Voice input. |
 | Engine | `lib/engine.ts` | Gaps, matches and intros; shared by the endpoints and the demo-bundle script. |
 | | `lib/claude.ts` | Calls to Claude with validated, structured answers. |

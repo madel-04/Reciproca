@@ -5,8 +5,8 @@ import { PLANET_SCALE, planetSprite } from "@/lib/planet";
 import { cn } from "@/lib/utils";
 
 /** `size` is the diameter of the globe in pixels. */
-export function Planet(props: { color: string; size: number; ringed?: boolean; className?: string }) {
-  const { color, size, ringed } = props;
+export function Planet(props: { id: string; color: string; size: number; ringed?: boolean; className?: string }) {
+  const { id, color, size, ringed } = props;
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -15,8 +15,8 @@ export function Planet(props: { color: string; size: number; ringed?: boolean; c
     const { width } = ctx.canvas;
     ctx.clearRect(0, 0, width, width);
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(planetSprite(color, ringed), 0, 0, width, width);
-  }, [color, size, ringed]);
+    ctx.drawImage(planetSprite(id, color, ringed), 0, 0, width, width);
+  }, [id, color, size, ringed]);
 
   // The sprite leaves room for rings, so it's drawn larger than the box it takes up.
   const full = (size / 2) * PLANET_SCALE;

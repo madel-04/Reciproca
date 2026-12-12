@@ -38,6 +38,56 @@ export function polar(i: number, n: number, radius: number, offset = -Math.PI / 
   return { fx: Math.cos(a) * radius, fy: Math.sin(a) * radius };
 }
 
+type Point = { x: number; y: number };
+/** A line as short straight pieces. `at` is how far along it each point is. */
+export type Route = (Point & { at: number })[];
+const PIECES = 24;
+
+/**
+ * How much the line from one person to the next bends, and which way: around "You", as an
+ * orbit would. The farther around it has to go, the more it bends, so that a path between two
+ * opposite sides doesn't run back through the middle.
+ */
+export function bendAround(from: Point, to: Point): number {
+  const turn = Math.atan2(from.x * to.y - from.y * to.x, from.x * to.x + from.y * to.y);
+  return Math.sign(turn) * (0.1 + (0.3 * Math.abs(turn)) / Math.PI);
+}
+
+/** The line through these places. `bends` has one number per leg: 0 is straight, and the sign is the way it turns. */
+export function routeThrough(stops: Point[], bends: number[]): Route {
+  const route: Route = [{ x: stops[0].x, y: stops[0].y, at: 0 }];
+  bends.forEach((bend, leg) => {
+    const [a, b] = [stops[leg], stops[leg + 1]];
+    // Doubled, because the curve only goes halfway to its control point.
+    const c = { x: (a.x + b.x) / 2 + (b.y - a.y) * bend * 2, y: (a.y + b.y) / 2 - (b.x - a.x) * bend * 2 };
+    for (let i = 1; i <= PIECES; i++) {
+      const t = i / PIECES;
+      const [p, q, r] = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2];
+      const x = p * a.x + q * c.x + r * b.x;
+      const y = p * a.y + q * c.y + r * b.y;
+      const last = route[route.length - 1];
+      route.push({ x, y, at: last.at + Math.hypot(x - last.x, y - last.y) });
+    }
+  });
+  return route;
+}
+
+export const routeLength = (route: Route) => route[route.length - 1].at;
+
+/** The part of a line between two distances along it. Empty when there is nothing between them. */
+export function stretch(route: Route, from: number, to: number): Route {
+  const start = Math.max(0, from);
+  const end = Math.min(routeLength(route), to);
+  if (end <= start) return [];
+  const pointAt = (at: number) => {
+    const i = Math.max(1, route.findIndex((p) => p.at >= at));
+    const [a, b] = [route[i - 1], route[i]];
+    const t = b.at > a.at ? (at - a.at) / (b.at - a.at) : 0;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, at };
+  };
+  return [pointAt(start), ...route.filter((p) => p.at > start && p.at < end), pointAt(end)];
+}
+
 /** On screen, in pixels. */
 export type Box = { l: number; r: number; t: number; b: number };
 export const touch = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;

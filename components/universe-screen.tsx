@@ -98,6 +98,7 @@ export function UniverseScreen(props: {
         top={top}
         highlight={props.highlight}
         view={view}
+        loading={anyLoading}
         open={open?.id ?? null}
         card={open && <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />}
         onSelect={pickFromGraph}
@@ -119,38 +120,45 @@ export function UniverseScreen(props: {
           </div>
 
           <div data-view="controls" className="pointer-events-auto flex flex-wrap items-center gap-2 max-md:w-full md:ml-auto">
-            <div className="glass relative grid grid-cols-2 gap-1 rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full md:flex" role="group" aria-label={t.lensesLabel}>
-              {LENSES.map((l) => (
-                <Toggle
-                  key={l.id}
-                  label={t.lenses[l.id]}
-                  color={l.color}
-                  on={props.lensesOn.has(l.id)}
-                  loading={props.loading.has(l.id)}
-                  onClick={() => toggle(l.id)}
-                />
-              ))}
-              {wildcards.length > 0 && (
-                <Toggle
-                  label={t.wildcards(wildcards.length)}
-                  color={WILDCARD_COLOR}
-                  on={props.wildcardOn}
-                  onClick={() => toggle("wildcard")}
-                />
+            {/* One bar, with nothing drawn around each lens: with all of them on, which is how it
+                starts, five buttons side by side were more noise than the graph. */}
+            <div className="glass relative flex flex-wrap items-center rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full">
+              <div className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
+                {LENSES.map((l) => (
+                  <Toggle
+                    key={l.id}
+                    label={t.lenses[l.id]}
+                    color={l.color}
+                    on={props.lensesOn.has(l.id)}
+                    loading={props.loading.has(l.id)}
+                    onClick={() => toggle(l.id)}
+                  />
+                ))}
+                {wildcards.length > 0 && (
+                  <Toggle
+                    label={t.wildcards(wildcards.length)}
+                    color={WILDCARD_COLOR}
+                    on={props.wildcardOn}
+                    onClick={() => toggle("wildcard")}
+                  />
+                )}
+              </div>
+              {(listed.length > 0 || listOpen) && (
+                <>
+                  <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 max-md:mx-3 max-md:my-1 max-md:h-px max-md:w-full" />
+                  <button
+                    ref={seeAllRef}
+                    type="button"
+                    className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-semibold whitespace-nowrap text-foreground transition-colors duration-200 hover:bg-foreground/10 max-md:w-full"
+                    aria-expanded={listOpen}
+                    aria-controls="people-list"
+                    onClick={() => (listOpen ? closeList() : setListOpen(true))}
+                  >
+                    <List aria-hidden className="size-4 text-muted-foreground" /> {listOpen ? t.hideList : t.seeAll(listed.length)}
+                  </button>
+                </>
               )}
             </div>
-            {(listed.length > 0 || listOpen) && (
-              <Button
-                ref={seeAllRef}
-                variant="outline"
-                className="h-10 min-w-[10.25rem] animate-rise px-4 backdrop-filter-none! [--fill:85%] max-md:w-full"
-                aria-expanded={listOpen}
-                aria-controls="people-list"
-                onClick={() => (listOpen ? closeList() : setListOpen(true))}
-              >
-                <List /> {listOpen ? t.hideList : t.seeAll(listed.length)}
-              </Button>
-            )}
           </div>
         </div>
 
@@ -311,14 +319,14 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
       type="button"
       aria-pressed={props.on}
       onClick={props.onClick}
-      className="type-caption flex items-center justify-center gap-2 rounded-full px-2.5 py-1.5 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
+      className="type-caption flex h-8 items-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground aria-pressed:text-foreground/90"
     >
       {props.loading ? (
-        <Loader2 className="size-2.5 animate-spin" style={{ color: props.color }} strokeWidth={4} />
+        <Loader2 className="size-2 shrink-0 animate-spin" style={{ color: props.color }} strokeWidth={5} />
       ) : (
         <span
-          className="size-2.5 rounded-full border-2 transition-colors"
-          style={{ borderColor: props.color, background: props.on ? props.color : "transparent" }}
+          className="size-2 shrink-0 rounded-full transition-[background-color,box-shadow] duration-200"
+          style={props.on ? { background: props.color, boxShadow: `0 0 8px ${props.color}80` } : { boxShadow: `inset 0 0 0 1.5px ${props.color}99` }}
         />
       )}
       {props.label}
