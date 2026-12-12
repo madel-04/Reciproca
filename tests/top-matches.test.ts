@@ -70,6 +70,6 @@ describe("the demo people", () => {
 
   it("follows the lenses that are switched on", () => {
     expect(top("R001", ["other", "unusual"])).toEqual(["Marisa Q.", "Rubén H.", "Ramón C."]);
-    expect(top("R076", ["other"])).toEqual(["Julien P."]); // Ignacio R., at 45%, isn't one
+    expect(top("R076", ["other"])).toEqual([]); // Julien P., at 43%, isn't one: nobody there reaches 50%
   });
 });
