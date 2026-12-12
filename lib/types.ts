@@ -122,6 +122,11 @@ export type Match = {
    * from "You" in the graph. Null for profiles from outside the dataset (Nova wildcard).
    */
   score?: number | null;
+  /**
+   * One sentence on what the user can offer this person ("give before you ask").
+   * Null when there is no genuine overlap; never stretched to fill the slot.
+   */
+  giveBack?: string | null;
 };
 
 export type Contact = {
