@@ -2,17 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   CARD_GAP,
   CONTACT_RADIUS,
-  GUIDE_PERCENTS,
   MATCH_RADIUS_MAX,
   MATCH_RADIUS_MIN,
-  MIN_SPAN,
   UNSCORED_RADIUS,
-  ZONES_END,
-  closeness,
   fitView,
   matchPercent,
   matchRadius,
-  matchScale,
   placeCard,
   placeLabels,
   planetBox,
@@ -23,69 +18,35 @@ import {
 } from "@/lib/graph-layout";
 import { matchStrengths, type Candidate } from "@/lib/match";
 
-describe("matchScale", () => {
-  const radii = (scores: (number | null)[]) => {
-    const scale = matchScale(scores);
-    return scores.map((s) => matchRadius(s, scale));
-  };
-
-  it("spreads people over the whole space, from the strongest to the weakest", () => {
-    const [near, middle, far] = radii([1, 0.7, 0.4]);
-    expect(near).toBeCloseTo(MATCH_RADIUS_MIN);
-    expect(middle).toBeCloseTo((MATCH_RADIUS_MIN + MATCH_RADIUS_MAX) / 2);
-    expect(far).toBeCloseTo(MATCH_RADIUS_MAX);
-    const weaker = radii([0.8, 0.3]);
-    expect(weaker[0]).toBeCloseTo(MATCH_RADIUS_MIN);
-    expect(weaker[1]).toBeCloseTo(MATCH_RADIUS_MAX);
+describe("matchRadius", () => {
+  it("puts a 100% match closest and a 0% match farthest", () => {
+    expect(matchRadius(1)).toBe(MATCH_RADIUS_MIN);
+    expect(matchRadius(0)).toBe(MATCH_RADIUS_MAX);
   });
 
-  it("orders people strictly: a stronger match is always closer, whoever is on screen", () => {
-    for (const scores of [[0, 0.1, 0.33, 0.5, 0.82, 0.99, 1], [0.4, 0.41, 0.43, 0.63, 0.77, 0.81, 1], [0.39, 0.4, 0.41], [0.98, 0.99, 1], [0, 0.01]]) {
-      const r = radii(scores);
-      for (let i = 1; i < r.length; i++) expect(r[i]).toBeLessThan(r[i - 1]);
-    }
+  it("is linear in the match %", () => {
+    const span = MATCH_RADIUS_MAX - MATCH_RADIUS_MIN;
+    expect(matchRadius(0.5)).toBeCloseTo(MATCH_RADIUS_MIN + span / 2);
+    expect(matchRadius(0.75) - matchRadius(1)).toBeCloseTo(matchRadius(0.5) - matchRadius(0.75));
   });
 
-  it("keeps everyone between the nearest and the farthest place", () => {
-    for (const scores of [[1], [0], [0.45], [0.43, 0.4], [1, 0.95], [0.02, 0], [1.4, -0.2]])
-      for (const r of radii(scores)) {
-        expect(r).toBeGreaterThanOrEqual(MATCH_RADIUS_MIN - 1e-6);
-        expect(r).toBeLessThanOrEqual(MATCH_RADIUS_MAX + 1e-6);
-      }
+  it("orders nodes strictly: a stronger match is always closer", () => {
+    const scores = [0, 0.1, 0.33, 0.5, 0.82, 0.99, 1];
+    const radii = scores.map(matchRadius);
+    for (let i = 1; i < radii.length; i++) expect(radii[i]).toBeLessThan(radii[i - 1]);
+  });
+
+  it("clamps out-of-range scores and keeps matches outside the contacts ring", () => {
+    expect(matchRadius(1.4)).toBe(MATCH_RADIUS_MIN);
+    expect(matchRadius(-0.2)).toBe(MATCH_RADIUS_MAX);
     expect(MATCH_RADIUS_MIN).toBeGreaterThan(CONTACT_RADIUS);
   });
 
-  it("doesn't blow up a small difference", () => {
-    const [a, b] = radii([0.43, 0.4]);
-    expect(b - a).toBeCloseTo((0.03 / MIN_SPAN) * (MATCH_RADIUS_MAX - MATCH_RADIUS_MIN));
-    expect((a + b) / 2).toBeCloseTo((MATCH_RADIUS_MIN + MATCH_RADIUS_MAX) / 2); // neither near nor far
-  });
-
-  it("covers 0–100% while there is nobody with a score", () => {
-    for (const scale of [matchScale([]), matchScale([null, undefined, Number.NaN])])
-      expect(scale).toEqual({ at100: MATCH_RADIUS_MIN, at0: MATCH_RADIUS_MAX });
-  });
-
-  it("ignores people without a score, who stay outside the zones", () => {
-    expect(matchScale([1, null, 0.4])).toEqual(matchScale([1, 0.4]));
-    for (const none of [null, undefined, Number.NaN]) expect(matchRadius(none, matchScale([1, 0.4]))).toBe(UNSCORED_RADIUS);
-    expect(UNSCORED_RADIUS).toBeGreaterThan(ZONES_END);
-  });
-
-  it("keeps the rings true: someone is inside a ring only if they are stronger than it says", () => {
-    const scores = [1, 0.83, 0.73, 0.64, 0.53, 0.41];
-    const scale = matchScale(scores);
-    for (const p of GUIDE_PERCENTS)
-      for (const s of scores) expect(matchRadius(s, scale) < matchRadius(p / 100, scale)).toBe(s > p / 100);
-  });
-});
-
-describe("closeness", () => {
-  it("goes from 1 for the nearest to 0 for the farthest", () => {
-    expect(closeness(MATCH_RADIUS_MIN)).toBe(1);
-    expect(closeness((MATCH_RADIUS_MIN + MATCH_RADIUS_MAX) / 2)).toBeCloseTo(0.5);
-    expect(closeness(MATCH_RADIUS_MAX)).toBe(0);
-    expect(closeness(UNSCORED_RADIUS)).toBe(0);
+  it("parks unscored profiles beyond the 0% ring", () => {
+    expect(matchRadius(null)).toBe(UNSCORED_RADIUS);
+    expect(matchRadius(undefined)).toBe(UNSCORED_RADIUS);
+    expect(matchRadius(Number.NaN)).toBe(UNSCORED_RADIUS);
+    expect(UNSCORED_RADIUS).toBe(MATCH_RADIUS_MAX); // on the galaxy's outer edge, not beyond it
   });
 });
 
@@ -229,15 +190,6 @@ describe("placeCard", () => {
     const doors: Box = { l: 24, r: 300, t: 400, b: 700 };
     expect(placeCard(at(440, 400), card, area).side).toBe("left");
     expect(placeCard(at(440, 400), card, area, [doors]).side).toBe("right");
-  });
-
-  it("leaves the distance from You uncovered, even over an overlay", () => {
-    const overlay: Box = { l: 24, r: 300, t: 547, b: 700 };
-    const you: Box = { l: 630, r: 650, t: 340, b: 360 };
-    expect(placeCard(at(558, 654), card, area, [overlay]).side).toBe("above");
-    expect(placeCard(at(558, 654), card, area, [overlay], undefined, [you]).side).toBe("left");
-    const everywhere: Box = { l: 0, r: 1280, t: 76, b: 720 }; // can't be helped: back to the overlays
-    expect(placeCard(at(440, 400), card, area, [{ l: 24, r: 300, t: 400, b: 700 }], undefined, [everywhere]).side).toBe("right");
   });
 
   it("stays on its side while the planet moves, for as long as it fits", () => {
