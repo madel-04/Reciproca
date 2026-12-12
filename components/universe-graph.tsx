@@ -31,7 +31,7 @@ function hexA(hex: string, alpha: number) {
 export default function UniverseGraph(props: {
   meName: string;
   contacts: Contact[];
-  matches: Match[]; // includes wildcard last
+  matches: Match[]; // includes the wildcards last, when they are switched on
   highlight: string | null;
   onSelect: (matchId: string) => void;
 }) {
@@ -152,7 +152,7 @@ export default function UniverseGraph(props: {
           }
         }}
       />
-      <Legend />
+      <Legend showWildcard={props.matches.some((m) => m.lens === "wildcard")} />
     </div>
   );
 }
@@ -189,7 +189,7 @@ function drawGuideRings(ctx: CanvasRenderingContext2D, scale: number) {
   ctx.restore();
 }
 
-function Legend() {
+function Legend({ showWildcard }: { showWildcard: boolean }) {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
       <span className="flex items-center gap-1.5">Closer to you = stronger match</span>
@@ -201,9 +201,11 @@ function Legend() {
           <span className="size-2 rounded-full" style={{ background: l.color }} /> {l.label}
         </span>
       ))}
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full" style={{ background: WILDCARD_COLOR }} /> Wildcard
-      </span>
+      {showWildcard && (
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full" style={{ background: WILDCARD_COLOR }} /> Wildcard
+        </span>
+      )}
     </div>
   );
 }
