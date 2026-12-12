@@ -43,6 +43,11 @@ export type Relation = {
   ultimo_contacto: string;
   cercania: string; // Fuerte | Media | Débil
   confianza_para_pedir_ayuda: string; // Sí | Quizá | No
+  /** Inferred from work history (lib/hidden-ties.ts), not reported in relaciones. */
+  hidden?: boolean;
+  /** For hidden ties: the company they worked at together, and the year the overlap ended. */
+  empresa?: string;
+  hasta?: number;
 };
 
 /** Enriched profile, one per person (data/profiles.json). */
@@ -101,6 +106,8 @@ export type PathHop = {
   cercania?: string;
   confianza?: string;
   contexto?: string;
+  /** The edge into this hop is a hidden ex-colleague tie; contexto then reads "Worked together at X until Y". */
+  hidden?: boolean;
 };
 
 export type WarmPath = {
