@@ -65,9 +65,6 @@ const PAD = { x: 64, top: 30, bottom: 64 };
 const EDGE = 4;
 /** Narrower than this there is no room next to a planet, so the card is a sheet at the bottom. */
 const SHEET_BELOW = 800;
-/** How far people can zoom out and in, as a multiple of the zoom that shows everyone. */
-const ZOOM_OUT = 0.7;
-const ZOOM_IN = 2.5;
 /** What the sheet leaves free at least, for the planet it is about. */
 const ABOVE_SHEET = 76;
 
@@ -175,21 +172,16 @@ export default function UniverseGraph(props: {
   /** How far the camera moved down to keep the open person above the sheet, to undo it later. */
   const lowered = useRef(0);
   const { area, overlays, card: cardArea } = props.view;
-  /** Where the camera shows everyone, between the overlays, with their labels. */
-  const fitted = useMemo(() => {
+
+  useEffect(() => {
+    // Everyone fits between the overlays, with their labels.
     const side = compact ? 40 : PAD.x;
     const people = data.nodes
       .filter((n) => n.kind === "match")
       .map((n) => ({ ...n.home, room: { l: side, r: side, t: PAD.top, b: PAD.bottom } }));
     const widest = (area.r - area.l) / 2 - side;
     const tallest = (area.b - area.t - PAD.top - PAD.bottom) / 2;
-    return fitView(people, { area, overlays }, Math.max(0.2, Math.min(widest, tallest) / MATCH_RADIUS_MIN));
-  }, [data, compact, area, overlays]);
-  /** People can zoom from a bit further out than that to a close look, no more. */
-  const fitK = fitted.k;
-
-  useEffect(() => {
-    const { k, x, y } = fitted;
+    const { k, x, y } = fitView(people, { area, overlays }, Math.max(0.2, Math.min(widest, tallest) / MATCH_RADIUS_MIN));
     const fit = (ms: number) => {
       lowered.current = 0;
       fgRef.current?.centerAt((size.w / 2 - x) / k, (size.h / 2 - y) / k, ms);
@@ -199,7 +191,7 @@ export default function UniverseGraph(props: {
     if (data.nodes.length === 1) return fit(0);
     const t = setTimeout(() => fit(400), 60);
     return () => clearTimeout(t);
-  }, [fitted, data.nodes.length, size.w, size.h]);
+  }, [data, size.w, size.h, compact, area, overlays]);
 
   const motion = useRef<{ data: typeof data | null; flights: Map<string, Flight>; end: number; still: boolean }>({
     data: null,
@@ -307,10 +299,9 @@ export default function UniverseGraph(props: {
         backgroundColor="rgba(0,0,0,0)"
         cooldownTicks={30}
         enableNodeDrag={false}
-        // Zooming stays, within limits: never so far out that the planets are specks, never so close
-        // that the map is lost. Both are relative to the zoom that shows everyone on this screen.
-        minZoom={fitK * ZOOM_OUT}
-        maxZoom={fitK * ZOOM_IN}
+        // No zooming with the wheel or a pinch: the camera always shows everyone (fitView), at a size
+        // that keeps labels readable, and the page scroll never turns into a zoom by accident.
+        enableZoomInteraction={false}
         linkColor={(l) => {
           const { landed } = progress(l.target.id);
           if (!hl || !l.matchId) return hexA(l.color, l.alpha * landed);
