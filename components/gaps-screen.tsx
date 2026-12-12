@@ -1,21 +1,22 @@
 "use client";
 
-import { ArrowRight, Check, Plus } from "lucide-react";
+import { ArrowRight, Check, DoorOpen, Eye, Lightbulb, Plus, Users, Wrench, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { splitOverlooked } from "@/lib/overlooked";
 import { cn } from "@/lib/utils";
 import type { GapType, GapsResponse } from "@/lib/types";
 
-const TYPE_LABEL: Record<GapType, string> = {
-  people: "People",
-  knowledge: "Knowledge",
-  visibility: "Visibility",
-  access: "Access",
-  skill: "Skill",
+const TYPES: Record<GapType, { label: string; Icon: LucideIcon }> = {
+  people: { label: "People", Icon: Users },
+  knowledge: { label: "Knowledge", Icon: Lightbulb },
+  visibility: { label: "Visibility", Icon: Eye },
+  access: { label: "Access", Icon: DoorOpen },
+  skill: { label: "Skill", Icon: Wrench },
 };
 
 /** Shared by the gaps and their loading state, so nothing jumps when they arrive. */
-const ROW = "glass-cell grid w-full grid-cols-[1fr_auto] items-center gap-x-5 px-5 py-3";
+const CARD = "glass-cell flex w-full flex-col items-start p-5 short:p-4";
 
 export function GapsScreen(props: {
   goal: string;
@@ -28,28 +29,37 @@ export function GapsScreen(props: {
   const data = props.loading ? null : props.data;
   const total = data?.gaps.length ?? 0;
 
+  const overlooked = data?.overlooked ? splitOverlooked(data.overlooked) : null;
+
   return (
-    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-center gap-5 px-4 py-5 lg:px-6">
-      <div className="space-y-2 lg:pl-2">
+    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-center gap-5 px-4 py-5 short:gap-4 short:py-4 lg:px-6">
+      <div className="space-y-2 short:space-y-1 lg:pl-2">
         <h1 className="type-screen">Here&apos;s what&apos;s missing.</h1>
-        <p className="type-body line-clamp-2 max-w-[46rem] text-foreground/75">{props.goal}</p>
+        {/* They wrote this a moment ago: a reminder is enough. */}
+        <p className="type-caption max-w-[46rem] truncate text-foreground/65" title={props.goal}>
+          For your goal: {props.goal}
+        </p>
       </div>
 
       <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-2.5">
+        {/* Read at a glance: the titles alone say what's missing, the reason is there for whoever wants it. */}
+        <div className="grid gap-3 sm:grid-cols-2">
           {!data
             ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className={ROW}>
-                  <div className="space-y-2.5 py-1">
-                    <Skeleton className="h-3 w-24" />
-                    <Skeleton className="h-4 w-3/5" />
-                    <Skeleton className="h-3.5 w-11/12" />
+                <div key={i} className={CARD}>
+                  <div className="flex w-full items-center justify-between">
+                    <Skeleton className="h-3.5 w-24" />
+                    <Skeleton className="size-8 rounded-full" />
                   </div>
-                  <Skeleton className="size-8 rounded-full" />
+                  <Skeleton className="mt-3.5 h-5 w-11/12" />
+                  <Skeleton className="mt-2 h-5 w-3/5" />
+                  <Skeleton className="mt-4 h-3 w-full" />
+                  <Skeleton className="mt-2 mb-1 h-3 w-4/5" />
                 </div>
               ))
             : data.gaps.map((g, i) => {
                 const on = props.selected.has(g.id);
+                const { label, Icon } = TYPES[g.type] ?? TYPES.people;
                 return (
                   <button
                     key={g.id}
@@ -57,24 +67,26 @@ export function GapsScreen(props: {
                     onClick={() => props.onToggle(g.id)}
                     aria-pressed={on}
                     style={{ "--i": i } as React.CSSProperties}
-                    className={cn(ROW, "group animate-rise text-left")}
+                    className={cn(CARD, "group animate-rise text-left sm:last:odd:col-span-2")}
                   >
-                    <span className={cn("transition-opacity duration-200", !on && "opacity-60")}>
-                      <span className="flex flex-wrap items-baseline gap-x-3">
-                        <span className="type-card">{g.title}</span>
-                        <span className="type-label text-primary">{TYPE_LABEL[g.type] ?? TYPE_LABEL.people}</span>
+                    <span className="flex w-full items-center justify-between">
+                      <span className={cn("type-label flex items-center gap-2 text-primary transition-opacity", !on && "opacity-60")}>
+                        <Icon className="size-4" /> {label}
                       </span>
-                      <span className="type-body mt-0.5 block text-foreground/75">{g.why}</span>
+                      <span
+                        className={cn(
+                          "flex size-8 items-center justify-center rounded-full border transition-colors duration-200 short:size-7",
+                          on
+                            ? "border-transparent bg-primary text-primary-foreground"
+                            : "border-foreground/30 text-foreground/70 group-hover:border-foreground group-hover:text-foreground",
+                        )}
+                      >
+                        {on ? <Check className="size-4" strokeWidth={2.75} /> : <Plus className="size-4" />}
+                      </span>
                     </span>
-                    <span
-                      className={cn(
-                        "flex size-8 items-center justify-center rounded-full border transition-colors duration-200",
-                        on
-                          ? "border-transparent bg-primary text-primary-foreground"
-                          : "border-foreground/30 text-foreground/70 group-hover:border-foreground group-hover:text-foreground",
-                      )}
-                    >
-                      {on ? <Check className="size-4" strokeWidth={2.75} /> : <Plus className="size-4" />}
+                    <span className={cn("transition-opacity duration-200", !on && "opacity-60")}>
+                      <span className="type-lead mt-2.5 block short:mt-1.5">{g.title}</span>
+                      <span className="type-caption mt-2 block text-pretty text-foreground/65 short:mt-1.5">{g.why}</span>
                     </span>
                   </button>
                 );
@@ -82,11 +94,16 @@ export function GapsScreen(props: {
         </div>
 
         {/* Everything after "which gaps?": what they may have overlooked, and the way on. */}
-        <div className="glass relative space-y-4 p-5">
-          {data?.overlooked && (
-            <p style={{ "--i": total } as React.CSSProperties} className="type-body animate-rise border-b border-border pb-4">
-              {data.overlooked}
-            </p>
+        <div className="glass relative space-y-5 p-6 short:space-y-4 short:p-5">
+          {overlooked && (
+            <div style={{ "--i": total } as React.CSSProperties} className="animate-rise border-b border-border pb-5 short:pb-4">
+              <p className={overlooked.what ? "type-lead" : "type-body"}>
+                {overlooked.lead}
+                {overlooked.what && <span className="text-primary">{overlooked.what}</span>}
+                {overlooked.mark}
+              </p>
+              {overlooked.rest && <p className="type-caption mt-2 text-pretty text-foreground/75">{overlooked.rest}</p>}
+            </div>
           )}
           <p className="flex items-baseline gap-2" aria-live="polite">
             {data ? (

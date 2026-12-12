@@ -94,7 +94,7 @@ export function UniverseScreen(props: {
 
         <div
           ref={listRef}
-          className="mt-2 min-h-0 flex-1 rounded-[1.25rem] lg:overflow-y-auto lg:pb-6 lg:[mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)] lg:[scrollbar-color:rgb(255_255_255/0.2)_transparent] lg:[scrollbar-width:thin]"
+          className="mt-2 min-h-0 flex-1 rounded-[1.25rem] lg:overflow-y-auto lg:pb-6 lg:[mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)]"
         >
           <div className="space-y-2 not-empty:pb-2">
             {active.length === 0 && (
