@@ -3,6 +3,8 @@ import { loadData } from "./data";
 import { hopLabel } from "./hop-label";
 import type { CompanyDoor, Contact, PathHop, Relation, WarmPath } from "./types";
 
+export { hopCaption, hopLabel } from "./hop-label";
+
 type Edge = { to: string; rel: Relation; weight: number };
 
 const CERCANIA: Record<string, number> = { Fuerte: 1, Media: 0.7, "Débil": 0.3 };
@@ -84,6 +86,37 @@ function strength(score: number): WarmPath["strength"] {
   return score >= 0.5 ? "strong" : score >= 0.25 ? "medium" : "weak";
 }
 
+// "Reconnect first": a tie the user trusts and is close to, but hasn't spoken to in over a year.
+const DORMANT_TRUST = new Set(["Sí", "Quizá"]);
+const DORMANT_CLOSENESS = new Set(["Media", "Fuerte"]);
+const DORMANT_LAST_CONTACT = new Set(["Hace 1-3 años", "Hace más de 3 años"]);
+
+/** Trusted (Sí/Quizá), close (Media/Fuerte), last contact over a year ago. Hidden ties are always Débil, so never dormant. */
+export function isDormant(r: Relation): boolean {
+  return (
+    DORMANT_TRUST.has(r.confianza_para_pedir_ayuda) &&
+    DORMANT_CLOSENESS.has(r.cercania) &&
+    DORMANT_LAST_CONTACT.has(r.ultimo_contacto)
+  );
+}
+
+/** The first hop after "you": also says whether the user should reconnect with this contact first. */
+function firstHop(id: string, edge: Edge): PathHop {
+  return { ...hop(id, edge), ...(isDormant(edge.rel) ? { dormant: true } : {}) };
+}
+
+/** A direct contact of `personaId` that is dormant: the only people a reconnect message can go to. */
+export function isDormantContact(personaId: string, contactId: string): boolean {
+  const e = neighbours(personaId).find((x) => x.to === contactId);
+  return !!e && isDormant(e.rel);
+}
+
+/** How `a` knows `b` in English (hopLabel), when they are directly linked. */
+export function tieBetween(a: string, b: string): { label: string; rel: Relation } | null {
+  const e = neighbours(a).find((x) => x.to === b);
+  return e ? { label: hopLabel(e.rel), rel: e.rel } : null;
+}
+
 /**
  * Best path from → to of at most 2 hops (from → X → to), preferring close, trusted edges.
  * Score is the product of edge weights; a direct edge is discounted slightly less than a
@@ -95,7 +128,7 @@ export function warmPath(from: string, to: string): WarmPath | null {
 
   const direct = neighbours(from).find((e) => e.to === to);
   if (direct) {
-    best = { hops: [hop(from), hop(to, direct)], score: direct.weight, strength: strength(direct.weight) };
+    best = { hops: [hop(from), firstHop(to, direct)], score: direct.weight, strength: strength(direct.weight) };
   }
 
   const toEdges = new Map(neighbours(to).map((e) => [e.to, e]));
@@ -104,7 +137,7 @@ export function warmPath(from: string, to: string): WarmPath | null {
     if (!e2) continue;
     const score = e1.weight * e2.weight * 0.9;
     if (!best || score > best.score) {
-      best = { hops: [hop(from), hop(e1.to, e1), hop(to, e2)], score, strength: strength(score) };
+      best = { hops: [hop(from), firstHop(e1.to, e1), hop(to, e2)], score, strength: strength(score) };
     }
   }
   return best;
@@ -121,6 +154,7 @@ export function contactsOf(id: string): Contact[] {
       role: profiles.get(e.to)?.role ?? "",
       cercania: e.rel.cercania,
       confianza: e.rel.confianza_para_pedir_ayuda,
+      ...(isDormant(e.rel) ? { dormant: true } : {}),
     }));
 }
 

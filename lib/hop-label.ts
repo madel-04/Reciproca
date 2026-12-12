@@ -1,4 +1,4 @@
-// English labels for the people on a warm path. Used in the browser, so it must not import lib/graph.ts (server-only).
+// Pure hop labels — safe for client components (no fs / loadData).
 import type { PathHop, Relation } from "./types";
 
 const TIPO_EN: Record<string, string> = {
@@ -47,7 +47,6 @@ export function hopLabel(rel: Relation): string {
   }
 
   if (raw && raw !== rel.tipo_relacion) {
-    // Company / place names and other free text: keep readable, drop Spanish filler if we know the tipo
     return `${raw}${since}`;
   }
 

@@ -110,6 +110,8 @@ export type PathHop = {
   label?: string;
   /** The edge into this hop is a hidden ex-colleague tie; contexto then reads "Worked together at X until Y". */
   hidden?: boolean;
+  /** Only on hops[1], your own contact: a trusted tie you haven't spoken to in over a year. Reconnect before asking. */
+  dormant?: boolean;
 };
 
 export type WarmPath = {
@@ -146,6 +148,8 @@ export type Contact = {
   role: string;
   cercania: string;
   confianza: string;
+  /** A trusted tie you haven't spoken to in over a year (lib/graph.ts isDormant): reconnect before asking. */
+  dormant?: boolean;
 };
 
 export type CompanyDoor = {
