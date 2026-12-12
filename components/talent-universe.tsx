@@ -22,7 +22,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [step, setStep] = useState<Step>("goal");
 
-  // Step 1
+  // Steps 1 and 2: the two questions
   const [goal, setGoal] = useState("");
   const [have, setHave] = useState("");
   const [persona, setPersona] = useState<{ id: string; label: string } | null>(null);
@@ -31,14 +31,14 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [demo, setDemo] = useState<DemoBundle | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
 
-  // Step 2
+  // Step 3
   const [gaps, setGaps] = useState<GapsResponse | null>(null);
   const [gapsLoading, setGapsLoading] = useState(false);
   const [gapsError, setGapsError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [gapEdits, setGapEdits] = useState<GapEdits>({});
 
-  // Step 3
+  // Step 4
   const [lensesOn, setLensesOn] = useState<Set<Lens>>(new Set(ALL_LENSES));
   const [wildcardOn, setWildcardOn] = useState(true);
   const [results, setResults] = useState<Partial<Record<Lens, MatchesResponse>>>({});
@@ -78,7 +78,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     setIntroOpen(false);
   };
 
-  // ---- Step 1 → 2
+  // ---- Step 2 → 3
   const submitGoal = async () => {
     resetDownstream();
     setDemo(null);
@@ -108,7 +108,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       resetDownstream(); // half an answer is no answer
       setGapsError((e as Error).message);
       setGapsLoading(false);
-      setStep("goal"); // it shows the error, and keeps what they wrote
+      setStep("have"); // it shows the error, and keeps what they wrote
     }
   };
 
@@ -135,7 +135,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     }
   };
 
-  // ---- Step 2 → 3
+  // ---- Step 3 → 4
   const loadLens = useCallback(
     async (lens: Lens, opts?: { force?: boolean }) => {
       if (!gaps) return;
@@ -334,7 +334,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       <SpaceBackdrop step={step} />
       <Header
         step={step}
-        reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
+        reachable={{ goal: true, have: !!goal.trim(), gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
         onStep={setStep}
         onDemo={(id) => startDemo(id)}
         demoActive={!!demo}
@@ -343,8 +343,9 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       />
       {/* key: each step remounts, so every screen arrives with the same motion */}
       <main key={step} className="flex flex-1 animate-rise flex-col">
-        {step === "goal" && (
+        {(step === "goal" || step === "have") && (
           <GoalScreen
+            question={step}
             goal={goal}
             have={have}
             persona={persona}
@@ -354,6 +355,11 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
             onHave={setHave}
             onExample={pickExample}
             onClearPersona={() => setPersona(null)}
+            onNext={() => {
+              setGapsError(null);
+              setStep("have");
+            }}
+            onBack={() => setStep("goal")}
             onSubmit={submitGoal}
             onDemo={() => startDemo()}
           />

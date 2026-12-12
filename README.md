@@ -37,9 +37,10 @@ Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
 
 | Step | Screen | API | What happens |
 |---|---|---|---|
-| 1 | Goal | — | Goal + "what you have". Three chips prefill real personas from the kit (R055, R127, R181) and attach their `personaId`. |
-| 2 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
-| 3 | Universe | `POST /api/matches` (once per lens) | `lib/match.ts` scores all 200 profiles and gives each person to exactly one lens. Claude ranks the lens's top 40 (told who is reachable through a mutual contact), returns up to 5 with a one-sentence "why", and may return fewer if the rest are weak. `lib/graph.ts` adds warm paths and the Nova stub adds 1 wildcard. The screen shows 3 per lens. |
+| 1 | Goal | — | One question: what they want to achieve. A menu of real personas from the kit fills in both questions and attaches their `personaId`. |
+| 2 | Background | — | The other question: what they already have. Sending it starts the search. |
+| 3 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
+| 4 | Universe | `POST /api/matches` (once per lens) | `lib/match.ts` scores all 200 profiles and gives each person to exactly one lens. Claude ranks the lens's top 40 (told who is reachable through a mutual contact), returns up to 5 with a one-sentence "why", and may return fewer if the rest are weak. `lib/graph.ts` adds warm paths and the Nova stub adds 1 wildcard. The screen shows 3 per lens. |
 | — | Intro panel | `POST /api/intro` | Message of 60 words or fewer to the middle contact asking for an intro, or straight to the person if there's no path. Uses the target's and the go-between's P25 ("what makes you reply"). "Make it shorter" rewrites the current draft. |
 
 Lenses:
@@ -83,7 +84,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Model**: `claude-sonnet-5-5` (newest Sonnet) at `effort: low`, to keep latency demo-friendly. Override with `CLAUDE_MODEL` / `CLAUDE_EFFORT` in `.env.local`.
 - **Structured outputs** (zod schemas through `betaZodOutputFormat`) for gaps, rerank and enrichment, so there's no JSON parsing by hand.
 - **Refusal fallback on**: requests go through `client.beta.messages` with `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`). If the model declines, the API retries on a fallback model inside the same call. Remove `FALLBACK()` in `lib/claude.ts` to turn it off.
-- **`/api/gaps` streams** one JSON line per gap (`lib/gap-stream.ts` picks the finished ones out of Claude's half-written answer). The Gaps screen opens at once and each gap replaces a skeleton as it arrives; they can already be dropped or reworded, but adding one and moving on wait for the full answer. If it fails halfway, the gaps are discarded and the Goal screen shows the error.
+- **`/api/gaps` streams** one JSON line per gap (`lib/gap-stream.ts` picks the finished ones out of Claude's half-written answer). The Gaps screen opens at once and each gap replaces a skeleton as it arrives; they can already be dropped or reworded, but adding one and moving on wait for the full answer. If it fails halfway, the gaps are discarded and the Background screen shows the error.
 - **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
 - **Voice input uses the browser's recogniser** (Chrome and Edge; the button is hidden elsewhere): no API key and no backend, but it needs internet, because the browser sends the audio to its maker's speech service. The microphone turns itself off after 15 seconds without a word.
 - **Rewording a gap drops its "why"**, which explained the old title and would still steer the matching. Added gaps are sent as type `people`. In the demo, a reworded or added gap switches the matches from the precomputed bundle to a live search.

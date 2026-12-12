@@ -6,7 +6,7 @@ import type { SiteLang } from "./site-language";
 
 const en = {
   header: {
-    steps: { goal: "Goal", gaps: "Gaps", universe: "Universe" },
+    steps: { goal: "Goal", have: "Background", gaps: "Gaps", universe: "Universe" },
     home: "Talent Universe, back to your goal",
     stepsLabel: "Steps",
     demo: "Demo",
@@ -41,6 +41,8 @@ const en = {
     tryDemo: "Try the demo instead",
     looking: "Looking for gaps…",
     submit: "Find what I'm missing",
+    next: "Continue",
+    back: "Back",
     goalFirst: "Write your goal first, or pick a person above.",
     using: (name: string) => `Using ${name}'s survey and network`,
     stopUsing: (name: string) => `Stop using ${name}'s data`,
@@ -169,7 +171,7 @@ export type Messages = typeof en;
 
 const es: Messages = {
   header: {
-    steps: { goal: "Objetivo", gaps: "Carencias", universe: "Universo" },
+    steps: { goal: "Objetivo", have: "Trayectoria", gaps: "Carencias", universe: "Universo" },
     home: "Talent Universe, volver a tu objetivo",
     stepsLabel: "Pasos",
     demo: "Demo",
@@ -204,6 +206,8 @@ const es: Messages = {
     tryDemo: "Prueba la demo",
     looking: "Buscando carencias…",
     submit: "Descubrir qué me falta",
+    next: "Continuar",
+    back: "Atrás",
     goalFirst: "Escribe primero tu objetivo, o elige una persona arriba.",
     using: (name) => `Usando la encuesta y la red de ${name}`,
     stopUsing: (name) => `Dejar de usar los datos de ${name}`,
@@ -330,7 +334,7 @@ const es: Messages = {
 
 const ca: Messages = {
   header: {
-    steps: { goal: "Objectiu", gaps: "Mancances", universe: "Univers" },
+    steps: { goal: "Objectiu", have: "Trajectòria", gaps: "Mancances", universe: "Univers" },
     home: "Talent Universe, tornar al teu objectiu",
     stepsLabel: "Passos",
     demo: "Demo",
@@ -365,6 +369,8 @@ const ca: Messages = {
     tryDemo: "Prova la demo",
     looking: "Buscant mancances…",
     submit: "Descobrir què em falta",
+    next: "Continua",
+    back: "Enrere",
     goalFirst: "Escriu primer el teu objectiu, o tria una persona a dalt.",
     using: (name) => `Fent servir l'enquesta i la xarxa de ${name}`,
     stopUsing: (name) => `Deixar de fer servir les dades de ${name}`,
@@ -491,7 +497,7 @@ const ca: Messages = {
 
 const it: Messages = {
   header: {
-    steps: { goal: "Obiettivo", gaps: "Lacune", universe: "Universo" },
+    steps: { goal: "Obiettivo", have: "Esperienza", gaps: "Lacune", universe: "Universo" },
     home: "Talent Universe, torna al tuo obiettivo",
     stepsLabel: "Passaggi",
     demo: "Demo",
@@ -526,6 +532,8 @@ const it: Messages = {
     tryDemo: "Prova la demo",
     looking: "Cerco le lacune…",
     submit: "Scopri cosa mi manca",
+    next: "Continua",
+    back: "Indietro",
     goalFirst: "Scrivi prima il tuo obiettivo, oppure scegli una persona qui sopra.",
     using: (name) => `Usando il sondaggio e la rete di ${name}`,
     stopUsing: (name) => `Smetti di usare i dati di ${name}`,
@@ -652,7 +660,7 @@ const it: Messages = {
 
 const fr: Messages = {
   header: {
-    steps: { goal: "Objectif", gaps: "Manques", universe: "Univers" },
+    steps: { goal: "Objectif", have: "Parcours", gaps: "Manques", universe: "Univers" },
     home: "Talent Universe, retour à ton objectif",
     stepsLabel: "Étapes",
     demo: "Démo",
@@ -687,6 +695,8 @@ const fr: Messages = {
     tryDemo: "Essaie plutôt la démo",
     looking: "Recherche des manques…",
     submit: "Trouver ce qui me manque",
+    next: "Continuer",
+    back: "Retour",
     goalFirst: "Écris d'abord ton objectif, ou choisis une personne ci-dessus.",
     using: (name) => `Avec l'enquête et le réseau de ${name}`,
     stopUsing: (name) => `Ne plus utiliser les données de ${name}`,
@@ -813,7 +823,7 @@ const fr: Messages = {
 
 const pt: Messages = {
   header: {
-    steps: { goal: "Objetivo", gaps: "Lacunas", universe: "Universo" },
+    steps: { goal: "Objetivo", have: "Percurso", gaps: "Lacunas", universe: "Universo" },
     home: "Talent Universe, voltar ao teu objetivo",
     stepsLabel: "Passos",
     demo: "Demo",
@@ -848,6 +858,8 @@ const pt: Messages = {
     tryDemo: "Experimenta a demo",
     looking: "À procura de lacunas…",
     submit: "Descobrir o que me falta",
+    next: "Continuar",
+    back: "Voltar",
     goalFirst: "Escreve primeiro o teu objetivo, ou escolhe uma pessoa acima.",
     using: (name) => `A usar o inquérito e a rede de ${name}`,
     stopUsing: (name) => `Deixar de usar os dados de ${name}`,

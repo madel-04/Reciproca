@@ -10,7 +10,8 @@ import type { Step } from "./header";
 const PATIENCE_MS = 1200;
 
 /** The sky behind every screen, and the galaxy the camera moves through (lib/galaxy.worker.ts). */
-export function SpaceBackdrop({ step }: { step: Step }) {
+export function SpaceBackdrop({ step: at }: { step: Step }) {
+  const step = at === "have" ? "goal" : at; // the second question is asked from the same place
   const hostRef = useRef<HTMLDivElement>(null);
   const workerRef = useRef<Worker | null>(null);
   const stepRef = useRef(step);
