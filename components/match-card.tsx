@@ -2,6 +2,7 @@
 
 import { MapPin, MessageSquarePlus, Route } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
@@ -9,7 +10,7 @@ import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
 const STRENGTH_LABEL = { strong: "Warm", medium: "Lukewarm", weak: "Cool" } as const;
 
 export function lensMeta(m: Match) {
-  if (m.lens === "wildcard") return { label: "Wildcard · Nova", color: WILDCARD_COLOR };
+  if (m.lens === "wildcard") return { label: "Wildcard from Nova", color: WILDCARD_COLOR };
   const l = LENSES.find((x) => x.id === m.lens)!;
   return { label: l.label, color: l.color };
 }
@@ -17,6 +18,8 @@ export function lensMeta(m: Match) {
 export function MatchCard(props: {
   match: Match;
   active: boolean;
+  /** Position in the list, for the staggered entrance. */
+  index: number;
   onHover: (id: string | null) => void;
   onIntro: () => void;
 }) {
@@ -27,67 +30,77 @@ export function MatchCard(props: {
 
   return (
     <article
+      data-match={m.id}
+      data-active={props.active}
       onMouseEnter={() => props.onHover(m.id)}
       onMouseLeave={() => props.onHover(null)}
-      className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card/70 p-4 transition-all",
-        props.active ? "border-foreground/30" : "border-border",
-      )}
-      style={props.active ? { boxShadow: `0 0 0 1px ${meta.color}55, 0 10px 30px -15px ${meta.color}` } : undefined}
+      onFocus={() => props.onHover(m.id)}
+      onBlur={() => props.onHover(null)}
+      style={{ "--tone": meta.color, "--i": props.index } as React.CSSProperties}
+      className="surface flex animate-rise flex-col gap-2.5 p-5"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold">{m.name}</h3>
-          <p className="truncate text-sm text-muted-foreground">{m.role}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {pct && (
-            <span className="text-sm font-semibold tabular-nums" style={{ color: meta.color }} title="Match strength, computed in code">
-              {pct}
-            </span>
-          )}
-          <span
-            className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
-            style={{ color: meta.color, borderColor: `${meta.color}55`, background: `${meta.color}12` }}
-          >
-            {meta.label}
+      <div className="type-caption flex items-center justify-between gap-3 font-medium">
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <span className="size-2 rounded-full bg-(--tone)" /> {meta.label}
+        </span>
+        {pct && (
+          <span className="text-(--tone) tabular-nums" title="Match strength, computed in code">
+            {pct} match
+          </span>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        <h3 className="type-card truncate">{m.name}</h3>
+        <p className="type-caption truncate text-muted-foreground" title={m.role}>
+          {m.role}
+        </p>
+      </div>
+
+      <p className="type-body">{m.why}</p>
+
+      <div className="mt-1 flex items-center justify-between gap-4">
+        <div className="type-caption flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <MapPin className="size-3.5" /> {m.city}
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Route className="size-3.5 shrink-0" />
+            {hops.length ? (
+              <>
+                <span className="truncate text-foreground">You → {hops.slice(1).map((h) => h.name).join(" → ")}</span>
+                <span
+                  className={cn(
+                    "rounded-md px-1.5 py-0.5 text-xs font-medium",
+                    m.warmPath!.strength === "weak" ? "bg-foreground/8" : "bg-foreground/15 text-foreground",
+                  )}
+                >
+                  {STRENGTH_LABEL[m.warmPath!.strength]}
+                </span>
+              </>
+            ) : m.source === "nova" ? (
+              "Reach via Nova Recruiter"
+            ) : (
+              "No warm path yet"
+            )}
           </span>
         </div>
+        <Button variant="secondary" className="bg-foreground/10 px-3 hover:bg-foreground/16" onClick={props.onIntro}>
+          <MessageSquarePlus /> Draft intro
+        </Button>
       </div>
-
-      <p className="text-sm leading-relaxed">{m.why}</p>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <MapPin className="size-3.5" /> {m.city}
-        </span>
-        <span className="flex min-w-0 items-center gap-1">
-          <Route className="size-3.5 shrink-0" />
-          {hops.length ? (
-            <>
-              <span className="truncate">
-                You → {hops.slice(1).map((h) => h.name).join(" → ")}
-              </span>
-              <span
-                className={cn(
-                  "rounded px-1 text-[10px] uppercase tracking-wide",
-                  m.warmPath!.strength === "strong" ? "bg-emerald-400/15 text-emerald-300" : m.warmPath!.strength === "medium" ? "bg-sky-400/15 text-sky-300" : "bg-white/5",
-                )}
-              >
-                {STRENGTH_LABEL[m.warmPath!.strength]}
-              </span>
-            </>
-          ) : m.source === "nova" ? (
-            "Reach via Nova Recruiter"
-          ) : (
-            "No warm path yet · direct message"
-          )}
-        </span>
-      </div>
-
-      <Button variant="secondary" size="sm" className="w-fit" onClick={props.onIntro}>
-        <MessageSquarePlus /> Draft intro
-      </Button>
     </article>
+  );
+}
+
+export function MatchSkeleton() {
+  return (
+    <div className="surface flex flex-col gap-3 p-5">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-5 w-40" />
+      <Skeleton className="mt-1 h-3.5 w-full" />
+      <Skeleton className="h-3.5 w-11/12" />
+      <Skeleton className="h-8 w-28 self-end" />
+    </div>
   );
 }

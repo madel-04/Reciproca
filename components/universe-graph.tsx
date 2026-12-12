@@ -3,7 +3,7 @@
 // Rendered client-only (see universe-screen.tsx: dynamic import with ssr:false).
 import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
-import { CONTACT_RADIUS, GUIDE_PERCENTS, matchPercent, matchRadius, polar } from "@/lib/graph-layout";
+import { CONTACT_RADIUS, GUIDE_PERCENTS, MATCH_RADIUS_MIN, matchPercent, matchRadius, polar } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 
 type GNode = {
@@ -11,7 +11,7 @@ type GNode = {
   name: string;
   kind: "me" | "contact" | "match";
   color: string;
-  r: number;
+  r: number; // screen pixels, whatever the zoom
   fx: number;
   fy: number;
   matchId?: string;
@@ -21,7 +21,13 @@ type GLink = { source: string; target: string; color: string; width: number; das
 
 const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Record<string, string>;
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
-const CONTACT_COLOR = "#7C83A3";
+const CONTACT_COLOR = "#A6ACC4";
+const PANEL = "#0C0F1D"; // --panel in app/globals.css
+/** Edge of the tinted "Your network" disc, between your contacts and the 100% ring. */
+const NETWORK_RADIUS = 140;
+const WILDCARD_ANGLE = -Math.PI / 6;
+/** Room kept around the outermost nodes for their labels, in screen pixels. */
+const PAD = { x: 56, y: 48 };
 
 function hexA(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -38,17 +44,22 @@ export default function UniverseGraph(props: {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods<NodeObject<GNode>, LinkObject<GNode, GLink>> | undefined>(undefined);
   const [size, setSize] = useState({ w: 600, h: 520 });
+  // Canvas can't read CSS variables, so the resolved font family is looked up once.
+  const [font, setFont] = useState("sans-serif");
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    const ro = new ResizeObserver(([e]) => {
+      setSize({ w: e.contentRect.width, h: e.contentRect.height });
+      setFont(getComputedStyle(el).fontFamily);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
   const data = useMemo(() => {
-    const nodes: GNode[] = [{ id: "me", name: props.meName, kind: "me", color: "#8B7CF6", r: 11, fx: 0, fy: 0 }];
+    const nodes: GNode[] = [{ id: "me", name: props.meName, kind: "me", color: "#8B7CF6", r: 12, fx: 0, fy: 0 }];
     const links: GLink[] = [];
     const contactIds = new Set(props.contacts.map((c) => c.id));
 
@@ -59,7 +70,12 @@ export default function UniverseGraph(props: {
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
-    // farthest (lib/graph-layout.ts). Angles are offset so matches sit between contacts.
+    // farthest (lib/graph-layout.ts). The wildcard comes last and sits beyond every ring, so
+    // it goes to the upper right, towards a corner of the panel. Without one, the first
+    // match starts half a step from the top.
+    const n = props.matches.length;
+    const step = (2 * Math.PI) / Math.max(n, 1);
+    const offset = props.matches[n - 1]?.lens === "wildcard" ? WILDCARD_ANGLE + step : -Math.PI / 2 + step / 2;
     props.matches.forEach((m, i) => {
       const color = colorOf(m);
       nodes.push({
@@ -67,10 +83,10 @@ export default function UniverseGraph(props: {
         name: m.name,
         kind: "match",
         color,
-        r: m.lens === "wildcard" ? 9 : 7.5,
+        r: 8,
         matchId: m.id,
         pct: matchPercent(m.score),
-        ...polar(i, props.matches.length, matchRadius(m.score), -Math.PI / 2 + Math.PI / props.matches.length),
+        ...polar(i, n, matchRadius(m.score), offset),
       });
       const hops = m.warmPath?.hops ?? [];
       if (hops.length === 3 && contactIds.has(hops[1].id)) {
@@ -81,11 +97,18 @@ export default function UniverseGraph(props: {
         links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.25), width: 1, dashed: true, matchId: m.id });
       }
     });
-    return { nodes, links };
+    // Ring labels run between the last match and the first, so they never land on a node.
+    return { nodes, links, guideAngle: offset - step / 2 };
   }, [props.meName, props.contacts, props.matches]);
 
   useEffect(() => {
-    const t = setTimeout(() => fgRef.current?.zoomToFit(500, 60), 120);
+    // Fit every node while keeping "You" in the centre, so the rings stay concentric with the panel.
+    const reach = (axis: "fx" | "fy") => Math.max(MATCH_RADIUS_MIN, ...data.nodes.map((n) => Math.abs(n[axis])));
+    const k = Math.min((size.w / 2 - PAD.x) / reach("fx"), (size.h / 2 - PAD.y) / reach("fy"));
+    const t = setTimeout(() => {
+      fgRef.current?.centerAt(0, 0, 400);
+      fgRef.current?.zoom(Math.max(k, 0.2), 400);
+    }, 60);
     return () => clearTimeout(t);
   }, [data, size.w, size.h]);
 
@@ -93,7 +116,7 @@ export default function UniverseGraph(props: {
   const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
 
   return (
-    <div ref={wrapRef} className="relative h-full min-h-[420px] w-full overflow-hidden rounded-2xl border border-border bg-[#0C0F1D]">
+    <div ref={wrapRef} className="absolute inset-0 overflow-hidden">
       <ForceGraph2D<GNode, GLink>
         ref={fgRef}
         width={size.w}
@@ -106,31 +129,33 @@ export default function UniverseGraph(props: {
         linkWidth={(l) => (hl && l.matchId === hl ? l.width * 2 : l.width)}
         linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
         onNodeClick={(n) => n.matchId && props.onSelect(n.matchId)}
-        onRenderFramePre={(ctx, scale) => drawGuideRings(ctx, scale)}
+        onRenderFramePre={(ctx, scale) => drawGuides(ctx, scale, font, data.guideAngle)}
         nodeLabel={() => ""}
-        nodePointerAreaPaint={(n, color, ctx) => {
+        nodePointerAreaPaint={(n, color, ctx, scale) => {
           ctx.fillStyle = color;
           ctx.beginPath();
-          ctx.arc(n.x ?? 0, n.y ?? 0, n.r + 4, 0, 2 * Math.PI);
+          ctx.arc(n.x ?? 0, n.y ?? 0, (n.r + 6) / scale, 0, 2 * Math.PI);
           ctx.fill();
         }}
         nodeCanvasObject={(n, ctx, scale) => {
           const x = n.x ?? 0;
           const y = n.y ?? 0;
+          const r = n.r / scale;
           const dim = hl && n.kind === "match" && n.matchId !== hl;
           const focus = (hl && n.matchId === hl) || (hlContact && n.id === hlContact);
 
           if (n.kind !== "contact") {
-            const g = ctx.createRadialGradient(x, y, n.r * 0.5, x, y, n.r * (focus ? 3.6 : 2.6));
-            g.addColorStop(0, hexA(n.color, dim ? 0.08 : 0.45));
+            const halo = r * (focus ? 3.2 : 2.2);
+            const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, halo);
+            g.addColorStop(0, hexA(n.color, dim ? 0.08 : 0.4));
             g.addColorStop(1, hexA(n.color, 0));
             ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.arc(x, y, n.r * (focus ? 3.6 : 2.6), 0, 2 * Math.PI);
+            ctx.arc(x, y, halo, 0, 2 * Math.PI);
             ctx.fill();
           }
           ctx.beginPath();
-          ctx.arc(x, y, n.r, 0, 2 * Math.PI);
+          ctx.arc(x, y, r, 0, 2 * Math.PI);
           ctx.fillStyle = dim ? hexA(n.color, 0.35) : n.color;
           ctx.fill();
           if (focus) {
@@ -139,71 +164,66 @@ export default function UniverseGraph(props: {
             ctx.stroke();
           }
 
-          const fontSize = (n.kind === "me" ? 13 : n.kind === "match" ? 11.5 : 10) / Math.min(scale, 1.6);
-          ctx.font = `${n.kind === "contact" ? 400 : 600} ${fontSize}px var(--font-inter), Inter, sans-serif`;
+          // Labels keep one size on screen and a dark outline, so links never cut through them.
+          const label = (text: string, weight: number, px: number, top: number, color: string) => {
+            ctx.font = `${weight} ${px / scale}px ${font}`;
+            ctx.lineWidth = 4 / scale;
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = PANEL;
+            ctx.strokeText(text, x, y + r + top / scale);
+            ctx.fillStyle = color;
+            ctx.fillText(text, x, y + r + top / scale);
+          };
           ctx.textAlign = "center";
           ctx.textBaseline = "top";
-          ctx.fillStyle = dim ? "rgba(236,238,245,0.35)" : n.kind === "contact" ? "rgba(236,238,245,0.6)" : "#ECEEF5";
-          ctx.fillText(n.kind === "me" ? "You" : n.name, x, y + n.r + 3);
-          if (n.pct) {
-            ctx.font = `500 ${fontSize * 0.85}px var(--font-inter), Inter, sans-serif`;
-            ctx.fillStyle = dim ? hexA(n.color, 0.35) : n.color;
-            ctx.fillText(n.pct, x, y + n.r + 4 + fontSize);
-          }
+          const ink = dim ? "rgba(236,238,245,0.4)" : n.kind === "contact" ? "rgba(236,238,245,0.75)" : "#ECEEF5";
+          label(n.kind === "me" ? "You" : n.name, n.kind === "contact" ? 400 : 600, n.kind === "contact" ? 12 : 13, 5, ink);
+          if (n.kind === "match") label(n.pct ?? "Wildcard", 500, 12, 21, dim ? hexA(n.color, 0.4) : n.color);
         }}
       />
-      <Legend />
+      <p className="type-caption pointer-events-none absolute top-4 left-5 max-w-[11rem] text-muted-foreground">
+        The closer to you, the stronger the match
+      </p>
     </div>
   );
 }
 
-/** Dashed circles at 100/75/50/25% so a node's distance from "You" reads as its match %. */
-function drawGuideRings(ctx: CanvasRenderingContext2D, scale: number) {
-  const fontSize = 10 / Math.min(scale, 1.6);
+/**
+ * What makes distance readable: a tinted disc for your own network, then a ring every 25%
+ * of match strength, fainter the farther out it is.
+ */
+function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number) {
   ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, NETWORK_RADIUS, 0, 2 * Math.PI);
+  ctx.fillStyle = "rgba(139,124,246,0.10)";
+  ctx.fill();
+
   ctx.lineWidth = 1 / scale;
-  ctx.font = `600 ${fontSize}px var(--font-inter), Inter, sans-serif`;
+  GUIDE_PERCENTS.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, matchRadius(p / 100), 0, 2 * Math.PI);
+    ctx.strokeStyle = `rgba(236,238,245,${0.26 - i * 0.045})`;
+    ctx.stroke();
+  });
+
+  ctx.font = `500 ${11 / scale}px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  // Labels sit on each ring at the lower-left diagonal, between the usual node positions.
-  const angle = (3 * Math.PI) / 4;
+  ctx.lineWidth = 6 / scale;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = PANEL; // masks the ring under the label
+  ctx.fillStyle = "rgba(236,238,245,0.62)";
+  const tight = (matchRadius(0.75) - matchRadius(1)) * scale < 32; // small panel: fewer labels
   for (const p of GUIDE_PERCENTS) {
+    if (tight && p % 50 !== 0) continue;
     const r = matchRadius(p / 100);
-    ctx.setLineDash([3 / scale, 5 / scale]);
-    ctx.strokeStyle = "rgba(236,238,245,0.17)";
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, 2 * Math.PI);
-    ctx.stroke();
-
-    const label = `${p}%`;
-    const x = Math.cos(angle) * r;
-    const y = Math.sin(angle) * r;
-    const w = ctx.measureText(label).width + 8 / scale;
-    const h = fontSize + 4 / scale;
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#0C0F1D"; // graph background, so the label masks the ring under it
-    ctx.fillRect(x - w / 2, y - h / 2, w, h);
-    ctx.fillStyle = "rgba(236,238,245,0.5)";
-    ctx.fillText(label, x, y);
+    ctx.strokeText(`${p}%`, Math.cos(angle) * r, Math.sin(angle) * r);
+    ctx.fillText(`${p}%`, Math.cos(angle) * r, Math.sin(angle) * r);
+  }
+  if (!tight) {
+    ctx.fillStyle = "rgba(190,180,255,0.9)";
+    ctx.fillText("Your network", 0, -(NETWORK_RADIUS + MATCH_RADIUS_MIN) / 2); // between the disc and the 100% ring
   }
   ctx.restore();
-}
-
-function Legend() {
-  return (
-    <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-      <span className="flex items-center gap-1.5">Closer to you = stronger match</span>
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full" style={{ background: CONTACT_COLOR }} /> Your contacts
-      </span>
-      {LENSES.map((l) => (
-        <span key={l.id} className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full" style={{ background: l.color }} /> {l.label}
-        </span>
-      ))}
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full" style={{ background: WILDCARD_COLOR }} /> Wildcard
-      </span>
-    </div>
-  );
 }

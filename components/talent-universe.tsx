@@ -202,12 +202,13 @@ export function TalentUniverse() {
         demoActive={!!demo}
         demoLoading={demoLoading}
       />
-      <main className="flex flex-1 flex-col">
+      {/* key: each step remounts, so every screen arrives with the same motion */}
+      <main key={step} className="flex flex-1 animate-rise flex-col">
         {step === "goal" && (
           <GoalScreen
             goal={goal}
             have={have}
-            personaLabel={persona?.label ?? null}
+            persona={persona}
             loading={gapsLoading}
             error={gapsError}
             onGoal={setGoal}
@@ -243,6 +244,7 @@ export function TalentUniverse() {
             errors={lensErrors}
             highlight={highlight}
             onToggleLens={toggleLens}
+            onRetryLens={(l) => loadLens(l, { force: true })}
             onHighlight={setHighlight}
             onIntro={openIntro}
           />
@@ -252,6 +254,7 @@ export function TalentUniverse() {
         state={intro}
         onClose={() => setIntro(null)}
         onShorter={shorterIntro}
+        onRetry={() => intro && openIntro(intro.match)}
         onEdit={(text) => setIntro((s) => (s ? { ...s, message: text } : s))}
       />
     </div>

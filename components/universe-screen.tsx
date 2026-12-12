@@ -2,16 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { DoorOpen, Loader2 } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { LENSES, type Lens, type Match, type MatchesResponse } from "@/lib/types";
+import { useRef } from "react";
+import { LENSES, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { visibleMatches } from "@/lib/visible-matches";
-import { MatchCard } from "./match-card";
+import { StepLabel } from "./brand";
+import { MatchCard, MatchSkeleton } from "./match-card";
+import { Notice } from "./notice";
+import { Starfield } from "./starfield";
 
-const UniverseGraph = dynamic(() => import("./universe-graph"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-full min-h-[420px] w-full rounded-2xl" />,
-});
+const UniverseGraph = dynamic(() => import("./universe-graph"), { ssr: false });
 
 export function UniverseScreen(props: {
   lensesOn: Set<Lens>;
@@ -20,9 +19,11 @@ export function UniverseScreen(props: {
   errors: Partial<Record<Lens, string>>;
   highlight: string | null;
   onToggleLens: (l: Lens) => void;
+  onRetryLens: (l: Lens) => void;
   onHighlight: (id: string | null) => void;
   onIntro: (m: Match) => void;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
   const first = active.map((l) => props.results[l.id]).find(Boolean) ?? Object.values(props.results).find(Boolean);
 
@@ -31,13 +32,23 @@ export function UniverseScreen(props: {
   const wildcard = first?.wildcard ?? null;
   const all = wildcard ? [...matches, wildcard] : matches;
   const anyLoading = active.some((l) => props.loading.has(l.id));
+  const failed = active.filter((l) => props.errors[l.id]);
+
+  // Clicking a node brings its card into view.
+  const selectFromGraph = (id: string) => {
+    props.onHighlight(id);
+    listRef.current
+      ?.querySelector(`[data-match="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
 
   return (
-    <section className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    // On desktop the screen fits the window: the graph stays put and only the cards scroll.
+    <section className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-6 pt-7 pb-6 lg:h-[calc(100dvh-4.0625rem)] lg:min-h-[31rem] lg:flex-none">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="space-y-2">
-          <p className="text-sm uppercase tracking-[0.2em] text-primary">Step 3 · Your universe</p>
-          <h1 className="text-3xl font-semibold sm:text-4xl">People who already solved it</h1>
+          <StepLabel step={3}>Your universe</StepLabel>
+          <h1 className="type-screen">People who already solved it</h1>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Lenses">
           {LENSES.map((l) => {
@@ -45,66 +56,94 @@ export function UniverseScreen(props: {
             return (
               <button
                 key={l.id}
+                type="button"
                 aria-pressed={on}
                 onClick={() => props.onToggleLens(l.id)}
-                className={cn(
-                  "flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-all",
-                  on ? "text-foreground" : "border-border text-muted-foreground hover:text-foreground",
-                )}
-                style={on ? { borderColor: l.color, background: `${l.color}18` } : undefined}
+                className="chip px-4 py-1.5 text-sm"
+                style={{ "--tone": l.color } as React.CSSProperties}
               >
-                <span className="size-2 rounded-full" style={{ background: l.color, opacity: on ? 1 : 0.4 }} />
+                {props.loading.has(l.id) ? (
+                  <Loader2 className="size-2.5 animate-spin text-(--tone)" strokeWidth={4} />
+                ) : (
+                  <span className="size-2.5 rounded-full border-2 border-(--tone)" style={on ? { background: l.color } : undefined} />
+                )}
                 {l.label}
-                {props.loading.has(l.id) && <Loader2 className="size-3.5 animate-spin" />}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="grid flex-1 gap-6 lg:grid-cols-[1.25fr_1fr]">
-        <div className="flex min-h-[460px] flex-col gap-3 lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
-          <UniverseGraph
-            meName={first?.me.name ?? "You"}
-            contacts={first?.contacts ?? []}
-            matches={all}
-            highlight={props.highlight}
-            onSelect={(id) => props.onHighlight(id)}
-          />
-          {!!first?.doors.length && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <DoorOpen className="size-3.5 text-primary" /> Doors into your target companies:
-              {first.doors.slice(0, 3).map((d) => (
-                <span key={d.companyId + d.insider.id} className="rounded-full bg-primary/10 px-2 py-0.5 text-foreground/90">
-                  {d.companyName} ← {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
-                  {d.insider.current ? "" : " (ex)"}
-                </span>
-              ))}
-            </div>
-          )}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-(--panel)">
+          <div className="relative h-[26rem] min-h-0 lg:h-auto lg:flex-1">
+            <Starfield />
+            <UniverseGraph
+              meName={first?.me.name ?? "You"}
+              contacts={first?.contacts ?? []}
+              matches={all}
+              highlight={props.highlight}
+              onSelect={selectFromGraph}
+            />
+          </div>
+          {!!first?.doors.length && <Doors doors={first.doors} />}
         </div>
 
-        <div className="flex flex-col gap-3">
-          {active.length === 0 && <p className="text-sm text-muted-foreground">Turn on a lens to see matches.</p>}
-          {active.map((l) =>
-            props.errors[l.id] ? (
-              <p key={l.id} className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
-                {l.label}: {props.errors[l.id]}
-              </p>
-            ) : null,
+        <div
+          ref={listRef}
+          className="flex min-h-0 flex-col gap-3 lg:-mr-3 lg:overflow-y-auto lg:pr-3 lg:pb-6 lg:[mask-image:linear-gradient(to_top,transparent,black_2rem)] lg:[scrollbar-color:var(--secondary)_transparent] lg:[scrollbar-width:thin]"
+        >
+          {active.length === 0 && (
+            <Notice title="All lenses are off">Turn one on above to see the people behind it.</Notice>
           )}
-          {all.map((m) => (
+          {failed.map((l) => (
+            <Notice
+              key={l.id}
+              tone="error"
+              title={`We couldn't load "${l.label}"`}
+              action={{ label: "Try again", onClick: () => props.onRetryLens(l.id) }}
+            >
+              {props.errors[l.id]}
+            </Notice>
+          ))}
+          {active.length > 0 && !anyLoading && !failed.length && matches.length === 0 && (
+            <Notice title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Notice>
+          )}
+          {all.map((m, i) => (
             <MatchCard
               key={`${m.lens}:${m.id}`}
               match={m}
+              index={Math.min(i, 5)}
               active={props.highlight === m.id}
               onHover={props.onHighlight}
               onIntro={() => props.onIntro(m)}
             />
           ))}
-          {anyLoading && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-xl" />)}
+          {anyLoading && Array.from({ length: 2 }).map((_, i) => <MatchSkeleton key={i} />)}
         </div>
       </div>
     </section>
+  );
+}
+
+/** People in your network who can get you into a target company. Closes the graph panel. */
+function Doors({ doors }: { doors: CompanyDoor[] }) {
+  return (
+    <div className="flex animate-rise flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-border bg-card px-5 py-3">
+      <p className="type-caption flex items-center gap-2 font-medium text-muted-foreground">
+        <DoorOpen className="size-4 text-primary" /> Doors into your target companies
+      </p>
+      <ul className="flex flex-wrap gap-x-6 gap-y-1">
+        {doors.slice(0, 3).map((d) => (
+          <li key={d.companyId + d.insider.id} className="type-caption">
+            <span className="font-medium">{d.companyName}</span>{" "}
+            <span className="text-muted-foreground">
+              through {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
+              {d.insider.current ? "" : ", who used to work there"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

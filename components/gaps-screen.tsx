@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { GapType, GapsResponse } from "@/lib/types";
+import { StepLabel } from "./brand";
 
 const TYPE_META: Record<GapType, { label: string; icon: React.ElementType }> = {
   people: { label: "People", icon: Users },
@@ -22,65 +23,91 @@ export function GapsScreen(props: {
   onToggle: (id: string) => void;
   onNext: () => void;
 }) {
+  const data = props.loading ? null : props.data;
+  const total = data?.gaps.length ?? 0;
+
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-14">
-      <div className="space-y-3">
-        <p className="text-sm uppercase tracking-[0.2em] text-primary">Step 2 · Your gaps</p>
-        <h1 className="text-3xl font-semibold sm:text-4xl">Here&apos;s what&apos;s missing</h1>
-        <p className="line-clamp-2 max-w-2xl text-muted-foreground">“{props.goal}”</p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {props.loading || !props.data
-          ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)
-          : props.data.gaps.map((g) => {
-              const meta = TYPE_META[g.type] ?? TYPE_META.people;
-              const on = props.selected.has(g.id);
-              return (
-                <button
-                  key={g.id}
-                  onClick={() => props.onToggle(g.id)}
-                  aria-pressed={on}
-                  className={cn(
-                    "group relative flex flex-col gap-3 rounded-xl border bg-card/70 p-5 text-left transition-all",
-                    on ? "border-primary/70 shadow-[0_0_0_1px_var(--primary),0_8px_30px_-12px_var(--primary)]" : "border-border hover:border-primary/40",
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
-                      <meta.icon className="size-3.5" /> {meta.label}
-                    </span>
-                    <span
-                      className={cn(
-                        "flex size-5 items-center justify-center rounded-full border transition-colors",
-                        on ? "border-primary bg-primary text-primary-foreground" : "border-border",
-                      )}
-                    >
-                      {on && <Check className="size-3" />}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-medium leading-snug">{g.title}</h3>
-                  <p className="text-sm text-muted-foreground">{g.why}</p>
-                </button>
-              );
-            })}
-      </div>
-
-      {props.data?.overlooked && !props.loading && (
-        <div className="flex gap-3 rounded-xl border border-[var(--wildcard)]/30 bg-[var(--wildcard)]/5 p-5">
-          <Lightbulb className="mt-0.5 size-5 shrink-0 text-[var(--wildcard)]" />
-          <p className="text-sm leading-relaxed">{props.data.overlooked}</p>
+    <section className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-start gap-x-12 gap-y-8 px-6 py-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:py-14">
+      <div className="space-y-4">
+        <StepLabel step={2}>Your gaps</StepLabel>
+        <h1 className="type-screen">Here&apos;s what&apos;s missing</h1>
+        <div>
+          <p className="type-caption font-medium text-muted-foreground">Your goal</p>
+          <p className="type-body mt-1 line-clamp-3 lg:line-clamp-6">{props.goal}</p>
         </div>
-      )}
+      </div>
 
-      <Button
-        size="lg"
-        className="h-12 w-full text-base sm:w-fit sm:px-8"
-        disabled={props.loading || props.selected.size === 0}
-        onClick={props.onNext}
-      >
-        Explore the universes <ArrowRight />
-      </Button>
+      <div className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {!data
+            ? Array.from({ length: 4 }).map((_, i) => <GapSkeleton key={i} />)
+            : data.gaps.map((g, i) => {
+                const meta = TYPE_META[g.type] ?? TYPE_META.people;
+                const on = props.selected.has(g.id);
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => props.onToggle(g.id)}
+                    aria-pressed={on}
+                    style={{ "--i": i } as React.CSSProperties}
+                    className="surface flex animate-rise flex-col gap-2.5 p-5 text-left"
+                  >
+                    <span className="flex w-full items-center justify-between">
+                      <span className="type-caption flex items-center gap-2 font-medium text-muted-foreground">
+                        <meta.icon className={cn("size-4 transition-colors", on && "text-primary")} /> {meta.label}
+                      </span>
+                      <span
+                        className={cn(
+                          "flex size-5 items-center justify-center rounded-full border transition-colors",
+                          on ? "border-primary bg-primary text-primary-foreground" : "border-foreground/35",
+                        )}
+                      >
+                        {on && <Check className="size-3.5" strokeWidth={3} />}
+                      </span>
+                    </span>
+                    <span className="type-card">{g.title}</span>
+                    <span className="type-body text-muted-foreground">{g.why}</span>
+                  </button>
+                );
+              })}
+        </div>
+
+        {data?.overlooked && (
+          <div
+            style={{ "--i": total } as React.CSSProperties}
+            className="flex animate-rise gap-3 rounded-xl bg-[color-mix(in_srgb,var(--wildcard)_11%,var(--background))] px-5 py-4"
+          >
+            <Lightbulb className="mt-0.5 size-5 shrink-0 text-[var(--wildcard)]" />
+            <p className="type-body">{data.overlooked}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <Button size="xl" className="w-full sm:w-fit" disabled={!data || props.selected.size === 0} onClick={props.onNext}>
+          Explore the universes <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+        </Button>
+        <p className="type-caption text-muted-foreground" aria-live="polite">
+          {!data
+            ? "Comparing your goal with what you have…"
+            : props.selected.size === 0
+              ? "Select at least one gap to continue."
+              : `${props.selected.size} of ${total} gaps selected. Click a card to add it or leave it out.`}
+        </p>
+      </div>
     </section>
+  );
+}
+
+function GapSkeleton() {
+  return (
+    <div className="surface flex h-44 flex-col gap-3 p-5">
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-5 w-4/5" />
+      <Skeleton className="mt-1 h-3.5 w-full" />
+      <Skeleton className="h-3.5 w-11/12" />
+      <Skeleton className="h-3.5 w-2/3" />
+    </div>
   );
 }
