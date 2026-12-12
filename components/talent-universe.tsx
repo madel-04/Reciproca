@@ -79,7 +79,7 @@ export function TalentUniverse() {
     }
   };
 
-  /** Load a precomputed demo bundle (default persona when no id is given; #19 can pass one). */
+  /** Load a precomputed demo bundle: the default persona when no id is given, or one picked in the header menu. */
   const startDemo = async (personaId?: string) => {
     setDemoLoading(true);
     try {
@@ -212,9 +212,10 @@ export function TalentUniverse() {
         step={step}
         reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
         onStep={setStep}
-        onDemo={() => startDemo()}
+        onDemo={(id) => startDemo(id)}
         demoActive={!!demo}
         demoLoading={demoLoading}
+        demoPersona={demo?.personaId ?? null}
       />
       {/* key: each step remounts, so every screen arrives with the same motion */}
       <main key={step} className="flex flex-1 animate-rise flex-col">
