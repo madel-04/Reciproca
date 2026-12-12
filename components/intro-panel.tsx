@@ -9,6 +9,7 @@ import type { Draft } from "@/lib/draft-history";
 import { hopCaption } from "@/lib/hop-label";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useT, useTr } from "./i18n";
 import { LoadingSteps } from "./loading-steps";
 import { lensMeta } from "./match-card";
 import { Notice } from "./notice";
@@ -34,10 +35,11 @@ export type IntroState = {
 /** Your contact on the way to this person, when the path goes through one. */
 export const goBetween = (m: Match) => (m.warmPath?.hops.length === 3 ? m.warmPath.hops[1] : null);
 
-const SHORTCUTS: { label: string; change: DraftChange }[] = [
-  { label: "Shorter", change: { shorter: true } },
-  { label: "Warmer", change: { instruction: "Make it warmer and friendlier, without flattery." } },
-  { label: "More direct", change: { instruction: "Make it more direct: get to the point sooner." } },
+// The instructions go to Claude, so they stay in English; the buttons say them in the page's language.
+const SHORTCUTS: { label: "shorter" | "warmer" | "moreDirect"; change: DraftChange }[] = [
+  { label: "shorter", change: { shorter: true } },
+  { label: "warmer", change: { instruction: "Make it warmer and friendlier, without flattery." } },
+  { label: "moreDirect", change: { instruction: "Make it more direct: get to the point sooner." } },
 ];
 
 /** The same limit as /api/intro. */
@@ -83,6 +85,8 @@ function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
   // Each hop says how it is known by the one before it, so how your contact knows the match is on the match's own hop.
   const viaDetail = via ? hopCaption(m.warmPath!.hops[2]) : undefined;
   const reconnect = mode === "reconnect" && via;
+  const t = useT().intro;
+  const tr = useTr();
   return (
     <header
       className="shrink-0 border-b border-border px-5 py-4 sm:px-6 shorter:py-3"
@@ -97,30 +101,30 @@ function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
         />
         <div className="min-w-0">
           <DialogTitle className="type-card">
-            {reconnect ? `Reconnect with ${via.name}` : via ? `Ask ${via.name} for an intro` : `Message ${m.name}`}
+            {reconnect ? t.reconnectWith(via.name) : via ? t.askFor(via.name) : t.messageTo(m.name)}
           </DialogTitle>
           <DialogDescription className="type-caption">
             {reconnect
-              ? `Just a hello, before you ask about ${m.name}`
+              ? t.justHello(m.name)
               : via
-                ? `Knows ${m.name}${viaDetail ? ` (${viaDetail})` : ""}`
-                : `${m.role}, ${m.city}`}
+                ? `${t.knows(m.name)}${viaDetail ? ` (${tr(viaDetail)})` : ""}`
+                : `${tr(m.role)}, ${m.city}`}
           </DialogDescription>
         </div>
       </div>
       <details className="group type-caption mt-2 shorter:mt-1">
         <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-full font-medium text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-          <span className="group-open:hidden">See more</span>
-          <span className="hidden group-open:inline">See less</span>
+          <span className="group-open:hidden">{t.seeMore}</span>
+          <span className="hidden group-open:inline">{t.seeLess}</span>
           <ChevronDown aria-hidden className="size-3.5 transition-transform group-open:rotate-180" />
         </summary>
         <div className="mt-1.5 space-y-1.5 text-pretty text-foreground/90">
           <p>
-            <span className="font-semibold text-(--tone)">Why {m.name}</span> {m.why}
+            <span className="font-semibold text-(--tone)">{t.why(m.name)}</span> {tr(m.why)}
           </p>
           {m.giveBack && !reconnect && (
             <p>
-              <span className="font-semibold text-(--tone)">What you can offer</span> {m.giveBack}
+              <span className="font-semibold text-(--tone)">{t.offer}</span> {tr(m.giveBack)}
             </p>
           )}
         </div>
@@ -137,6 +141,7 @@ function DraftEditor({ state, ...props }: EditorProps) {
   const blank = !text.trim();
   const locked = blank || !!rewriting;
   const copyButton = useRef<HTMLButtonElement>(null);
+  const t = useT().intro;
 
   const change = async (c: DraftChange) => {
     if (locked) return;
@@ -157,7 +162,7 @@ function DraftEditor({ state, ...props }: EditorProps) {
 
   if (state.error)
     return (
-      <Notice tone="error" title="We couldn't write this message" action={{ label: "Try again", onClick: props.onRetry }}>
+      <Notice tone="error" title={t.writeFailed} action={{ label: t.tryAgain, onClick: props.onRetry }}>
         {state.error}
       </Notice>
     );
@@ -167,7 +172,7 @@ function DraftEditor({ state, ...props }: EditorProps) {
       <div className="flex flex-1 flex-col">
         <div className="mb-2 flex items-baseline justify-between gap-4">
           <label htmlFor="draft" className="type-card">
-            Your draft
+            {t.yourDraft}
           </label>
           {rewriting && <LoadingSteps steps={props.loadingSteps} className="text-foreground" />}
         </div>
@@ -187,8 +192,8 @@ function DraftEditor({ state, ...props }: EditorProps) {
                   ref={copyButton}
                   variant="ghost"
                   size="icon-lg"
-                  aria-label="Copy message"
-                  title="Copy message"
+                  aria-label={t.copy}
+                  title={t.copy}
                   className={copied === "yes" ? "text-primary hover:text-primary" : undefined}
                   disabled={blank}
                   onClick={copy}
@@ -199,8 +204,8 @@ function DraftEditor({ state, ...props }: EditorProps) {
                   <Button
                     variant="ghost"
                     size="icon-lg"
-                    aria-label="Undo the last change"
-                    title="Undo the last change"
+                    aria-label={t.undo}
+                    title={t.undo}
                     className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
                     focusableWhenDisabled
                     disabled={!!rewriting}
@@ -225,11 +230,11 @@ function DraftEditor({ state, ...props }: EditorProps) {
           )}
         </div>
         <span role="status" className="sr-only">
-          {copied === "yes" && "Copied"}
+          {copied === "yes" && t.copied}
         </span>
         {copied === "failed" && (
           <p role="alert" className="type-caption mt-2 text-muted-foreground">
-            Your browser didn&apos;t let us copy. Select the text and copy it by hand.
+            {t.copyFailed}
           </p>
         )}
       </div>
@@ -237,8 +242,8 @@ function DraftEditor({ state, ...props }: EditorProps) {
       {failed && (
         <Notice
           tone="error"
-          title="We couldn't make that change. Your draft is safe."
-          action={{ label: "Try again", onClick: () => change(failed.change) }}
+          title={t.changeFailed}
+          action={{ label: t.tryAgain, onClick: () => change(failed.change) }}
         >
           {failed.message}
         </Notice>
@@ -252,7 +257,7 @@ function DraftEditor({ state, ...props }: EditorProps) {
         }}
       >
         <label htmlFor="draft-change" className="type-card mb-2 block">
-          What would you like to change?
+          {t.whatToChange}
         </label>
         <div className="field relative pr-13!">
           <textarea
@@ -268,13 +273,13 @@ function DraftEditor({ state, ...props }: EditorProps) {
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
             }}
-            placeholder={state.mode === "reconnect" ? "Make it sound more casual" : "Suggest a video call instead"}
+            placeholder={state.mode === "reconnect" ? t.reconnectPlaceholder : t.introPlaceholder}
             className="max-h-[3lh] min-h-[1lh]"
           />
           <Button
             type="submit"
             size="icon-lg"
-            aria-label="Change the draft"
+            aria-label={t.send}
             className="absolute right-1.5 bottom-1.5 short:bottom-[3px]"
             disabled={locked || !ask.trim()}
           >
@@ -291,7 +296,7 @@ function DraftEditor({ state, ...props }: EditorProps) {
               disabled={locked}
               onClick={() => change(s.change)}
             >
-              {s.label}
+              {t[s.label]}
             </Button>
           ))}
         </div>

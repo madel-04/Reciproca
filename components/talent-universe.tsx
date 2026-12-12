@@ -11,6 +11,7 @@ import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
 import { goBetween, IntroPanel, type DraftChange, type IntroState } from "./intro-panel";
+import { localize, useDocumentLang, useT } from "./i18n";
 import { useSiteLang } from "./site-language";
 import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
@@ -48,8 +49,10 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [highlight, setHighlight] = useState<string | null>(null);
   const [intro, setIntro] = useState<IntroState | null>(null); // kept when the pop-up closes, so a stray click loses nothing
   const [introOpen, setIntroOpen] = useState(false);
-  /** The page's language (header menu): drafts are written in it. */
+  /** The page's language (header menu): everything on screen and the drafts are in it. */
   const lang = useSiteLang();
+  const t = useT();
+  useDocumentLang();
   const draftLang = useRef(lang);
   const introId = useRef(0); // ignore answers for a draft that is no longer there
   const runId = useRef(0); // ignore responses from a previous goal
@@ -118,8 +121,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       const bundle = await api.demo(personaId);
       resetDownstream();
       setDemo(bundle);
-      setGoal(bundle.goal);
-      setHave(bundle.have);
+      fillIn(bundle.goal, bundle.have);
       setPersona({ id: bundle.personaId, label: (exampleFor(bundle.personaId)?.label ?? bundle.personaId).split(" · ")[0] });
       setGapsError(null);
       setStep("gaps");
@@ -210,26 +212,20 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     const via = goBetween(m)?.id ?? null;
     return { personaId: persona?.id ?? null, lang, ...(mode === "reconnect" && via ? { matchId: via, mode } : { matchId: m.id, via }) };
   };
-  /** The demo's saved versions of a message: only in the language they were written in. */
-  const savedFor = (matchId: string) => (demo?.introLang === lang ? demo.intros[matchId] : undefined);
-  const savedIntro = intro?.mode === "intro" ? savedFor(intro.match.id) : undefined;
+  /** The demo's saved versions of this message, in the persona's own language. */
+  const savedIntro = intro?.mode === "intro" ? demo?.intros[intro.match.id] : undefined;
+  /** A saved demo message in the page's language: translated (data/i18n has it ready), not written anew. */
+  const inPageLang = async (text: string) => (demo && demo.introLang !== lang ? (await localize([text], lang))[0] : text);
 
   const writeIntro = async (match: Match, mode: IntroState["mode"]) => {
     const id = ++introId.current;
     const blank: IntroState = { match, mode, draft: null, error: null, rewriting: null, failed: null };
     setIntro(blank);
     try {
-      let message = mode === "intro" ? savedFor(match.id)?.message : undefined;
-      if (message) await wait(500);
-      else {
-        try {
-          message = (await api.intro(introTarget(blank))).message;
-        } catch (e) {
-          // The demo has to work without Claude: the saved draft, in the persona's own language, beats an error.
-          message = mode === "intro" ? demo?.intros[match.id]?.message : undefined;
-          if (!message) throw e;
-        }
-      }
+      const saved = mode === "intro" ? demo?.intros[match.id] : undefined;
+      let message: string;
+      if (saved) [message] = await Promise.all([inPageLang(saved.message), wait(500)]);
+      else message = (await api.intro(introTarget(blank))).message;
       if (id === introId.current) setIntro({ ...blank, draft: newDraft(message) });
     } catch (e) {
       if (id === introId.current) setIntro({ ...blank, error: (e as Error).message });
@@ -263,7 +259,8 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     if (!intro?.draft || intro.rewriting) return false;
     const id = introId.current;
     const previous = intro.draft.text;
-    const saved = "shorter" in change && previous === savedIntro?.message ? savedIntro.shorter : null;
+    const original = savedIntro && "shorter" in change ? await inPageLang(savedIntro.message) : null;
+    const saved = savedIntro && original != null && previous === original ? await inPageLang(savedIntro.shorter) : null;
     const fail = (message: string) => {
       if (id === introId.current) setIntro((s) => s && { ...s, rewriting: null, failed: { change, message } });
       return false;
@@ -273,25 +270,21 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       if (saved) await wait(400);
       const message = saved ?? (await api.intro({ ...introTarget(intro), ...change, previous })).message;
       if (id !== introId.current) return false;
-      if (!message.trim()) return fail("Claude sent back an empty message.");
+      if (!message.trim()) return fail(t.intro.empty);
       // Claude leaves out what it would have to make up, and sometimes that is the whole change.
       if (message.trim() === previous.trim())
-        return fail(
-          intro.mode === "reconnect"
-            ? "Claude left it as it was: this message asks for nothing, and Claude only uses facts it knows. You can write it in yourself."
-            : "Claude left it as it was: it only uses facts it knows about you. You can write the rest in yourself.",
-        );
+        return fail(intro.mode === "reconnect" ? t.intro.unchangedReconnect : t.intro.unchangedIntro);
       setIntro((s) => s && { ...s, rewriting: null, draft: s.draft && replaceDraft(s.draft, message) });
       return true;
     } catch (e) {
-      const demoNote = savedIntro ? " The demo only has the original and the shorter version saved; any other change asks Claude live." : "";
+      const demoNote = savedIntro ? t.intro.demoNote : "";
       return fail((e as Error).message + demoNote);
     }
   };
 
   // ---- What the loading states say (lib/loading-copy.ts): only steps that really run.
   const demoInfo = demo ? { name: persona?.label ?? null } : null;
-  const gapsLoadingSteps = gapsSteps({ persona: !!persona, demo: demoInfo });
+  const gapsLoadingSteps = gapsSteps({ persona: !!persona, demo: demoInfo }, t.loading);
   // Same rule as loadLens: with a reworded or added gap, the demo searches for real, so say so.
   const demoGapsAsFound =
     !!gaps && applyGapEdits(gaps.gaps, gapEdits).filter((g) => selected.has(g.id) && g.title).every((g) => gaps.gaps.includes(g));
@@ -300,7 +293,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     persona: !!persona,
     novaLive,
     demo: demoGapsAsFound ? demoInfo : null,
-  });
+  }, t.loading);
   const introVia = intro ? goBetween(intro.match)?.name : null;
   const introLoadingSteps = intro
     ? introSteps({
@@ -311,14 +304,24 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
         rewrite: !!intro.rewriting,
         reconnect: intro.mode === "reconnect",
         demo: intro.rewriting ? intro.rewriting.saved : !!savedIntro,
-      })
+      }, t.loading)
     : [];
+
+  /** Our example text in the fields, in the page's language once it arrives, unless they've started changing it. */
+  const fillIn = (goalText: string, haveText: string) => {
+    setGoal(goalText);
+    setHave(haveText);
+    if (lang === "en") return;
+    localize([goalText, haveText], lang).then(([g, h]) => {
+      setGoal((now) => (now === goalText ? g : now));
+      setHave((now) => (now === haveText ? h : now));
+    });
+  };
 
   const pickExample = (ex: Example) => {
     // A persona typed live in the demo starts from empty fields, clearing another persona's text.
     const fill = ex.prefill !== false;
-    setGoal(fill ? ex.goal : "");
-    setHave(fill ? ex.have : "");
+    fillIn(fill ? ex.goal : "", fill ? ex.have : "");
     setPersona({ id: ex.personaId, label: ex.label.split(" · ")[0] });
     setDemo(null);
   };

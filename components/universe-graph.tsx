@@ -29,6 +29,7 @@ import {
 import { SLIDE_MS, flightAt, flightsEnd, planFlights, scaleAt, slideScale, type Flight, type ScaleSlide } from "@/lib/graph-motion";
 import { PLANET_SCALE, planetSprite } from "@/lib/planet";
 import { CONTACT_COLOR, LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
+import { useT } from "./i18n";
 
 type GNode = {
   id: string;
@@ -103,6 +104,9 @@ export default function UniverseGraph(props: {
   const [size, setSize] = useState({ w: 600, h: 520 });
   // Canvas can't read CSS variables, so the resolved font family is looked up once.
   const [font, setFont] = useState("sans-serif");
+  const t = useT();
+  /** What the canvas writes itself, in the page's language. */
+  const words = { you: t.universe.you, wildcard: t.match.wildcard };
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -349,7 +353,7 @@ export default function UniverseGraph(props: {
               x: n.home.x * scale,
               y: n.home.y * scale,
               r: n.r,
-              w: ctx.measureText(labelText(n)).width + 6,
+              w: ctx.measureText(labelText(n, words.you)).width + 6,
               h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
               // You, then the matches from strongest to weakest, then your contacts, with those
               // who lead to a match first. The list and the cards name any match left out.
@@ -463,8 +467,8 @@ export default function UniverseGraph(props: {
           ctx.textBaseline = "top";
           const ink = dim ? "rgba(244,248,255,0.62)" : n.kind === "contact" ? "rgba(244,248,255,0.88)" : "#F4F8FF";
           const { weight, px } = labelStyle(n.kind);
-          label(labelText(n), weight, px, 1, ink);
-          if (n.kind === "match") label(n.pct ?? "Wildcard", 600, 13, 18, dim ? hexA(n.color, 0.62) : n.color);
+          label(labelText(n, words.you), weight, px, 1, ink);
+          if (n.kind === "match") label(n.pct ?? words.wildcard, 600, 13, 18, dim ? hexA(n.color, 0.62) : n.color);
           ctx.restore();
         }}
       />
@@ -485,7 +489,7 @@ export default function UniverseGraph(props: {
   );
 }
 
-const labelText = (n: GNode) => (n.kind === "me" ? "You" : n.name);
+const labelText = (n: GNode, you: string) => (n.kind === "me" ? you : n.name);
 const labelStyle = (kind: GNode["kind"]) =>
   kind === "contact" ? { weight: 500, px: 12 } : { weight: 600, px: 14 };
 /** Name and percentage, on two lines. */

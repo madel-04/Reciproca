@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EXAMPLES, type Example } from "@/lib/examples";
 import { CONTACT_COLOR } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useT, useTr } from "./i18n";
 import { Notice } from "./notice";
 import { Planet } from "./planet";
 import { useVoice, VoiceButton, VoiceError, VoiceLanguageMenu } from "./voice-input";
@@ -27,6 +28,7 @@ export function GoalScreen(props: {
   const goalRef = useRef<HTMLTextAreaElement>(null);
   const haveRef = useRef<HTMLTextAreaElement>(null);
   const voice = useVoice();
+  const t = useT().goal;
   const [goalMissing, setGoalMissing] = useState(false);
   const askForGoal = goalMissing && !props.goal.trim();
 
@@ -34,12 +36,11 @@ export function GoalScreen(props: {
     <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-between gap-5 px-4 pt-6 pb-5 short:gap-3 short:pt-2.5 short:pb-3 lg:px-6">
       <div className="my-auto flex w-full flex-col gap-6 short:gap-4 lg:pl-2">
         <div className="space-y-3 short:space-y-2">
-          <h1 className={cn("type-hero max-w-[11em] lg:shorter:max-w-none", props.error && "lg:shorter:sr-only")}>The connection you need is closer than you think.</h1>
+          <h1 className={cn("type-hero max-w-[11em] lg:shorter:max-w-none", props.error && "lg:shorter:sr-only")}>{t.hero}</h1>
           {/* An error takes this space instead (and the title's, on a very short window), so the examples below stay in view. */}
           {!props.error && (
             <p className="type-body max-w-[35rem] lg:shorter:hidden text-pretty text-muted-foreground">
-              Tell us your goal. We find what&apos;s missing, then the people who got there first, often in industries you
-              wouldn&apos;t think to ask.
+              {t.intro}
             </p>
           )}
         </div>
@@ -70,7 +71,7 @@ export function GoalScreen(props: {
             {/* The button is a sibling of the label, so it isn't read out as part of the field's name. */}
             <div className="relative">
               <label className="block">
-                <span className="type-lead mb-2 block short:mb-1.5">What are you trying to achieve?</span>
+                <span className="type-lead mb-2 block short:mb-1.5">{t.goalLabel}</span>
                 <span className={cn("field", voice.supported && "pr-24")} data-listening={voice.active?.field === "goal" || undefined}>
                   <textarea
                     ref={goalRef}
@@ -81,7 +82,7 @@ export function GoalScreen(props: {
                       voice.cancel();
                       props.onGoal(e.target.value);
                     }}
-                    placeholder="Move from nursing into teaching vocational health courses in Valencia"
+                    placeholder={t.goalPlaceholder}
                     className={cn("min-h-[2lh]", props.error ? "max-h-[3lh] short:max-h-[2lh]" : "max-h-[4lh] short:max-h-[3lh]")}
                     autoFocus
                   />
@@ -89,7 +90,7 @@ export function GoalScreen(props: {
               </label>
               <VoiceButton
                 voice={voice}
-                label="Speak your goal"
+                label={t.speakGoal}
                 field="goal"
                 value={props.goal}
                 onChange={props.onGoal}
@@ -104,7 +105,7 @@ export function GoalScreen(props: {
           <div>
             <div className="relative">
               <label className="block">
-                <span className="type-lead mb-2 block short:mb-1.5">What do you already have?</span>
+                <span className="type-lead mb-2 block short:mb-1.5">{t.haveLabel}</span>
                 <span className={cn("field", voice.supported && "pr-24")} data-listening={voice.active?.field === "have" || undefined}>
                   <textarea
                     ref={haveRef}
@@ -119,14 +120,14 @@ export function GoalScreen(props: {
                       e.preventDefault();
                       e.currentTarget.form?.requestSubmit();
                     }}
-                    placeholder="Experience, skills, contacts, certificates"
+                    placeholder={t.havePlaceholder}
                     className={cn("min-h-[1lh] short:max-h-[2lh]", props.error ? "max-h-[3lh] shorter:max-h-[1lh]" : "max-h-[4lh]")}
                   />
                 </span>
               </label>
               <VoiceButton
                 voice={voice}
-                label="Speak what you already have"
+                label={t.speakHave}
                 field="have"
                 value={props.have}
                 onChange={props.onHave}
@@ -139,7 +140,7 @@ export function GoalScreen(props: {
           </div>
 
           {props.error && (
-            <Notice tone="error" title="We couldn't look for your gaps" action={{ label: "Try the demo instead", onClick: props.onDemo }}>
+            <Notice tone="error" title={t.errorTitle} action={{ label: t.tryDemo, onClick: props.onDemo }}>
               {props.error}
             </Notice>
           )}
@@ -147,21 +148,21 @@ export function GoalScreen(props: {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
             <Button type="submit" size="xl" className="w-full short:h-11 sm:w-fit" disabled={props.loading}>
               {props.loading ? <Loader2 className="animate-spin" /> : null}
-              {props.loading ? "Looking for gaps…" : "Find what I'm missing"}
+              {props.loading ? t.looking : t.submit}
               {!props.loading && <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />}
             </Button>
             {askForGoal && (
               <p id="goal-missing" role="alert" className="type-caption animate-rise text-muted-foreground">
-                Write your goal first, or pick a person above.
+                {t.goalFirst}
               </p>
             )}
             {props.persona && !askForGoal && (
               <p className="type-caption flex animate-rise items-center gap-1 text-muted-foreground">
-                Using {props.persona.label}&apos;s survey and network
+                {t.using(props.persona.label)}
                 <button
                   type="button"
                   onClick={props.onClearPersona}
-                  aria-label={`Stop using ${props.persona.label}'s data`}
+                  aria-label={t.stopUsing(props.persona.label)}
                   className="rounded-full p-1 transition-colors hover:bg-foreground/10 hover:text-foreground"
                 >
                   <X className="size-3.5" />
@@ -180,17 +181,19 @@ export function GoalScreen(props: {
 function PersonaMenu(props: { current: { id: string; label: string } | null; onPick: (ex: Example) => void }) {
   const current = EXAMPLES.find((ex) => ex.personaId === props.current?.id);
   const currentName = current?.label.split(" · ")[0];
+  const t = useT().goal;
+  const tr = useTr();
   return (
     <div className="-mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 short:-mb-0.5">
       <span id="persona-menu-label" className="type-caption text-muted-foreground">
-        Start as a real person:
+        {t.startAs}
       </span>
       <Menu.Root>
         <Menu.Trigger
           aria-labelledby="persona-menu-label persona-menu-value"
           className="type-caption flex h-9 items-center gap-1 rounded-full border border-border px-3.5 font-medium transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-foreground/14"
         >
-          <span id="persona-menu-value">{currentName ?? "Pick a person"}</span>
+          <span id="persona-menu-value">{currentName ?? t.pickPerson}</span>
           <ChevronDown className="size-3.5 opacity-70" aria-hidden />
         </Menu.Trigger>
         <Menu.Portal>
@@ -212,7 +215,7 @@ function PersonaMenu(props: { current: { id: string; label: string } | null; onP
                       <Planet color={CONTACT_COLOR} size={30} />
                       <span className="min-w-0">
                         <span className="type-card block">{name}</span>
-                        <span className="type-caption block text-muted-foreground first-letter:uppercase">{about}</span>
+                        <span className="type-caption block text-muted-foreground first-letter:uppercase">{tr(about)}</span>
                       </span>
                       <Menu.RadioItemIndicator>
                         <Check className="size-4" strokeWidth={2.5} aria-hidden />
