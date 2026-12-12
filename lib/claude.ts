@@ -43,6 +43,30 @@ export async function askJSON<S extends z.ZodType>(
   return res.parsed_output as z.infer<S>;
 }
 
+/**
+ * Like askJSON, but streamed: `onText` gets the JSON written so far after every chunk, so
+ * callers can act on parts of the answer (e.g. each finished gap) before it is complete.
+ * The return value is the final, schema-checked answer.
+ */
+export async function streamJSON<S extends z.ZodType>(
+  schema: S,
+  opts: { system: string; user: string; maxTokens?: number; onText: (snapshot: string) => void },
+): Promise<z.infer<S>> {
+  const stream = claude().beta.messages.stream({
+    ...FALLBACK(),
+    model: MODEL,
+    max_tokens: opts.maxTokens ?? 8000,
+    output_config: { effort: EFFORT, format: betaZodOutputFormat(schema) },
+    system: opts.system,
+    messages: [{ role: "user", content: opts.user }],
+  });
+  stream.on("text", (_delta, snapshot) => opts.onText(snapshot));
+  const res = await stream.finalMessage();
+  if (res.stop_reason === "refusal") throw new ClaudeRefusal("Claude declined this request");
+  if (res.parsed_output == null) throw new Error(`No parsed output (stop_reason: ${res.stop_reason})`);
+  return res.parsed_output as z.infer<S>;
+}
+
 /** One call that returns plain text. */
 export async function askText(opts: { system: string; user: string; maxTokens?: number }): Promise<string> {
   const res = await claude().beta.messages.create({
