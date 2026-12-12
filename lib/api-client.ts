@@ -1,8 +1,11 @@
 // Browser-side fetch helpers for the API routes.
 import type { DemoBundle, Gap, GapsResponse, Lens, MatchesResponse } from "./types";
 
+/** Open the app with ?fresh=1 to make every API call skip the server cache (lib/cache.ts). */
+const fresh = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fresh");
+
 async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(fresh() ? `${url}?fresh=1` : url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
