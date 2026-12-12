@@ -4,7 +4,7 @@ import { Check, Copy, Scissors } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { hopCaption } from "@/lib/graph";
+import { hopCaption } from "@/lib/hop-label";
 import { matchPercent } from "@/lib/graph-layout";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
 import { lensMeta } from "./match-card";
