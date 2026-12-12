@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DEMO_PERSONAS, exampleFor } from "@/lib/examples";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./brand";
+import { LanguageMenu } from "./language-menu";
 
 export type Step = "goal" | "gaps" | "universe";
 const STEPS: { id: Step; label: string }[] = [
@@ -59,11 +60,13 @@ export function Header(props: {
 
         <div className="flex items-center justify-end gap-4">
           {props.demoActive && (
-            <span className="type-caption flex items-center gap-2 text-muted-foreground">
+            <span className="type-caption flex items-center gap-2 whitespace-nowrap text-muted-foreground sm:max-lg:hidden">
               <span className="size-1.5 rounded-full bg-[var(--wildcard)]" />
               {current ? `Demo: ${personaName(current)}` : "Demo data"}
             </span>
           )}
+          {/* The page's language: drafts are written in it and the microphone listens in it. */}
+          <LanguageMenu heading="Drafts and voice in" label="Page language" globe className="-mr-2 h-10 px-3" />
           <DemoMenu current={current ?? null} loading={props.demoLoading} onPick={props.onDemo} />
         </div>
       </header>
