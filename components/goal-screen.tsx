@@ -30,10 +30,10 @@ export function GoalScreen(props: {
     <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-between gap-5 px-4 pt-6 pb-5 short:gap-3 short:pt-2.5 short:pb-3 lg:px-6">
       <div className="my-auto flex w-full flex-col gap-6 short:gap-4 lg:pl-2">
         <div className="space-y-3 short:space-y-2">
-          <h1 className="type-hero max-w-[11em]">Someone has already solved this.</h1>
-          {/* An error takes this space instead, so the examples below stay in view. */}
+          <h1 className={cn("type-hero max-w-[11em] lg:shorter:max-w-none", props.error && "lg:shorter:sr-only")}>Someone has already solved this.</h1>
+          {/* An error takes this space instead (and the title's, on a very short window), so the examples below stay in view. */}
           {!props.error && (
-            <p className="type-body max-w-[35rem] lg:[@media(max-height:38rem)]:hidden text-pretty text-foreground/75">
+            <p className="type-body max-w-[35rem] lg:shorter:hidden text-pretty text-muted-foreground">
               Tell us your goal. We find what&apos;s missing, then the people who got there first, often in industries you
               wouldn&apos;t think to ask.
             </p>
@@ -82,7 +82,7 @@ export function GoalScreen(props: {
                   e.currentTarget.form?.requestSubmit();
                 }}
                 placeholder="Experience, skills, contacts, certificates"
-                className={cn("min-h-[1lh] short:max-h-[2lh]", props.error ? "max-h-[3lh]" : "max-h-[4lh]")}
+                className={cn("min-h-[1lh] short:max-h-[2lh]", props.error ? "max-h-[3lh] shorter:max-h-[1lh]" : "max-h-[4lh]")}
               />
             </span>
           </label>
@@ -100,12 +100,12 @@ export function GoalScreen(props: {
               {!props.loading && <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />}
             </Button>
             {askForGoal && (
-              <p id="goal-missing" role="alert" className="type-caption animate-rise text-foreground/75">
+              <p id="goal-missing" role="alert" className="type-caption animate-rise text-muted-foreground">
                 Write your goal first, or pick a person below.
               </p>
             )}
             {props.persona && !askForGoal && (
-              <p className="type-caption flex animate-rise items-center gap-1 text-foreground/75">
+              <p className="type-caption flex animate-rise items-center gap-1 text-muted-foreground">
                 Using {props.persona.label}&apos;s survey and network
                 <button
                   type="button"
@@ -126,7 +126,7 @@ export function GoalScreen(props: {
         aria-labelledby="examples-label"
         className="glass relative grid items-center gap-1 p-2 lg:grid-flow-col lg:short:p-1"
       >
-        <p id="examples-label" className="type-caption px-4 text-foreground/70 max-lg:pt-2 max-lg:pb-1 lg:pr-6">
+        <p id="examples-label" className="type-caption px-4 text-muted-foreground max-lg:pt-2 max-lg:pb-1 lg:pr-6">
           Or start as a real person
         </p>
         {EXAMPLES.map((ex) => {
@@ -142,7 +142,7 @@ export function GoalScreen(props: {
               <Planet id={ex.personaId} color={CONTACT_COLOR} size={30} />
               <span>
                 <span className="type-card block">{name}</span>
-                <span className="type-caption block text-foreground/70 first-letter:uppercase">{about}</span>
+                <span className="type-caption block text-muted-foreground first-letter:uppercase">{about}</span>
               </span>
             </button>
           );

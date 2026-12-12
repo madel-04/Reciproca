@@ -3,7 +3,19 @@
 // Rendered client-only (see universe-screen.tsx: dynamic import with ssr:false).
 import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
-import { CONTACT_RADIUS, GUIDE_PERCENTS, MATCH_RADIUS_MIN, matchPercent, matchRadius, polar } from "@/lib/graph-layout";
+import {
+  CONTACT_RADIUS,
+  GUIDE_PERCENTS,
+  MATCH_RADIUS_MIN,
+  matchPercent,
+  matchRadius,
+  placeLabels,
+  planetBox,
+  polar,
+  touch,
+  type Box,
+  type Label,
+} from "@/lib/graph-layout";
 import { PLANET_SCALE, planetSprite } from "@/lib/planet";
 import { CONTACT_COLOR, LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 
@@ -27,8 +39,10 @@ const SPACE = "#03060C"; // --background in app/globals.css
 /** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
 const NETWORK_RADIUS = 140;
 const WILDCARD_ANGLE = -Math.PI / 6;
-/** Room kept around the outermost nodes for their labels, in screen pixels. */
-const PAD = { x: 64, y: 68 };
+/** Room kept around the outermost nodes, in screen pixels: their labels usually go below. */
+const PAD = { x: 64, top: 30, bottom: 64 };
+/** The panel fades out along its top and bottom (universe-screen.tsx), so no label goes there. */
+const EDGE = 10;
 
 function hexA(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -59,10 +73,10 @@ export default function UniverseGraph(props: {
     return () => ro.disconnect();
   }, []);
 
-  // On a phone the orbits are much closer together, so the planets are smaller too.
+  // On a phone, or a projector at 125% zoom, the orbits are closer together, so the planets are smaller too.
   const compact = size.w < 480;
+  const planet = compact ? 0.7 : size.h < 400 ? 0.8 : 1;
   const data = useMemo(() => {
-    const planet = compact ? 0.7 : 1;
     const nodes: GNode[] = [{ id: "me", name: props.meName, kind: "me", color: "#7FD4FF", r: 10 * planet, fx: 0, fy: 0 }];
     const links: GLink[] = [];
     const contactIds = new Set(props.contacts.map((c) => c.id));
@@ -70,7 +84,7 @@ export default function UniverseGraph(props: {
     props.contacts.forEach((c, i) => {
       nodes.push({ id: c.id, name: c.name, kind: "contact", color: CONTACT_COLOR, r: 7 * planet, ...polar(i, props.contacts.length, CONTACT_RADIUS) });
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
-      links.push({ source: "me", target: c.id, color: hexA("#F4F8FF", strong ? 0.35 : 0.14), width: strong ? 1.5 : 0.8, dashed: false });
+      links.push({ source: "me", target: c.id, color: hexA("#F4F8FF", strong ? 0.5 : 0.28), width: strong ? 1.5 : 0.8, dashed: false });
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
@@ -98,30 +112,36 @@ export default function UniverseGraph(props: {
       });
       const hops = m.warmPath?.hops ?? [];
       if (hops.length === 3 && contactIds.has(hops[1].id)) {
-        links.push({ source: hops[1].id, target: `m:${m.id}`, color: hexA(color, 0.7), width: 1.6, dashed: false, matchId: m.id });
+        links.push({ source: hops[1].id, target: `m:${m.id}`, color: hexA(color, 0.85), width: 1.8, dashed: false, matchId: m.id });
       } else if (hops.length === 2) {
-        links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.7), width: 1.6, dashed: false, matchId: m.id });
+        links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.85), width: 1.8, dashed: false, matchId: m.id });
       } else {
-        links.push({ source: "me", target: `m:${m.id}`, color: hexA("#F4F8FF", 0.1), width: 1, dashed: true, matchId: m.id });
+        links.push({ source: "me", target: `m:${m.id}`, color: hexA("#F4F8FF", 0.24), width: 1, dashed: true, matchId: m.id });
       }
     });
+    const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source));
     // Ring labels run between the last match and the first, so they never land on a node.
-    return { nodes, links, guideAngle: offset - step / 2 };
-  }, [props.meName, props.contacts, props.matches, compact]);
+    return { nodes, links, onPath, guideAngle: offset - step / 2 };
+  }, [props.meName, props.contacts, props.matches, planet]);
 
   useEffect(() => {
-    // Fit every node while keeping "You" in the centre, so the rings stay concentric with the panel.
-    const reach = (axis: "fx" | "fy") => Math.max(MATCH_RADIUS_MIN, ...data.nodes.map((n) => Math.abs(n[axis])));
-    const k = Math.min((size.w / 2 - (compact ? 40 : PAD.x)) / reach("fx"), (size.h / 2 - PAD.y) / reach("fy"));
+    // Fit every node. "You" stays in the middle from left to right, and moves up or down to
+    // where there is room for the farthest people above and below: height is what runs out first.
+    const reach = (of: (n: GNode) => number) => Math.max(MATCH_RADIUS_MIN, ...data.nodes.map(of));
+    const up = reach((n) => -n.fy);
+    const down = reach((n) => n.fy);
+    const kx = (size.w / 2 - (compact ? 40 : PAD.x)) / reach((n) => Math.abs(n.fx));
+    const k = Math.max(0.2, Math.min(kx, (size.h - PAD.top - PAD.bottom) / (up + down)));
+    const middle = (down - up) / 2 + (PAD.bottom - PAD.top) / 2 / k;
     const t = setTimeout(() => {
-      fgRef.current?.centerAt(0, 0, 400);
-      fgRef.current?.zoom(Math.max(k, 0.2), 400);
+      fgRef.current?.centerAt(0, middle, 400);
+      fgRef.current?.zoom(k, 400);
     }, 60);
     return () => clearTimeout(t);
   }, [data, size.w, size.h, compact]);
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
-  const labelled = useRef(new Map<string, Box>());
+  const labelled = useRef(new Map<string, Label>());
   const hl = props.highlight;
   const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
 
@@ -135,18 +155,34 @@ export default function UniverseGraph(props: {
         backgroundColor="rgba(0,0,0,0)"
         cooldownTicks={30}
         enableNodeDrag={false}
-        linkColor={(l) => (!hl || !l.matchId ? l.color : l.matchId === hl ? hexA("#F4F8FF", 0.6) : hexA("#F4F8FF", 0.04))}
+        linkColor={(l) => (!hl || !l.matchId ? l.color : l.matchId === hl ? hexA("#F4F8FF", 0.75) : hexA("#F4F8FF", 0.1))}
         linkWidth={(l) => (hl && l.matchId === hl ? l.width * 1.6 : l.width)}
         linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
         onBackgroundClick={() => props.onSelect(null)}
         onNodeClick={(n) => n.matchId && props.onSelect(n.matchId)}
         onRenderFramePre={(ctx, scale) => {
-          labelled.current = roomForLabels(data.nodes, scale, (n) => {
+          const onScreen = data.nodes.map((n) => {
             const { weight, px } = labelStyle(n.kind);
             ctx.font = `${weight} ${px}px ${font}`;
-            return ctx.measureText(labelText(n)).width;
-          }, hl, hlContact);
-          drawGuides(ctx, scale, font, data.guideAngle, [...labelled.current.values(), ...data.nodes.map((n) => planetBox(n, scale))]);
+            return {
+              id: n.id,
+              x: n.fx * scale,
+              y: n.fy * scale,
+              r: n.r,
+              w: ctx.measureText(labelText(n)).width + 6,
+              h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
+              // You, then the matches from strongest to weakest, then your contacts, with those
+              // who lead to a match first. The list beside the graph names any match left out.
+              rank: n.kind === "me" ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : data.onPath.has(n.id) ? 0.5 : 0,
+            };
+          });
+          const centre = fgRef.current?.centerAt() ?? { x: 0, y: 0 };
+          const left = centre.x * scale - size.w / 2;
+          const top = centre.y * scale - size.h / 2;
+          const panel = { l: left, r: left + size.w, t: top + EDGE, b: top + size.h - EDGE };
+          labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""]);
+          const taken = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
+          drawGuides(ctx, scale, font, data.guideAngle, taken);
         }}
         nodeLabel={() => ""}
         nodePointerAreaPaint={(n, color, ctx, scale) => {
@@ -187,84 +223,43 @@ export default function UniverseGraph(props: {
             }
             // Sprites are lit from the left, so turn each one to face the centre.
             ctx.rotate(Math.atan2(y, x));
-            ctx.globalAlpha = dim ? 0.35 : 1;
+            ctx.globalAlpha = dim ? 0.5 : 1;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(planetSprite(n.id.replace(/^m:/, ""), n.color, n.ringed), -half, -half, half * 2, half * 2);
             ctx.restore();
           }
 
-          if (!labelled.current.has(n.id)) return;
+          const spot = labelled.current.get(n.id);
+          if (!spot) return;
+          const { side, box } = spot;
+          const at = side === "right" ? box.l + 3 : side === "left" ? box.r - 3 : (box.l + box.r) / 2;
           // Labels keep one size on screen and a dark outline, so links never cut through them.
           const label = (text: string, weight: number, px: number, top: number, color: string) => {
             ctx.font = `${weight} ${px / scale}px ${font}`;
             ctx.lineWidth = 4 / scale;
             ctx.lineJoin = "round";
             ctx.strokeStyle = SPACE;
-            ctx.strokeText(text, x, y + r + top / scale);
+            ctx.strokeText(text, at / scale, (box.t + top) / scale);
             ctx.fillStyle = color;
-            ctx.fillText(text, x, y + r + top / scale);
+            ctx.fillText(text, at / scale, (box.t + top) / scale);
           };
-          ctx.textAlign = "center";
+          ctx.textAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
           ctx.textBaseline = "top";
-          const ink = dim ? "rgba(244,248,255,0.4)" : n.kind === "contact" ? "rgba(244,248,255,0.75)" : "#F4F8FF";
-          const { weight, px, top } = labelStyle(n.kind);
-          label(labelText(n), weight, px, top, ink);
-          if (n.kind === "match") label(n.pct ?? "Wildcard", 500, 12, 22, dim ? hexA(n.color, 0.4) : n.color);
+          const ink = dim ? "rgba(244,248,255,0.62)" : n.kind === "contact" ? "rgba(244,248,255,0.88)" : "#F4F8FF";
+          const { weight, px } = labelStyle(n.kind);
+          label(labelText(n), weight, px, 1, ink);
+          if (n.kind === "match") label(n.pct ?? "Wildcard", 600, 13, 18, dim ? hexA(n.color, 0.62) : n.color);
         }}
       />
     </div>
   );
 }
 
-/** On screen, in pixels from "You". */
-type Box = { l: number; r: number; t: number; b: number };
-const touch = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-
-const planetBox = (n: GNode, scale: number): Box => ({
-  l: n.fx * scale - n.r,
-  r: n.fx * scale + n.r,
-  t: n.fy * scale - n.r,
-  b: n.fy * scale + n.r,
-});
-
 const labelText = (n: GNode) => (n.kind === "me" ? "You" : n.name);
 const labelStyle = (kind: GNode["kind"]) =>
-  kind === "contact" ? { weight: 400, px: 12, top: 6 } : { weight: 600, px: 13, top: kind === "me" ? 9 : 6 };
-
-/**
- * Which labels fit without touching another label or planet. The person in focus always
- * keeps theirs; then you, the matches from strongest to weakest, and your contacts. On a
- * large panel that is everyone. The list beside the graph names whoever is left out.
- */
-function roomForLabels(
-  nodes: GNode[],
-  scale: number,
-  widthOf: (n: GNode) => number,
-  focusId: string | null,
-  focusContact: string | undefined,
-): Map<string, Box> {
-  const all = nodes.map((n) => {
-    const x = n.fx * scale, y = n.fy * scale;
-    const half = widthOf(n) / 2 + 3;
-    const { px, top } = labelStyle(n.kind);
-    const from = y + n.r + top - 1;
-    const focus = (!!focusId && n.matchId === focusId) || n.id === focusContact;
-    const strength = n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : 0;
-    return {
-      n,
-      focus,
-      rank: focus ? 4 : n.kind === "me" ? 3 : strength,
-      planet: planetBox(n, scale),
-      label: { l: x - half, r: x + half, t: from, b: from + (n.kind === "match" ? 32 : px + 3) },
-    };
-  });
-  const placed: typeof all = [];
-  for (const a of [...all].sort((p, q) => q.rank - p.rank)) {
-    const free = !placed.some((b) => touch(a.label, b.label)) && !all.some((b) => b !== a && touch(a.label, b.planet));
-    if (a.focus || free) placed.push(a);
-  }
-  return new Map(placed.map((a) => [a.n.id, a.label]));
-}
+  kind === "contact" ? { weight: 500, px: 12 } : { weight: 600, px: 14 };
+/** Name and percentage, on two lines. */
+const MATCH_LABEL_HEIGHT = 33;
 
 /**
  * What makes distance readable: your light over your own network, then a ring every 25%
@@ -275,8 +270,8 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
     !taken.some((b) => touch(b, { l: x * scale - half, r: x * scale + half, t: y * scale - 8, b: y * scale + 8 }));
   ctx.save();
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, NETWORK_RADIUS);
-  glow.addColorStop(0, "rgba(127,212,255,0.16)");
-  glow.addColorStop(1, "rgba(127,212,255,0.045)");
+  glow.addColorStop(0, "rgba(127,212,255,0.24)");
+  glow.addColorStop(1, "rgba(127,212,255,0.08)");
   ctx.beginPath();
   ctx.arc(0, 0, NETWORK_RADIUS, 0, 2 * Math.PI);
   ctx.fillStyle = glow;
@@ -286,17 +281,17 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
   GUIDE_PERCENTS.forEach((p, i) => {
     ctx.beginPath();
     ctx.arc(0, 0, matchRadius(p / 100), 0, 2 * Math.PI);
-    ctx.strokeStyle = `rgba(244,248,255,${0.26 - i * 0.045})`;
+    ctx.strokeStyle = `rgba(244,248,255,${0.46 - i * 0.07})`;
     ctx.stroke();
   });
 
-  ctx.font = `500 ${11 / scale}px ${font}`;
+  ctx.font = `500 ${12 / scale}px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 6 / scale;
   ctx.lineJoin = "round";
   ctx.strokeStyle = SPACE; // masks the ring under the label
-  ctx.fillStyle = "rgba(244,248,255,0.62)";
+  ctx.fillStyle = "rgba(244,248,255,0.82)";
   const tight = (matchRadius(0.75) - matchRadius(1)) * scale < 32; // small panel: fewer labels
   for (const p of GUIDE_PERCENTS) {
     if (tight && p % 50 !== 0) continue;

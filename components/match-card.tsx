@@ -44,7 +44,7 @@ export function MatchCard(props: {
       onBlur={() => props.onHover(null)}
       style={{ "--tone": meta.color, "--i": props.index } as React.CSSProperties}
       className={cn(
-        "animate-rise rounded-[1.25rem] transition-colors duration-200",
+        "animate-rise scroll-mb-8 rounded-[1.25rem] transition-colors duration-200",
         props.open ? "bg-foreground/9" : props.active && "bg-foreground/5",
       )}
     >
@@ -59,7 +59,7 @@ export function MatchCard(props: {
           <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
           <span className="min-w-0 flex-1">
             <span className="type-card block truncate">{m.name}</span>
-            <span className={cn("type-caption block font-normal text-foreground/70", !props.open && "truncate")}>{m.role}</span>
+            <span className={cn("type-caption block font-normal text-muted-foreground", !props.open && "truncate")}>{m.role}</span>
           </span>
           <span className="type-body font-semibold text-(--tone) tabular-nums" title={pct ? "Match strength, computed in code" : undefined}>
             {pct ?? "Wildcard"}
@@ -101,7 +101,7 @@ export function MatchCard(props: {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-border pt-2">
-      <dt className="type-label text-foreground/65">{label}</dt>
+      <dt className="type-label text-muted-foreground">{label}</dt>
       <dd className="type-body mt-0.5 font-medium">{children}</dd>
     </div>
   );
