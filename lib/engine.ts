@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { askJSON, askText, hasApiKey } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
-import { giveBackFor } from "./give-back";
+import { giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcard, getNovaProfile } from "./nova";
@@ -167,13 +167,25 @@ Write each "why" to the user, in second person, naming the shared problem concre
 
 const LANG: Record<string, string> = { es: "Spanish", ca: "Catalan", en: "English" };
 
-export async function getIntro(input: {
+type IntroInput = {
   personaId?: string | null;
   matchId: string;
   via?: string | null;
   shorter?: boolean;
   previous?: string;
-}): Promise<string> {
+};
+
+export async function getIntro(input: IntroInput): Promise<string> {
+  const { system, user } = introPrompt(input);
+  return askText({ system, user, maxTokens: 2000 });
+}
+
+/**
+ * The prompt for an intro message (pure, so it can be tested without an API key).
+ * When the sender can genuinely offer the target something (lib/give-back.ts, computed
+ * here from both survey rows, never taken from the client), the message leads with it.
+ */
+export function introPrompt(input: IntroInput): { system: string; user: string; giveBack: GiveBack | null } {
   const me = input.personaId ? getProfile(input.personaId) : undefined;
   const meRaw = input.personaId ? getPersona(input.personaId) : undefined;
   const target = getProfile(input.matchId);
@@ -183,12 +195,21 @@ export async function getIntro(input: {
   const viaTrigger = via?.reply_trigger || "";
   const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
   const rel = input.personaId && input.via ? warmPath(input.personaId, input.via)?.hops[1] : undefined;
+  const giveBack = target ? giveBackFor(meRaw, getPersona(input.matchId)) : null;
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
 Rules: max 60 words. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
 One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.
 Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.
-If you offer something in return, it must come from what the sender can help with.`;
+If you offer something in return, it must come from what the sender can help with.
+When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.`;
+
+  const targetName = target?.name ?? nova?.name ?? "the target";
+  const offer = giveBack
+    ? `Offer to lead with: the sender can help ${targetName} with "${giveBack.offer}" (the sender's own survey answer), and ${targetName} is looking to "${giveBack.goal}" (their own survey answer). In English: ${giveBack.text}${
+        via ? ` Mention it as something the sender could do for ${targetName}, so ${via.name} sees why the intro is worth making.` : ""
+      }`
+    : "";
 
   const who = target
     ? `${target.name}, ${target.role} in ${target.city}. ${target.summary}`
@@ -203,15 +224,18 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}`
 
   const user = [
     brief,
-    `What makes ${target?.name ?? nova?.name ?? "the target"} reply: ${targetTrigger || "unknown"} (mention what would make the intro worth their time).`,
+    offer,
+    `What makes ${targetName} reply: ${targetTrigger || "unknown"} (mention what would make the intro worth their time).`,
     `Sender: ${me ? `${me.name}, ${me.role}, ${me.city}. ${me.summary}` : "unknown"}`,
     me?.can_help_with.length ? `Sender can help others with: ${me.can_help_with.join("; ")}` : "",
     input.personaId ? `Sender facts (their own survey answers and job history):\n${personaContext(input.personaId)}` : "",
     meRaw ? `Sender's goal (their words): ${meRaw.p11_conexiones_que_buscas ?? ""} ${meRaw.p09_reto_profesional ?? ""}` : "",
-    input.shorter && input.previous ? `\nRewrite this previous draft to be about half as long, same tone:\n${input.previous}` : "",
+    input.shorter && input.previous
+      ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
 
-  return askText({ system, user, maxTokens: 2000 });
+  return { system, user, giveBack };
 }
