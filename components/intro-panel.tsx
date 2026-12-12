@@ -67,7 +67,8 @@ export function IntroPanel(props: {
   const [copied, setCopied] = useState(false);
   const s = props.state;
   const via = s?.match.warmPath?.hops.length === 3 ? s.match.warmPath.hops[1] : null;
-  const viaDetail = via ? hopCaption(via) : undefined;
+  // Each hop says how it is known by the one before it, so how your contact knows the match is on the match's own hop.
+  const viaDetail = via ? hopCaption(s!.match.warmPath!.hops[2]) : undefined;
   const words = s?.message ? s.message.trim().split(/\s+/).length : 0;
 
   return (

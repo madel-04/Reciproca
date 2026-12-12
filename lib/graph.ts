@@ -1,6 +1,6 @@
 // Relationship graph built from relaciones.json plus hidden ex-colleague ties (undirected), plus warm-path search.
 import { loadData } from "./data";
-import { hopLabel } from "./hop-label";
+import { companyName, hopLabel } from "./hop-label";
 import type { CompanyDoor, Contact, PathHop, Relation, WarmPath } from "./types";
 
 export { hopCaption, hopLabel } from "./hop-label";
@@ -182,7 +182,7 @@ export function doorsToCompanies(id: string, companyIds: string[]): CompanyDoor[
       if (!path) continue;
       doors.push({
         companyId: stint.empresa_id,
-        companyName: companies.get(stint.empresa_id)?.nombre ?? stint.empresa,
+        companyName: companyName(companies.get(stint.empresa_id)?.nombre ?? stint.empresa),
         insider: { id: pid, name: name(pid), role: profiles.get(pid)?.role ?? stint.puesto, current: stint.actual === "Sí" },
         path,
       });

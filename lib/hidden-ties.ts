@@ -1,6 +1,7 @@
 // Hidden ties: people who worked at the same company at the same time (historial_laboral)
 // but are not linked in relaciones. Added to the graph as inferred ex-colleague ties, marked
 // `hidden` so the UI and intros can say "you worked together at X until Y".
+import { atCompany } from "./hop-label";
 import type { Company, Relation, WorkStint } from "./types";
 
 type YM = { y: number; m: number };
@@ -88,7 +89,7 @@ export function inferHiddenTies(
       persona_a: f.a,
       persona_b: f.b,
       tipo_relacion: "Excompañeros/as",
-      contexto: `Worked together at ${name} until ${f.end.y}`,
+      contexto: `Worked together at ${atCompany(name)} until ${f.end.y}`,
       desde: f.start.y,
       ultimo_contacto: recencyLabel(months(now) - months(f.end)),
       cercania: small && f.overlap >= MEDIA_MIN_MONTHS ? "Media" : "Débil",

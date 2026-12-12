@@ -28,7 +28,7 @@ export const EXAMPLES: Example[] = [
   {
     personaId: "R055",
     label: "Rebeca F. · nurse → teacher, Valencia",
-    goal: "Start teaching in vocational health training (FP sanitaria) in Valencia, at least part-time, without going through public exams.",
+    goal: "Start teaching in vocational health training in Valencia, at least part-time, without going through public exams.",
     have: "Years as a blood bank nurse, a fresh certificate to teach vocational training for employment, and a lot of hands-on clinical experience to share.",
   },
   {
