@@ -16,7 +16,8 @@ import { Notice } from "./notice";
 import { Planet } from "./planet";
 
 /** What to ask Claude to do with the draft: the same fields /api/intro takes. */
-export type DraftChange = { shorter: true } | { instruction: string };
+/** `own`: typed by them, not a shortcut button, so what it asks for stays through later rewrites. */
+export type DraftChange = { shorter: true } | { instruction: string; own?: true };
 
 export type IntroState = {
   match: Match;
@@ -254,7 +255,7 @@ function DraftEditor({ state, ...props }: EditorProps) {
         className="border-t border-border pt-4 short:pt-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (ask.trim()) change({ instruction: ask.trim() });
+          if (ask.trim()) change({ instruction: ask.trim(), own: true });
         }}
       >
         <label htmlFor="draft-change" className="type-card mb-2 block">

@@ -57,6 +57,18 @@ describe("introPrompt", () => {
     expect(p.system).toContain("It never wins over the facts");
   });
 
+  it("tells every rewrite, shorter included, to keep what the sender asked for and typed by hand", () => {
+    const kept = { asked: ["Mention La casa de papel"], handWritten: ["I can meet on Thursday the 18th."] };
+    for (const change of [{ shorter: true }, { instruction: "Make it longer" }]) {
+      const { user } = introPrompt({ personaId: "R001", matchId: "R048", previous: "Hola Sara, ...", ...change, ...kept });
+      expect(user).toContain("<request>Mention La casa de papel</request>");
+      expect(user).toContain("<own>I can meet on Thursday the 18th.</own>");
+      expect(user).toContain("never drop them");
+    }
+    // Nothing put in, nothing to say.
+    expect(introPrompt({ personaId: "R001", matchId: "R048", shorter: true, previous: "Hola" }).user).not.toContain("never drop them");
+  });
+
   it("keeps the 60-word limit for a new message and for \"shorter\"", () => {
     expect(introPrompt({ personaId: "R001", matchId: "R048" }).system).toContain("max 60 words");
     expect(introPrompt({ personaId: "R001", matchId: "R048", shorter: true, previous: "Hola" }).system).toContain("max 60 words");

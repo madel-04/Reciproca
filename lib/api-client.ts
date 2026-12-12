@@ -88,6 +88,9 @@ export const api = {
     instruction?: string;
     /** The draft on screen, with any edits made by hand. */
     previous?: string;
+    /** Earlier changes they typed for this draft, and the sentences they wrote by hand: a rewrite keeps them. */
+    asked?: string[];
+    handWritten?: string[];
     /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). */
     mode?: "intro" | "reconnect";
     /** The page's language (lib/site-language.ts): the draft is written in it. */
