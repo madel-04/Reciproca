@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,14 @@ export function lensMeta(m: Match) {
   if (m.lens === "wildcard") return { label: "Wildcard from Nova", color: WILDCARD_COLOR };
   const l = LENSES.find((x) => x.id === m.lens)!;
   return { label: l.label, color: l.color };
+}
+
+/** Where a match's % comes from, for its tooltip. */
+export function fitTitle(m: Match): string | undefined {
+  if (m.score == null) return undefined;
+  return m.source === "nova"
+    ? "Nova's own fit for your goal, from its search outside your network"
+    : "Match strength computed in code, relative to the best match in this lens";
 }
 
 /** One person in the list: a single line that opens to show why they matter and how to reach them. */
@@ -59,10 +67,15 @@ export function MatchCard(props: {
         >
           <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
           <span className="min-w-0 flex-1">
-            <span className="type-card block truncate">{m.name}</span>
+            <span className="flex items-center gap-2">
+              <span className="type-card truncate">{m.name}</span>
+              {m.source === "nova" && (
+                <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
+              )}
+            </span>
             <span className={cn("type-caption block font-normal text-muted-foreground", !props.open && "truncate")}>{m.role}</span>
           </span>
-          <span className="type-body font-semibold text-(--tone) tabular-nums" title={pct ? "Match strength, computed in code" : undefined}>
+          <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m)}>
             {pct ?? "Wildcard"}
           </span>
         </button>
@@ -79,6 +92,7 @@ export function MatchCard(props: {
         <div className="overflow-hidden">
           <div className="space-y-3.5 px-4 pt-1 pb-4">
             <p className="type-body text-foreground/90">{m.why}</p>
+            {m.giveBack && <GiveBack text={m.giveBack} />}
             <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
               <Fact label="City">{m.city}</Fact>
               <Fact label="Path">
@@ -102,6 +116,19 @@ export function MatchCard(props: {
         </div>
       </div>
     </article>
+  );
+}
+
+/** What the user can offer this person first (give before you ask), set apart from the "why". */
+export function GiveBack({ text, className }: { text: string; className?: string }) {
+  return (
+    <p className={cn("type-body flex gap-2.5 rounded-xl border border-(--tone)/30 bg-(--tone)/8 px-3 py-2", className)}>
+      <Gift aria-hidden className="mt-0.5 size-4 shrink-0 text-(--tone)" />
+      <span>
+        <span className="type-label block text-(--tone)">What you can offer</span>
+        {text}
+      </span>
+    </p>
   );
 }
 

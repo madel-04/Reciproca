@@ -2,12 +2,16 @@
 //
 // Live: when NOVA_MCP_URL and a token are set (see lib/nova-mcp.ts), Nova's search
 // agent turns the goal and gaps into search criteria, Nova runs the search, and the
-// best-fitting people (Nova's own ranking, never Claude's) become the wildcards.
+// best-fitting people (Nova's own ranking, never Claude's) become the wildcards. Their
+// Nova fit is their score, and Claude writes one sentence on why each could help, from
+// the facts Nova returned only.
 // Mock: when Nova is not configured, fails, or takes longer than NOVA_TIMEOUT_MS,
 // the three built-in profiles below are used, picked by topic as before.
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 import { cached } from "./cache";
+import { askJSON, hasApiKey } from "./claude";
 import { NovaMcp, novaConfigured } from "./nova-mcp";
 import type { Gap, Match } from "./types";
 
@@ -22,6 +26,10 @@ export type NovaProfile = {
   /** Nova's fit for the search, 0-100 (live profiles only). */
   match?: number;
   company?: string;
+  /** What Nova told us about them, in one line: the only facts the "why" may use (live only). */
+  facts?: string;
+  /** Why they could help with this goal, written from `facts` (live only). */
+  why?: string;
 };
 
 const MOCKS: NovaProfile[] = [
@@ -98,6 +106,8 @@ export type NovaResult = {
   matchPercentage?: number | null;
   blacklist?: unknown;
   latestExperience?: { title?: string | null; company?: string | null; isCurrent?: boolean } | null;
+  latestEducation?: Record<string, unknown> | string | null;
+  totalYearsOfExperience?: number | null;
 };
 
 /** "Estela Zamora Ruiz" → "Estela Z." (first name and last initial, like the dataset). */
@@ -113,6 +123,19 @@ export function toNovaProfile(r: NovaResult): NovaProfile {
   const clean = (s: string | null | undefined) => s?.replace(/\s+/g, " ").trim() || undefined;
   const role = clean(r.latestExperience?.title) ?? clean(r.title) ?? clean(r.headline) ?? "Professional";
   const company = clean(r.latestExperience?.company);
+  const education =
+    typeof r.latestEducation === "string"
+      ? clean(r.latestEducation)
+      : clean(Object.values(r.latestEducation ?? {}).filter((v) => typeof v === "string").join(", "));
+  const facts = [
+    `${r.latestExperience?.isCurrent === false ? "Was" : "Is"} ${role}${company ? ` at ${company}` : ""}`,
+    clean(r.headline) && `headline: "${clean(r.headline)}"`,
+    clean(r.location) && `based in ${clean(r.location)}`,
+    r.totalYearsOfExperience ? `${r.totalYearsOfExperience} years of experience` : undefined,
+    education && `education: ${education}`,
+  ]
+    .filter(Boolean)
+    .join("; ");
   return {
     id: `nova:${r.profileId}`,
     name: shortName(r.fullName),
@@ -122,6 +145,7 @@ export function toNovaProfile(r: NovaResult): NovaProfile {
     angle: company ? `work as ${role} at ${company}` : `work as ${role}`,
     match: r.matchPercentage ?? undefined,
     company,
+    facts,
   };
 }
 
@@ -159,7 +183,48 @@ export function novaQuery(goal: string, gaps: Gap[]): string {
   return [goal.trim(), titles.length ? `They could help with: ${titles.join("; ")}.` : ""].filter(Boolean).join("\n").slice(0, 1200);
 }
 
+const WhySchema = z.object({
+  whys: z.array(
+    z.object({
+      id: z.string(),
+      why: z.string().describe("One sentence, max 25 words, to the user as 'you', using only the facts given for this person."),
+    }),
+  ),
+});
+
+const WHY_SYSTEM = `You explain, in one sentence each, why a person found by a recruiting search could help someone reach their goal.
+Use ONLY the facts given for each person. Never invent employers, titles, projects, achievements, contacts or intentions,
+and never claim they are hiring or would agree to help. Link a fact to the user's goal or gaps ("you").
+Refer to the person by first name or "they" (never "he" or "she"). Don't mention scores, percentages or the search.`;
+
+/** A "why" for each live profile, written by Claude from Nova's facts. Order and picks don't change. */
+export async function explainLive(goal: string, gaps: Gap[], picks: NovaProfile[]): Promise<NovaProfile[]> {
+  if (!picks.length || !hasApiKey()) return picks;
+  try {
+    const out = await askJSON(WhySchema, {
+      system: WHY_SYSTEM,
+      user: [
+        `Goal: ${goal}`,
+        gaps.length ? `Gaps they named: ${gaps.map((x) => x.title).join("; ")}` : "",
+        "",
+        "People:",
+        ...picks.map((p) => `${p.id} | ${p.name} | ${p.facts ?? p.role}`),
+      ].join("\n"),
+      maxTokens: 2000,
+    });
+    const byId = new Map(out.whys.map((w) => [w.id, w.why.trim()]));
+    return picks.map((p) => (byId.get(p.id) ? { ...p, why: byId.get(p.id) } : p));
+  } catch (err) {
+    console.warn(`[nova] no Claude reasons for the wildcards: ${(err as Error).message}`);
+    return picks;
+  }
+}
+
 async function searchNova(goal: string, gaps: Gap[]): Promise<NovaProfile[]> {
+  return explainLive(goal, gaps, await runNovaSearch(goal, gaps));
+}
+
+async function runNovaSearch(goal: string, gaps: Gap[]): Promise<NovaProfile[]> {
   const nova = new NovaMcp(process.env.NOVA_MCP_URL, AbortSignal.timeout(60_000));
   await nova.connect();
   const agent = await nova.call<{ searchId: number; criteria: Record<string, unknown> }>("agent_search_criteria", {
@@ -182,7 +247,6 @@ async function searchNova(goal: string, gaps: Gap[]): Promise<NovaProfile[]> {
 }
 
 function liveMatch(p: NovaProfile): Match {
-  const where = [p.role, p.city].filter(Boolean).join(", ");
   return {
     id: p.id,
     name: p.name,
@@ -190,10 +254,10 @@ function liveMatch(p: NovaProfile): Match {
     city: p.city,
     area: p.area,
     lens: "wildcard",
-    why: `Found by Nova outside your network: ${where}.${p.match != null ? ` Nova fit for your goal: ${p.match}%.` : ""}`,
+    why: p.why ?? `${p.role}${p.city ? ` in ${p.city}` : ""}, outside your network.`,
     warmPath: null,
     source: "nova",
-    score: null, // outside the dataset: no evidence to score
+    score: p.match != null ? p.match / 100 : null, // Nova's own fit, which places them on the rings
     giveBack: null, // no survey answers to match an offer against
   };
 }
@@ -266,7 +330,7 @@ function mockMatch(pick: NovaProfile): Match {
 export async function findWildcards(input: { goal: string; gaps: Gap[]; personaId?: string | null }): Promise<Match[]> {
   if (novaConfigured()) {
     try {
-      const key = { goal: input.goal, gaps: input.gaps.map((x) => x.title) };
+      const key = { goal: input.goal, gaps: input.gaps.map((x) => x.title), v: 2 }; // v2: with reasons
       const { value } = await withTimeout(
         cached("nova-wildcards", key, () => searchNova(input.goal, input.gaps)),
         timeoutMs(),

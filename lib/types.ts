@@ -131,8 +131,9 @@ export type Match = {
   warmPath: WarmPath | null;
   source: "dataset" | "nova";
   /**
-   * Match strength 0–1, computed in code (never by Claude). Sets how far the node sits
-   * from "You" in the graph. Null for profiles from outside the dataset (Nova wildcard).
+   * Match strength 0–1, never set by Claude. Sets how far the node sits from "You" in the
+   * graph. Dataset people: computed in code. Live Nova people: Nova's own fit for the
+   * search (`source: "nova"`). Null for the mock wildcards, which have no fit.
    */
   score?: number | null;
   /**

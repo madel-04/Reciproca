@@ -2,6 +2,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Claude, for the one-sentence reasons: off by default, so the reasons fall back to code.
+const claude = vi.hoisted(() => ({ key: false, fail: false, prompts: [] as string[], whys: [] as { id: string; why: string }[] }));
+vi.mock("@/lib/claude", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/claude")>()),
+  hasApiKey: () => claude.key,
+  askJSON: vi.fn(async (_schema: unknown, opts: { user: string }) => {
+    claude.prompts.push(opts.user);
+    if (claude.fail) throw new Error("rate limited");
+    return { whys: claude.whys };
+  }),
+}));
 import { clearMemoryCache } from "@/lib/cache";
 import { findWildcards, getNovaProfile, normalizeCriteria, novaQuery, pickLive, shortName, type NovaResult } from "@/lib/nova";
 import { parseRpcBody } from "@/lib/nova-mcp";
@@ -79,6 +91,7 @@ beforeEach(() => {
   process.env.API_CACHE_DIR = path.join(tmp, "api");
   process.env.NOVA_TIMEOUT_MS = "2000";
   clearMemoryCache();
+  Object.assign(claude, { key: false, fail: false, prompts: [], whys: [] });
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -95,10 +108,8 @@ describe("findWildcards with Nova configured", () => {
     const out = await findWildcards({ goal: goal(), gaps });
 
     expect(out.map((m) => m.id)).toEqual(["nova:a", "nova:d", "nova:e"]); // Nova's order, no weak fit, no blacklist, max 3
-    expect(out[0]).toMatchObject({ name: "Estela Z.", lens: "wildcard", source: "nova", score: null, giveBack: null, city: "Málaga" });
-    expect(out[0].why).toBe(
-      "Found by Nova outside your network: Architect & Interior Design PM at Gil Arquitectos, Málaga. Nova fit for your goal: 85%.",
-    );
+    expect(out[0]).toMatchObject({ name: "Estela Z.", lens: "wildcard", source: "nova", score: 0.85, giveBack: null, city: "Málaga" });
+    expect(out[0].why).toBe("Architect & Interior Design PM at Gil Arquitectos in Málaga, outside your network."); // no key: plain line
     expect(nova.calls.map((c) => c.name)).toEqual(["agent_search_criteria", "search_update", "search_execute", "search_delete"]);
     expect(nova.calls[1].args.searchCriteria).toMatchObject({ general: { locations: [{ value: "Spain" }] } });
     expect(nova.auth[0]).toBe("Bearer env-token");
@@ -145,6 +156,36 @@ describe("findWildcards with Nova configured", () => {
   it("falls back to the mock profiles when nobody is a good fit", async () => {
     fakeNova({ rows: [row("a", 20)] });
     expect((await findWildcards({ goal: goal(), gaps })).map((m) => m.id)).toEqual(["NOVA-001"]);
+  });
+});
+
+describe("reasons for live wildcards", () => {
+  it("asks Claude once, with Nova's facts only, and keeps Nova's order", async () => {
+    claude.key = true;
+    claude.whys = [
+      { id: "nova:d", why: "Dana runs interior design projects, the hotel work you want to see from inside." },
+      { id: "nova:a", why: "Estela leads design projects in Málaga, close to the hotel projects you named." },
+      { id: "nova:zzz", why: "Not one of the picks." },
+    ];
+    fakeNova({ rows: [row("a", 85), row("d", 70, { latestEducation: { degree: "Architecture", school: "US" }, totalYearsOfExperience: 12 })] });
+    const out = await findWildcards({ goal: goal(), gaps });
+
+    expect(out.map((m) => m.id)).toEqual(["nova:a", "nova:d"]);
+    expect(out[0].why).toBe("Estela leads design projects in Málaga, close to the hotel projects you named.");
+    expect(out[1].why).toBe("Dana runs interior design projects, the hotel work you want to see from inside.");
+    expect(claude.prompts).toHaveLength(1);
+    expect(claude.prompts[0]).toContain("Gaps they named: Sevilla architects in hotel projects");
+    expect(claude.prompts[0]).toContain(
+      "nova:d | Estela Z. | Is Architect & Interior Design PM at Gil Arquitectos; based in Málaga; 12 years of experience; education: Architecture, US",
+    );
+    expect(claude.prompts[0]).not.toContain("70"); // never the fit %
+  });
+
+  it("falls back to the plain line when Claude fails", async () => {
+    claude.key = true;
+    claude.fail = true;
+    fakeNova({ rows: [row("a", 85)] });
+    expect((await findWildcards({ goal: goal(), gaps }))[0].why).toBe("Architect & Interior Design PM at Gil Arquitectos in Málaga, outside your network.");
   });
 });
 
