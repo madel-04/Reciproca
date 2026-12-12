@@ -6,6 +6,7 @@ import { doneTyping, handWritten, newDraft, replaceDraft, typeDraft, undoDraft, 
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
+import { stepFromSearch, writeHistory, type StepHist } from "@/lib/step-url";
 import type { DemoBundle, Gap, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
 import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
@@ -55,6 +56,28 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const introId = useRef(0); // ignore answers for a draft that is no longer there
   const runId = useRef(0); // ignore responses from a previous goal
 
+  /** Move between Goal / Gaps / Universe and record it in the browser history (Back stays in-app). */
+  const goStep = useCallback((next: Step, opts?: { replace?: boolean; intro?: boolean }) => {
+    const hist: StepHist = { step: next, intro: !!opts?.intro };
+    setStep(next);
+    if (!hist.intro) setIntroOpen(false);
+    writeHistory(hist, opts?.replace ? "replace" : "push");
+  }, []);
+
+  // Seed history from the URL, then keep React step in sync when the user hits Back/Forward.
+  useEffect(() => {
+    const initial = stepFromSearch(window.location.search);
+    setStep(initial.step);
+    writeHistory({ step: initial.step }, "replace");
+    const onPop = (e: PopStateEvent) => {
+      const hist = (e.state as StepHist | null) ?? stepFromSearch(window.location.search);
+      setStep(hist.step);
+      setIntroOpen(!!hist.intro);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   // On a phone the button that leads on is far down the page; the next screen starts at its top.
   useEffect(() => {
     scrollTo({ top: 0, behavior: "instant" });
@@ -84,7 +107,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     setDemo(null);
     setGapsError(null);
     setGapsLoading(true);
-    setStep("gaps"); // each gap takes the place of a skeleton there as it arrives
+    goStep("gaps"); // each gap takes the place of a skeleton there as it arrives
     const id = runId.current;
     const arrived = new Set<string>();
     /** Every gap starts selected, but only once: they may have dropped one while the rest were on their way. */
@@ -108,7 +131,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       resetDownstream(); // half an answer is no answer
       setGapsError((e as Error).message);
       setGapsLoading(false);
-      setStep("goal"); // it shows the error, and keeps what they wrote
+      goStep("goal", { replace: true }); // it shows the error, and keeps what they wrote
     }
   };
 
@@ -122,7 +145,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       fillIn(bundle.goal, bundle.have);
       setPersona({ id: bundle.personaId, label: (exampleFor(bundle.personaId)?.label ?? bundle.personaId).split(" · ")[0] });
       setGapsError(null);
-      setStep("gaps");
+      goStep("gaps");
       setGapsLoading(true);
       await wait(600); // a beat of "thinking" so the demo reads naturally
       setGaps(bundle.gaps);
@@ -190,7 +213,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     setResults({});
     setLensErrors({});
     setLensLoading(new Set());
-    setStep("universe");
+    goStep("universe");
     // run after state flush so loadLens sees the cleared results
     setTimeout(() => lensesOn.forEach((l) => loadLens(l, { force: true })), 0);
   };
@@ -241,11 +264,22 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
 
-  /** Opening the same person again finds the draft as they left it. */
+  /** Opening the same person again finds the draft as they left it. Back closes the pop-up first. */
   const openIntro = (match: Match, mode: IntroState["mode"] = "intro") => {
+    if (!introOpen) writeHistory({ step: "universe", intro: true });
     setIntroOpen(true);
     if (intro?.match === match && intro.mode === mode && !intro.error) return;
     writeIntro(match, mode);
+  };
+
+  /** Prefer history.back() when this open pushed an intro entry, so Forward can reopen. */
+  const closeIntro = () => {
+    const hist = window.history.state as StepHist | null;
+    if (hist?.intro) window.history.back();
+    else {
+      setIntroOpen(false);
+      writeHistory({ step }, "replace");
+    }
   };
 
   const editDraft = (edit: (d: Draft) => Draft) => setIntro((s) => (s?.draft ? { ...s, draft: edit(s.draft) } : s));
@@ -335,7 +369,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       <Header
         step={step}
         reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
-        onStep={setStep}
+        onStep={(s) => goStep(s)}
         onDemo={(id) => startDemo(id)}
         demoActive={!!demo}
         demoLoading={demoLoading}
@@ -399,7 +433,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
         state={intro}
         open={introOpen}
         loadingSteps={introLoadingSteps}
-        onClose={() => setIntroOpen(false)}
+        onClose={closeIntro}
         onRetry={() => intro && writeIntro(intro.match, intro.mode)}
         onType={(text) => {
           editDraft((d) => typeDraft(d, text));
