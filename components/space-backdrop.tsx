@@ -5,18 +5,23 @@ import type { FromGalaxy, ToGalaxy } from "@/lib/galaxy.worker";
 import { cn } from "@/lib/utils";
 import type { Step } from "./header";
 
+/** How long the sky waits for the live galaxy before the still picture takes its place. */
+const PATIENCE_MS = 1200;
+
 /** The sky behind every screen, and the galaxy the camera moves through (lib/galaxy.worker.ts). */
 export function SpaceBackdrop({ step }: { step: Step }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const workerRef = useRef<Worker | null>(null);
   const stepRef = useRef(step);
-  const [live, setLive] = useState(false);
+  // Nothing at first: the galaxy makes an entrance, and a picture of it would give it away.
+  const [galaxy, setGalaxy] = useState<"waiting" | "live" | "still">("waiting");
 
   // Started once and kept for the whole visit, so moving between screens costs nothing extra.
   useEffect(() => {
     const host = hostRef.current;
-    // Without this the still picture stays, which is fine.
-    if (!host || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return;
+    const stillAt = Date.now() + PATIENCE_MS;
+    const patience = setTimeout(() => setGalaxy((g) => (g === "waiting" ? "still" : g)), PATIENCE_MS);
+    if (!host || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return () => clearTimeout(patience);
     // A canvas can only be handed to a worker once, so each start gets its own.
     const canvas = document.createElement("canvas");
     canvas.className = "size-full";
@@ -26,19 +31,20 @@ export function SpaceBackdrop({ step }: { step: Step }) {
     const send = (message: ToGalaxy, transfer: Transferable[] = []) => worker.postMessage(message, transfer);
     const size = () => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio });
 
-    worker.onmessage = ({ data }: MessageEvent<FromGalaxy>) => setLive(data.live);
+    worker.onmessage = ({ data }: MessageEvent<FromGalaxy>) => setGalaxy(data.live ? "live" : "still");
     const offscreen = canvas.transferControlToOffscreen();
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    send({ type: "start", canvas: offscreen, origin: location.origin, still, shot: stepRef.current, ...size() }, [offscreen]);
+    send({ type: "start", canvas: offscreen, stillAt, still, shot: stepRef.current, ...size() }, [offscreen]);
 
     const onResize = () => send({ type: "resize", ...size() });
     addEventListener("resize", onResize);
     return () => {
+      clearTimeout(patience);
       removeEventListener("resize", onResize);
       worker.terminate();
       workerRef.current = null;
       canvas.remove();
-      setLive(false);
+      setGalaxy("waiting");
     };
   }, []);
 
@@ -64,12 +70,12 @@ export function SpaceBackdrop({ step }: { step: Step }) {
           src="/space/galaxy.webp"
           alt=""
           className={cn(
-            "absolute inset-0 size-full origin-[75%_45%] object-cover object-[78%_50%] transition-[opacity,scale] duration-1000",
+            "absolute inset-0 size-full origin-[77%_49%] object-cover object-[78%_50%] transition-[opacity,scale] duration-1000",
             step !== "goal" && "scale-[1.7]",
-            live && "opacity-0",
+            galaxy !== "still" && "opacity-0",
           )}
         />
-        <div ref={hostRef} className={cn("absolute inset-0 transition-opacity duration-1000", !live && "opacity-0")} />
+        <div ref={hostRef} className={cn("absolute inset-0 transition-opacity duration-500", galaxy !== "live" && "opacity-0")} />
       </div>
 
       {/* Shade on the side the text is on. On a phone the text is on every side. */}

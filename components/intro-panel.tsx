@@ -90,7 +90,6 @@ function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
     >
       <div className="flex items-center gap-3.5 pr-10">
         <Planet
-          id={via?.id ?? m.id}
           color={via ? CONTACT_COLOR : color}
           ringed={!via && m.lens === "wildcard"}
           size={36}

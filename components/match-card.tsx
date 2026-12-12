@@ -116,7 +116,7 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
 function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean; titleId?: string; truncate?: boolean }) {
   return (
     <>
-      <Planet id={m.id} color={lensMeta(m).color} size={truncate ? 22 : 30} ringed={m.lens === "wildcard"} className="mx-0.5" />
+      <Planet color={lensMeta(m).color} size={truncate ? 22 : 30} ringed={m.lens === "wildcard"} className="mx-0.5" />
       <span className="min-w-0 flex-1">
         <span className={cn("flex items-center gap-x-2", !truncate && "flex-wrap")}>
           <span id={titleId} className={cn("type-card", truncate && "truncate")}>

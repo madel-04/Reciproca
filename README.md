@@ -25,7 +25,7 @@ npm run enrich -- --force   # ignore the cache
 npm run build-demo          # regenerate data/demo/R001.json through the live pipeline
 npm run build-demo -- R076   # same for another demo persona (from lib/examples.ts)
 npm run build-demo -- R076 --intros-only   # keep gaps/matches, redo only the intros
-npm run build-galaxy        # repaint the background (about a minute, no API calls)
+npm run build-sky           # repaint the sky behind every screen (a second, no API calls)
 ```
 
 `enrich` caches each person in `data/cache/enrich/<id>.json` (gitignored), so re-running only pays for people who are missing or failed. It runs 8 calls at a time (`ENRICH_CONCURRENCY`), with 3 attempts per person and exponential backoff. `data/profiles.json` is committed (all 200 enriched), so nobody needs to run it again.
@@ -55,9 +55,9 @@ components/                  goal-screen, voice-input, gaps-screen, universe-scr
                              shared: space-backdrop (the camera move between steps), planet, brand (logo), notice (empty/error states)
 app/globals.css              design tokens: colours, type scale (type-*), glass material, motion
 lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
-                             public/space/galaxy.webp is a still of it, for loading and for computers without a fast GPU
-scripts/build-galaxy.ts      paints the galaxy's light and dust and the sky → public/space/ (only to change the look)
-lib/planet.ts                draws a person's planet, the same one in the graph, the list and the draft pop-up
+                             public/space/galaxy.webp is a still of it, for computers without a fast GPU
+scripts/build-sky.ts         paints the sky → public/space/ (only to change the look)
+lib/planet.ts                draws a person's planet, the same in the graph, the list and the draft pop-up
 lib/draft-history.ts         the draft's earlier versions, for undo (rewrites and edits by hand)
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
@@ -87,6 +87,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
 - **Warm path scoring**: edge weight = cercanía (Fuerte 1, Media 0.7, Débil 0.3) × confianza (Sí 1, Quizá 0.7, No 0.2). A 2-hop path is the product of its edges × 0.9. Labels: ≥0.6 warm, ≥0.3 lukewarm, otherwise cool. If no path exists within 2 hops, the card says "direct message" and the intro goes straight to the person.
 - **"Doors"**: people in your network (up to 2 hops) who work or worked at your P26 target companies, shown under the graph.
+- **The background is people, not space**: the galaxy is a crowd on clean orbits around "You", in the lens colours, with lines between those who are near each other. It replaced a realistic spiral, which looked good but made us look like a space website (#73).
 - **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
 - **Top matches** are the 3 strongest people on screen, by match %, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their %, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
 - **Intro language** follows the sender's `idioma_respuesta` (Spanish for most personas), since recipients are people in Spain. The UI is in English.
