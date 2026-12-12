@@ -69,7 +69,7 @@ export function UniverseScreen(props: {
     <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col gap-4 px-4 pt-4 pb-4 shorter:pt-2.5 lg:h-[calc(100dvh-var(--header-height))] lg:min-h-[25rem] lg:flex-none lg:flex-row lg:px-6 lg:pb-5 lg:shorter:pb-3">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="space-y-1.5 pt-2 shorter:space-y-0.5 shorter:pt-0.5 lg:pl-2">
-          <h1 className="type-screen">People who already solved it.</h1>
+          <h1 className="type-screen">A universe of possibilities.</h1>
           <p className="type-body text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
         </div>
         <div className="relative h-[26rem] min-h-0 [mask-image:linear-gradient(transparent,black_0.75rem,black_calc(100%-0.75rem),transparent)] lg:h-auto lg:flex-1">
