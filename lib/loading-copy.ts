@@ -8,6 +8,7 @@ const LENS_STEP: Record<Lens, string> = {
   other: "Finding who solved this in other industries…",
   been: "Finding who's been where you are…",
   unusual: "Finding who took an unusual route…",
+  comp: "Finding who has what you're missing — and needs what you offer…",
 };
 
 /** Demo mode: the results were saved earlier, nothing runs now. */

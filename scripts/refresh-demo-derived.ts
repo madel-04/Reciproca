@@ -31,6 +31,7 @@ async function refresh(file: string) {
   const me = getPersona(demo.personaId);
   for (const lens of Object.keys(demo.matches) as Lens[]) {
     const result = demo.matches[lens];
+    if (!result) continue;
     const strength = matchStrengths(
       shortlist({ lens, goal: demo.goal, gaps: demo.gaps.gaps, personaId: demo.personaId, limit: POOL_SIZE }),
     );

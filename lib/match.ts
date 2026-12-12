@@ -1,6 +1,6 @@
 // Candidate shortlisting per lens: simple keyword overlap, no embeddings.
 import { loadData } from "./data";
-import { giveBackFor, MUTUAL_BENEFIT_BONUS } from "./give-back";
+import { exchangeLine, giveBackFor, MUTUAL_BENEFIT_BONUS, WEAK_OFFERS } from "./give-back";
 import { neighbours, warmPath } from "./graph";
 import type { Gap, Lens, Profile } from "./types";
 
@@ -63,9 +63,10 @@ function roleSimilarityPenalty(me: Profile | undefined, them: Profile): number {
  *  - other:   solved the same problem, but in a different area than the user
  *  - been:    lived a similar situation (cambios_recientes / situations_lived / history)
  *  - unusual: made unusual career changes (unusual_path_score, career_pivots)
+ *  - comp:    mutual exchange — their P22 covers a gap (esp. skill) and your P22 serves their P10
  * Been / unusual add the shared relevance score (who they are + what they offer), then reach
- * (warm path, same city) multiplies the total. Other industries skips role/sector "who"
- * (that pulls same-bubble people) and uses weaker reach multipliers instead.
+ * (warm path, same city) multiplies the total. Other industries skips role/sector "who".
+ * Complementary skills requires both directions of give-back and skips the shared who/offer add.
  */
 type ShortlistOpts = {
   lens: Lens;
@@ -105,9 +106,22 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
 
     const offers = overlap(query, bag(p.can_help_with, p.mentoring_topic));
     const servesMyGoal = giveBackFor(raw, meRaw); // what THEY can offer the user (P22 × P10)
+    const giveBack = giveBackFor(meRaw, raw); // what the user can offer them
     const space = opts.lens === "other";
+    const comp = opts.lens === "comp";
 
-    if (space) {
+    if (comp) {
+      // Both directions required — this lens is the exchange, not "same story".
+      if (!servesMyGoal || !giveBack || !exchangeLine(meRaw, raw)) continue;
+      const skillGaps = opts.gaps.filter((g) => g.type === "skill" || g.type === "knowledge");
+      const skillQuery = withoutCity(bag(skillGaps.map((g) => `${g.title} ${g.why}`), opts.goal));
+      const skillHit = overlap(skillQuery, bag(p.can_help_with, p.mentoring_topic, p.problems_solved, p.transferable_skills));
+      // CV / interview offers alone are too common unless they clearly hit a skill/knowledge gap.
+      if (WEAK_OFFERS.has(servesMyGoal.offer) && skillHit < 0.08) continue;
+      score = 2 + skillHit * 4 + (skillGaps.length ? 0.5 : 0);
+      reasons.push("mutual exchange");
+      if (skillHit > 0) reasons.push("covers a skill gap");
+    } else if (space) {
       if (me && p.area === me.area) continue; // must be a different universe
       // Problem fit only — role/sector "who" is skipped so Space stays cross-bubble.
       score = solved * 3;
@@ -129,9 +143,8 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
       if (p.unusual_path_score >= 2) reasons.push("unusual career path");
     }
 
-    // Been / unusual: shared relevance (who + offer). Space already scored problem fit above;
-    // offer keywords are inside `solved`, so we only keep the P22×P10 multiplier there.
-    if (!space) {
+    // Been / unusual: shared relevance (who + offer). Space/comp score above without this add-on.
+    if (!space && !comp) {
       const who = overlap(wantWho, bag(p.role, p.sector, p.summary));
       score += who * WHO_WEIGHT + offers * OFFER_WEIGHT;
       if (who > 0) reasons.push("the kind of person you want to meet");
@@ -139,7 +152,7 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
     }
     // Most people offer CV reviews or interview prep, so this is a multiplier: it boosts
     // someone who already fits and never turns a zero-fit candidate into a match.
-    if (servesMyGoal && score > 0) {
+    if (!comp && servesMyGoal && score > 0) {
       score *= GOAL_OFFER_BOOST;
       reasons.push("what they offer fits your goals");
     }
@@ -156,10 +169,8 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
         reasons.push(`warm path (${path.strength})`);
       }
     }
-    // Mutual benefit: a nudge for people the user can genuinely help (lib/give-back.ts).
-    // Multiplicative, so it never turns a zero-fit candidate into a match.
-    const giveBack = giveBackFor(meRaw, raw);
-    if (giveBack && score > 0) {
+    // Mutual benefit nudge for other lenses (comp already required both directions).
+    if (!comp && giveBack && score > 0) {
       score *= MUTUAL_BENEFIT_BONUS;
       reasons.push("you can offer something");
     }
@@ -179,12 +190,12 @@ export function matchStrengths(candidates: Candidate[]): Map<string, number> {
   return new Map(candidates.map((c) => [c.profile.id, best > 0 ? Math.round((c.score / best) * 100) / 100 : 0]));
 }
 
-const LENS_ORDER: Lens[] = ["other", "been", "unusual"];
+const LENS_ORDER: Lens[] = ["other", "been", "unusual", "comp"];
 
 /**
  * Top `limit` candidates for a lens. Pools are disjoint across lenses: each person is
  * assigned to the lens where they score highest relative to that lens's best score,
- * so the three lenses (fetched in parallel) never surface the same person.
+ * so parallel lens requests never surface the same person.
  */
 export function shortlist(opts: ShortlistOpts): Candidate[] {
   const scored = Object.fromEntries(LENS_ORDER.map((l) => [l, scoreLens({ ...opts, lens: l })])) as Record<Lens, Candidate[]>;

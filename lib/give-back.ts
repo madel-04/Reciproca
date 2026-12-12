@@ -159,3 +159,38 @@ export function giveBackFor(me: RawPersona | undefined, them: RawPersona | undef
 
 /** Score multiplier when the user can genuinely offer something: a nudge, never a match on its own. */
 export const MUTUAL_BENEFIT_BONUS = 1.1;
+
+/** Very common P22 answers — not enough alone for the Complementary skills lens (#77). */
+export const WEAK_OFFERS: ReadonlySet<Offer> = new Set([
+  "Preparar entrevistas",
+  "Revisar CV, portfolio o perfil",
+]);
+
+const THEY_CAN: Record<Offer, string> = {
+  "Invertir o asesorar a startups": "advise or invest in what you're building",
+  "Dar trabajo o encargos": "offer you work or projects",
+  "Preparar entrevistas": "help you prepare for interviews",
+  "Revisar CV, portfolio o perfil": "review your CV, portfolio or profile",
+  "Presentar a gente de mi red": "introduce you to people in their network",
+  "Mentoría en mi campo": "mentor you in their field",
+};
+
+const YOU_CAN: Record<Offer, string> = {
+  "Invertir o asesorar a startups": "advise or invest in their startup",
+  "Dar trabajo o encargos": "offer them work or projects",
+  "Preparar entrevistas": "help them prepare for interviews",
+  "Revisar CV, portfolio o perfil": "review their CV, portfolio or profile",
+  "Presentar a gente de mi red": "introduce them to people in your network",
+  "Mentoría en mi campo": "mentor them in your field",
+};
+
+/**
+ * Both directions of the exchange, or null if either side is missing.
+ * One line for Complementary skills cards: what they bring and what you bring.
+ */
+export function exchangeLine(me: RawPersona | undefined, them: RawPersona | undefined): string | null {
+  const theyHelp = giveBackFor(them, me); // their P22 × your P10
+  const youHelp = giveBackFor(me, them); // your P22 × their P10
+  if (!theyHelp || !youHelp) return null;
+  return `They can ${THEY_CAN[theyHelp.offer]}; you can ${YOU_CAN[youHelp.offer]}.`;
+}

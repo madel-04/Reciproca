@@ -3,7 +3,7 @@ import { z } from "zod";
 import { askJSON, askText, hasApiKey, streamJSON } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
 import { completedGaps } from "./gap-stream";
-import { giveBackFor, type GiveBack } from "./give-back";
+import { exchangeLine, giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, isDormantContact, tieBetween, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcards, getNovaProfile } from "./nova";
@@ -110,12 +110,16 @@ const LENS_BRIEF: Record<Lens, string> = {
   other: "people from OTHER industries who solved the same underlying problem",
   been: "people who have BEEN THERE: lived a situation very similar to the user's",
   unusual: "people with UNUSUAL career paths whose route the user could learn from",
+  comp: "people with COMPLEMENTARY SKILLS: they can close one of the user's gaps (especially skill/knowledge), and the user can offer them something real in return",
 };
 
 /** Tie-break / pick rules after the shared "only if they close a gap" gate. */
 function rerankGuidance(lens: Lens): string {
   if (lens === "other") {
     return `This is the Other industries (Space) lens: prefer people whose industry or role family is clearly different from the user's. Skip "same job, other company." Prefer the same underlying problem in another domain (e.g. engagement, trust, retention, distribution) over shared jargon or a familiar-sounding title. Do not use warm path / mutual contact as a tie-break for who gets picked — reach is shown separately for intros. When two are equally good on problem fit, prefer the one the user can offer something to ("the user can offer").`;
+  }
+  if (lens === "comp") {
+    return `This is the Complementary skills lens: every candidate already has a two-way exchange. Prefer people who fill a named skill or knowledge gap, not generic CV-review or interview-prep alone. Skip anyone who looks like the same role/story as the other lenses — this list should feel like an exchange, not "been there" or "other industries." Name both sides of the trade in the why when you can. Warm path is optional; prefer clearer skill fit over reach.`;
   }
   return `When two candidates are about equally good, prefer the one reachable through a mutual contact, then the one the user can offer something to ("the user can offer").`;
 }
@@ -143,7 +147,8 @@ export async function getMatches(input: {
             const path = personaId ? warmPath(personaId, p.id) : null;
             const reach = path ? `reachable via ${path.hops.slice(1, -1).map((h) => h.name).join(" → ") || "direct"} (${path.strength})` : "no mutual contact";
             const offer = giveBackOf(p.id)?.text ?? "nothing specific";
-            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach} | the user can offer: ${offer}`;
+            const exchange = exchangeLine(meRaw, getPersona(p.id));
+            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach} | the user can offer: ${offer}${exchange ? ` | exchange: ${exchange}` : ""}`;
           },
         )
         .join("\n");
@@ -173,6 +178,7 @@ Write each "why" to the user, in second person, naming the shared problem concre
   const strength = matchStrengths(candidates);
   const matches: Match[] = picks.map(({ id, why }) => {
     const p = getProfile(id)!;
+    const exchange = lens === "comp" ? exchangeLine(meRaw, getPersona(id)) : null;
     return {
       id,
       name: p.name,
@@ -184,7 +190,8 @@ Write each "why" to the user, in second person, naming the shared problem concre
       warmPath: personaId ? warmPath(personaId, id) : null,
       source: "dataset",
       score: strength.get(id) ?? null,
-      giveBack: giveBackOf(id)?.text ?? null,
+      // Complementary skills: one line with both sides; other lenses: what you can offer them.
+      giveBack: exchange ?? giveBackOf(id)?.text ?? null,
     };
   });
 

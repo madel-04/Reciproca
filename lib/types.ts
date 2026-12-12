@@ -88,12 +88,14 @@ export type GapsResponse = {
   overlooked: string;
 };
 
-export type Lens = "other" | "been" | "unusual";
+export type Lens = "other" | "been" | "unusual" | "comp";
 
 export const LENSES: { id: Lens; label: string; color: string }[] = [
   { id: "other", label: "Other industries", color: "#3DD9C1" },
   { id: "been", label: "Been there", color: "#5AA9FF" },
   { id: "unusual", label: "Unusual paths", color: "#F27EB5" },
+  // Lime — apart from teal/blue/pink lenses, amber wildcards, grey contacts (#77).
+  { id: "comp", label: "Complementary skills", color: "#C8F04D" },
 ];
 
 export const WILDCARD_COLOR = "#F5A524";
@@ -177,6 +179,7 @@ export type DemoBundle = {
   goal: string;
   have: string;
   gaps: GapsResponse;
-  matches: Record<Lens, MatchesResponse>;
+  /** Per-lens results. Older bundles may omit newer lenses (e.g. Complementary skills). */
+  matches: Partial<Record<Lens, MatchesResponse>>;
   intros: Record<string, { message: string; shorter: string }>; // key: matchId
 };
