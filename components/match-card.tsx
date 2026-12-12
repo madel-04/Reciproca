@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { hopCaption } from "@/lib/graph";
 import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
 import { Planet } from "./planet";
@@ -82,7 +83,13 @@ export function MatchCard(props: {
               <Fact label="City">{m.city}</Fact>
               <Fact label="Path">
                 {hops.length
-                  ? `You → ${hops.slice(1).map((h) => h.name).join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
+                  ? `You → ${hops
+                      .slice(1)
+                      .map((h) => {
+                        const detail = hopCaption(h);
+                        return detail ? `${h.name} (${detail})` : h.name;
+                      })
+                      .join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
                   : m.source === "nova"
                     ? "Via Nova Recruiter"
                     : "None yet, write directly"}
