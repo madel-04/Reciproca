@@ -8,16 +8,14 @@ import { cn } from "@/lib/utils";
 import { setSiteLang, useSiteLang } from "./site-language";
 
 /**
- * "ES ▾", opening a menu of the languages by their own names. Every copy edits the same choice
- * (components/site-language.ts): the header's, and the one beside each microphone.
+ * "ES ▾", opening a menu of the languages by their own names. It sets the page's language
+ * (components/site-language.ts), which the microphone and the drafts follow.
  */
 export function LanguageMenu(props: {
-  /** What the choice is for, said as the menu's heading and the button's name: "Speak in", "Language". */
+  /** What the choice is for, said as the menu's heading and the button's name. */
   heading: string;
   label: string;
   globe?: boolean;
-  /** Called before the choice changes (the microphone stops first: it can't switch language halfway). */
-  onPick?: (next: SiteLang) => void;
   className?: string;
 }) {
   const lang = useSiteLang();
@@ -42,10 +40,7 @@ export function LanguageMenu(props: {
             <p className="type-caption px-3 pt-1 pb-1 text-muted-foreground">{props.heading}</p>
             <Menu.RadioGroup
               value={lang}
-              onValueChange={(v: SiteLang) => {
-                props.onPick?.(v);
-                setSiteLang(v);
-              }}
+              onValueChange={(v: SiteLang) => setSiteLang(v)}
             >
               {VOICE_LANGS.map((l) => {
                 const code = l.code.slice(0, 2);
