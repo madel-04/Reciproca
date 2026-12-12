@@ -51,6 +51,6 @@ export async function findWildcard(input: { goal: string; gaps: Gap[]; personaId
     warmPath: null,
     source: "nova",
     score: null, // outside the dataset: no evidence to score
-
+    giveBack: null, // no survey answers to match an offer against
   };
 }
