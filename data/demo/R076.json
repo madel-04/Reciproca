@@ -1,0 +1,839 @@
+{
+  "personaId": "R076",
+  "goal": "Break into TV fiction. I want to meet heads of production and production coordinators who are putting series crews together, and get a first chance as their trusted second, even on a small project. My target companies are Brújula Media and Panbarel Producciones.",
+  "have": "6 years in production: assistant, then head of production at a small company doing events, music videos and theatre, plus podcast production on the side. A master's in executive production. A close, trusted network in Madrid's culture and media scene. I can mentor people on running events and theatre productions on a tiny budget, introduce people from my network, and offer paid gigs.",
+  "gaps": {
+    "gaps": [
+      {
+        "type": "access",
+        "title": "A warm way into Panbarel's production team",
+        "why": "Joaquín G. used to work at Panbarel and would help you, but you haven't used him to reach whoever builds their crews.",
+        "id": "g1"
+      },
+      {
+        "type": "people",
+        "title": "A series head of production who'll trust you as second",
+        "why": "You said they hire their usual people, so you need one person in fiction who has seen you work and vouches for you.",
+        "id": "g2"
+      },
+      {
+        "type": "visibility",
+        "title": "Known by fiction crews before they're hiring",
+        "why": "Your CVs and LinkedIn messages got no reply, while short film screenings and the drinks afterwards actually got you talking to people.",
+        "id": "g3"
+      },
+      {
+        "type": "knowledge",
+        "title": "How fiction crews are built and who's hiring",
+        "why": "You can't see which series shoot in Madrid or who is staffing them, and your only inside view is a weak tie to Marcos P.",
+        "id": "g4"
+      }
+    ],
+    "overlooked": "You might be overlooking Marcos P., a former Brújula Media TV production manager, whom Lucía V. can introduce you to, and a short, specific message from a fellow production person is exactly what you say you answer."
+  },
+  "matches": {
+    "other": {
+      "lens": "other",
+      "me": {
+        "id": "R076",
+        "name": "Sergio T."
+      },
+      "contacts": [
+        {
+          "id": "R006",
+          "name": "Rubén L.",
+          "role": "Backend developer",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R067",
+          "name": "Noelia C.",
+          "role": "Licensed general health psychologist, self-employed, collaborating with several psychology centres",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R081",
+          "name": "Joaquín G.",
+          "role": "Communications manager at a foundation (energy sector)",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R082",
+          "name": "Lucía V.",
+          "role": "Freelance writer and communications consultant",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R095",
+          "name": "Adrián L.",
+          "role": "Co-founder and programmer at an indie game studio",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R097",
+          "name": "Claudia G.",
+          "role": "Video game programmer (Unreal, part-time and freelance)",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R198",
+          "name": "Beatriz V.",
+          "role": "Freelance recruiter and HR consultant for industrial SMEs",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R078",
+          "name": "Marcos P.",
+          "role": "TV production manager",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "matches": [
+        {
+          "id": "R066",
+          "name": "Ignacio R.",
+          "role": "Healthcare psychologist (self-employed, private practice)",
+          "city": "Madrid",
+          "area": "Salud",
+          "lens": "other",
+          "why": "You also found that in-person meetings beat cold messages. Ignacio built referrals by meeting local doctors face to face without feeling like a salesperson, the same move as your screening drinks.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R198",
+                "name": "Beatriz V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R066",
+                "name": "Ignacio R.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Madrid"
+              }
+            ],
+            "score": 0.44099999999999995,
+            "strength": "medium"
+          },
+          "source": "dataset",
+          "score": 0.93,
+          "giveBack": "Offer them work or projects: they want to find clients."
+        },
+        {
+          "id": "R101",
+          "name": "Koldo E.",
+          "role": "Cook",
+          "city": "San Sebastián",
+          "area": "Hostelería, turismo y ocio",
+          "lens": "other",
+          "why": "Kitchen brigades, like series crews, hire their trusted people. Koldo built 25 years of work through word of mouth and peer networks, so ask how he became someone's trusted second.",
+          "warmPath": null,
+          "source": "dataset",
+          "score": 0.13,
+          "giveBack": "Offer them work or projects: they want to change jobs."
+        },
+        {
+          "id": "R011",
+          "name": "Toni E.",
+          "role": "Junior data analyst at a data consultancy",
+          "city": "Valencia",
+          "area": "Tecnología",
+          "lens": "other",
+          "why": "Your CVs and LinkedIn messages got no reply. Toni got interviews with few contacts by asking strangers at target companies questions instead of asking for jobs, which suits learning who staffs Madrid series.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R198",
+                "name": "Beatriz V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R011",
+                "name": "Toni E.",
+                "cercania": "Débil",
+                "confianza": "No",
+                "contexto": "Proceso de selección de Beatriz V."
+              }
+            ],
+            "score": 0.0378,
+            "strength": "weak"
+          },
+          "source": "dataset",
+          "score": 0.6,
+          "giveBack": "Offer them work or projects: they want to change jobs."
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-002",
+        "name": "Daniel O.",
+        "role": "Community lead turned operations director",
+        "city": "Málaga",
+        "area": "Tecnología",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+        "warmPath": null,
+        "source": "nova",
+        "score": null,
+        "giveBack": null
+      },
+      "wildcards": [
+        {
+          "id": "NOVA-002",
+          "name": "Daniel O.",
+          "role": "Community lead turned operations director",
+          "city": "Málaga",
+          "area": "Tecnología",
+          "lens": "wildcard",
+          "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+          "warmPath": null,
+          "source": "nova",
+          "score": null,
+          "giveBack": null
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E252",
+          "companyName": "Panbarel Producciones",
+          "insider": {
+            "id": "R081",
+            "name": "Joaquín G.",
+            "role": "Communications manager at a foundation (energy sector)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R081",
+                "name": "Joaquín G.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              }
+            ],
+            "score": 0.7,
+            "strength": "strong"
+          }
+        },
+        {
+          "companyId": "E042",
+          "companyName": "Brújula Media",
+          "insider": {
+            "id": "R078",
+            "name": "Marcos P.",
+            "role": "TV production manager",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R082",
+                "name": "Lucía V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R078",
+                "name": "Marcos P.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Encargos en Madrid"
+              }
+            ],
+            "score": 0.3086999999999999,
+            "strength": "medium"
+          }
+        }
+      ]
+    },
+    "been": {
+      "lens": "been",
+      "me": {
+        "id": "R076",
+        "name": "Sergio T."
+      },
+      "contacts": [
+        {
+          "id": "R006",
+          "name": "Rubén L.",
+          "role": "Backend developer",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R067",
+          "name": "Noelia C.",
+          "role": "Licensed general health psychologist, self-employed, collaborating with several psychology centres",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R081",
+          "name": "Joaquín G.",
+          "role": "Communications manager at a foundation (energy sector)",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R082",
+          "name": "Lucía V.",
+          "role": "Freelance writer and communications consultant",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R095",
+          "name": "Adrián L.",
+          "role": "Co-founder and programmer at an indie game studio",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R097",
+          "name": "Claudia G.",
+          "role": "Video game programmer (Unreal, part-time and freelance)",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R198",
+          "name": "Beatriz V.",
+          "role": "Freelance recruiter and HR consultant for industrial SMEs",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R078",
+          "name": "Marcos P.",
+          "role": "TV production manager",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "matches": [
+        {
+          "id": "R036",
+          "name": "Julien P.",
+          "role": "Private equity associate",
+          "city": "Madrid",
+          "area": "Finanzas y seguros",
+          "lens": "been",
+          "why": "French private equity associate on the Iberian team of a French fund in Madrid, aiming to move into early-stage tech venture capital. — went through a similar situation, same city, warm path (medium), you can offer something.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R198",
+                "name": "Beatriz V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R036",
+                "name": "Julien P.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Madrid"
+              }
+            ],
+            "score": 0.44099999999999995,
+            "strength": "medium"
+          },
+          "source": "dataset",
+          "score": 1,
+          "giveBack": "Offer them work or projects: they want to change jobs."
+        },
+        {
+          "id": "R083",
+          "name": "Mercedes L.",
+          "role": "Head of Internal Communications",
+          "city": "Madrid",
+          "area": "Cultura, medios y diseño",
+          "lens": "been",
+          "why": "Internal communications manager with 28 years of experience, nearly two decades at a large Spanish infrastructure company in Madrid. — went through a similar situation, same city, warm path (medium), you can offer something.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R082",
+                "name": "Lucía V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R083",
+                "name": "Mercedes L.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              }
+            ],
+            "score": 0.44099999999999995,
+            "strength": "medium"
+          },
+          "source": "dataset",
+          "score": 0.79,
+          "giveBack": "Offer them work or projects: they want to change jobs."
+        },
+        {
+          "id": "R026",
+          "name": "Lucía P.",
+          "role": "Strategy and operations consultant",
+          "city": "Madrid",
+          "area": "Derecho y consultoría",
+          "lens": "been",
+          "why": "Industrial engineer working as strategy and operations consultant in financial regulation in Madrid, aiming to move into in-house energy sustainability. — went through a similar situation, same city, warm path (weak), you can offer something.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R082",
+                "name": "Lucía V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R026",
+                "name": "Lucía P.",
+                "cercania": "Débil",
+                "confianza": "Quizá",
+                "contexto": "Madrid"
+              }
+            ],
+            "score": 0.1323,
+            "strength": "weak"
+          },
+          "source": "dataset",
+          "score": 0.61,
+          "giveBack": "Introduce them to people in your network: they want to meet people in their city."
+        },
+        {
+          "id": "R010",
+          "name": "Héctor V.",
+          "role": "Data / BI Analyst",
+          "city": "Valencia",
+          "area": "Tecnología",
+          "lens": "been",
+          "why": "Junior BI and data analyst at a tech consultancy in Valencia, trying to move into football and sports analytics. — went through a similar situation, warm path (weak), you can offer something.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R081",
+                "name": "Joaquín G.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              },
+              {
+                "id": "R010",
+                "name": "Héctor V.",
+                "cercania": "Débil",
+                "confianza": "No",
+                "contexto": "LinkedIn u otra red"
+              }
+            ],
+            "score": 0.0378,
+            "strength": "weak"
+          },
+          "source": "dataset",
+          "score": 0.54,
+          "giveBack": "Introduce them to people in your network: they want to gain visibility."
+        },
+        {
+          "id": "R115",
+          "name": "Jonathan R.",
+          "role": "Assistant Store Manager at a flagship sportswear store",
+          "city": "Madrid",
+          "area": "Retail y moda",
+          "lens": "been",
+          "why": "Assistant store manager at a sportswear brand in Madrid with 10 years in retail, aiming to move into head office trade marketing or training. — went through a similar situation, same city, you can offer something.",
+          "warmPath": null,
+          "source": "dataset",
+          "score": 0.38,
+          "giveBack": "Offer them work or projects: they want to change jobs."
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-002",
+        "name": "Daniel O.",
+        "role": "Community lead turned operations director",
+        "city": "Málaga",
+        "area": "Tecnología",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+        "warmPath": null,
+        "source": "nova",
+        "score": null,
+        "giveBack": null
+      },
+      "wildcards": [
+        {
+          "id": "NOVA-002",
+          "name": "Daniel O.",
+          "role": "Community lead turned operations director",
+          "city": "Málaga",
+          "area": "Tecnología",
+          "lens": "wildcard",
+          "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+          "warmPath": null,
+          "source": "nova",
+          "score": null,
+          "giveBack": null
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E252",
+          "companyName": "Panbarel Producciones",
+          "insider": {
+            "id": "R081",
+            "name": "Joaquín G.",
+            "role": "Communications manager at a foundation (energy sector)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R081",
+                "name": "Joaquín G.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              }
+            ],
+            "score": 0.7,
+            "strength": "strong"
+          }
+        },
+        {
+          "companyId": "E042",
+          "companyName": "Brújula Media",
+          "insider": {
+            "id": "R078",
+            "name": "Marcos P.",
+            "role": "TV production manager",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R082",
+                "name": "Lucía V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R078",
+                "name": "Marcos P.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Encargos en Madrid"
+              }
+            ],
+            "score": 0.3086999999999999,
+            "strength": "medium"
+          }
+        }
+      ]
+    },
+    "unusual": {
+      "lens": "unusual",
+      "me": {
+        "id": "R076",
+        "name": "Sergio T."
+      },
+      "contacts": [
+        {
+          "id": "R006",
+          "name": "Rubén L.",
+          "role": "Backend developer",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R067",
+          "name": "Noelia C.",
+          "role": "Licensed general health psychologist, self-employed, collaborating with several psychology centres",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R081",
+          "name": "Joaquín G.",
+          "role": "Communications manager at a foundation (energy sector)",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R082",
+          "name": "Lucía V.",
+          "role": "Freelance writer and communications consultant",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R095",
+          "name": "Adrián L.",
+          "role": "Co-founder and programmer at an indie game studio",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R097",
+          "name": "Claudia G.",
+          "role": "Video game programmer (Unreal, part-time and freelance)",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R198",
+          "name": "Beatriz V.",
+          "role": "Freelance recruiter and HR consultant for industrial SMEs",
+          "cercania": "Media",
+          "confianza": "Sí"
+        },
+        {
+          "id": "R078",
+          "name": "Marcos P.",
+          "role": "TV production manager",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "matches": [
+        {
+          "id": "R077",
+          "name": "Irene C.",
+          "role": "Head of production, documentary film",
+          "city": "Madrid",
+          "area": "Cultura, medios y diseño",
+          "lens": "unusual",
+          "why": "She went from assistant to head of production through short contracts, so she can show you how a trusted second gets chosen. Adrián L. is a medium-strength route to her.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R095",
+                "name": "Adrián L.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              },
+              {
+                "id": "R077",
+                "name": "Irene C.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              }
+            ],
+            "score": 0.44099999999999995,
+            "strength": "medium"
+          },
+          "source": "dataset",
+          "score": 1,
+          "giveBack": "Introduce them to people in your network: they want to meet people in their city."
+        },
+        {
+          "id": "R084",
+          "name": "Adam N.",
+          "role": "Sound engineer and music producer (freelance)",
+          "city": "Valencia",
+          "area": "Cultura, medios y diseño",
+          "lens": "unusual",
+          "why": "He found clients through in-person events instead of cold outreach, as you've found with screenings, and he works in indie film post-production, so he may know who is staffing projects.",
+          "warmPath": null,
+          "source": "dataset",
+          "score": 0.6,
+          "giveBack": "Offer them work or projects: they want to find clients."
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-002",
+        "name": "Daniel O.",
+        "role": "Community lead turned operations director",
+        "city": "Málaga",
+        "area": "Tecnología",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+        "warmPath": null,
+        "source": "nova",
+        "score": null,
+        "giveBack": null
+      },
+      "wildcards": [
+        {
+          "id": "NOVA-002",
+          "name": "Daniel O.",
+          "role": "Community lead turned operations director",
+          "city": "Málaga",
+          "area": "Tecnología",
+          "lens": "wildcard",
+          "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+          "warmPath": null,
+          "source": "nova",
+          "score": null,
+          "giveBack": null
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E252",
+          "companyName": "Panbarel Producciones",
+          "insider": {
+            "id": "R081",
+            "name": "Joaquín G.",
+            "role": "Communications manager at a foundation (energy sector)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R081",
+                "name": "Joaquín G.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid"
+              }
+            ],
+            "score": 0.7,
+            "strength": "strong"
+          }
+        },
+        {
+          "companyId": "E042",
+          "companyName": "Brújula Media",
+          "insider": {
+            "id": "R078",
+            "name": "Marcos P.",
+            "role": "TV production manager",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R082",
+                "name": "Lucía V.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Encargos en Madrid"
+              },
+              {
+                "id": "R078",
+                "name": "Marcos P.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Encargos en Madrid"
+              }
+            ],
+            "score": 0.3086999999999999,
+            "strength": "medium"
+          }
+        }
+      ]
+    }
+  },
+  "intros": {
+    "R083": {
+      "message": "Hola Lucía, soy Sergio. ¿Me presentarías a Mercedes L., de comunicación interna? Sé que busca cambiar de trabajo y yo le puedo dar encargos. Llevo la producción de vídeo y eventos en una productora de Madrid. Si no lo ves claro o no te cuadra, sin problema.",
+      "shorter": "Hola Lucía, soy Sergio. Le podría dar encargos a Mercedes L., que busca cambiar de trabajo. ¿Me la presentas? Si no te encaja, sin problema."
+    },
+    "R077": {
+      "message": "Hola Adrián, Irene C. busca conocer gente en Madrid y yo puedo presentarle a gente de mi red. Soy jefe de producción audiovisual y quiero conocer a gente de producción como ella para dar el salto a ficción. ¿Me presentas? Si no te encaja, sin problema.",
+      "shorter": "Hola Adrián, podría presentarle gente de mi red a Irene C., que busca conocer gente en Madrid. ¿Me presentas con ella? Busco entrar en ficción. Si no encaja, sin problema."
+    },
+    "R036": {
+      "message": "Hola Beatriz, soy Sergio. Podría darle trabajo o encargos a Julien P., que quiere cambiar de empleo. ¿Me lo presentas? Yo busco entrar en series de ficción como jefe de producción y estoy disponible ya. Me vendría bien saber si conoce a alguien que esté montando equipo. Si no te encaja, sin problema.",
+      "shorter": "Hola Beatriz, soy Sergio. Podría ofrecerle trabajo o encargos a Julien P., que quiere cambiar de empleo. ¿Me lo presentas? Busco entrar en series de ficción y estoy disponible ya. Si no te encaja, sin problema."
+    },
+    "R084": {
+      "message": "Hola Adam, soy Sergio, jefe de producción en una productora de Madrid. Puedo darte trabajo o encargos. Yo quiero entrar en series de ficción y tú trabajas en posproducción de cine independiente. ¿Conoces a algún jefe de producción o coordinador que esté montando equipo? Si no, sin problema.",
+      "shorter": "Hola Adam, soy Sergio, jefe de producción en Madrid. Puedo darte trabajo o encargos. Busco entrar en series de ficción: ¿conoces a algún jefe de producción que esté montando equipo? Si no, sin problema."
+    },
+    "R101": {
+      "message": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. Puedo darte trabajo o encargos si buscas cambiar de sitio. No soy del oficio, te lo digo ya. Busco entrar en series de ficción: ¿conoces a alguien de producción de rodajes por San Sebastián que me pueda presentar? Si no, sin problema.",
+      "shorter": "Koldo, soy Sergio, productor audiovisual en Madrid. Puedo darte trabajo o encargos si buscas cambiar. Yo busco entrar en series: ¿conoces a alguien de producción de rodajes en San Sebastián? Si no, sin problema."
+    },
+    "R026": {
+      "message": "Hola Lucía, creo que Lucía P. quiere conocer gente en Madrid y yo le puedo presentar a gente de mi red. ¿Me la presentarías? Yo busco entrar en series de ficción como jefe de producción y quizá ella conoce a alguien del sector. Si no lo ves claro, no pasa nada.",
+      "shorter": "Hola Lucía, Lucía P. quiere conocer gente en Madrid y yo puedo presentarle a gente de mi red. ¿Me la presentarías? Busco entrar en series de ficción. Si no lo ves, sin problema."
+    },
+    "R011": {
+      "message": "Hola Beatriz, soy Sergio. Podría darle trabajo o algún encargo a Toni E., que busca cambiar de trabajo. Yo quiero entrar en ficción y me gustaría hacerle una pregunta corta: cómo seguir qué series se ruedan en Madrid y quién monta equipo. ¿Me presentas? Si no te cuadra, sin problema.",
+      "shorter": "Hola Beatriz, soy Sergio. Podría darle trabajo o algún encargo a Toni E., que busca cambiar de trabajo. Quiero entrar en ficción y tengo una pregunta corta para él. ¿Me lo presentas? Si no te cuadra, sin problema."
+    },
+    "R066": {
+      "message": "Hola Beatriz, soy Sergio. Ignacio R. busca clientes y yo le puedo dar trabajo o encargos. ¿Me lo presentarías? Yo busco entrar en producción de series de ficción, estoy disponible ya, y querría preguntarle si conoce a alguien del sector. Si no te encaja, sin problema.",
+      "shorter": "Hola Beatriz, soy Sergio. Puedo darle trabajo o encargos a Ignacio R., que busca clientes. ¿Me lo presentas? Yo busco entrar en ficción y estoy disponible ya. Si no te encaja, sin problema."
+    },
+    "NOVA-002": {
+      "message": "Hola Daniel, soy Sergio, jefe de producción en Madrid. Quiero pasar a ficción y no conozco a nadie dentro. Tú has armado red desde cero. ¿Conoces a algún jefe de producción o coordinador de series que monte equipo? Yo puedo echar una mano con producción de eventos y teatro con poco presupuesto. Si no, sin problema.",
+      "shorter": "Hola Daniel, soy Sergio, jefe de producción en Madrid. Quiero pasar a series y no conozco a nadie. ¿Conoces a algún jefe de producción? Te echo una mano con eventos o teatro si te sirve. Si no, sin problema."
+    }
+  }
+}

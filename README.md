@@ -14,7 +14,7 @@ cp .env.example .env.local      # then set ANTHROPIC_API_KEY=sk-ant-...
 npm run dev                     # http://localhost:3000
 ```
 
-No key yet? Click **Demo** (top right). The whole flow runs from `data/demo.json` without calling the API.
+No key yet? Click **Demo** (top right). The whole flow runs from a precomputed bundle in `data/demo/` without calling the API.
 
 ### Data scripts (run once, results are committed)
 
@@ -22,8 +22,9 @@ No key yet? Click **Demo** (top right). The whole flow runs from `data/demo.json
 npm run enrich              # Claude enriches all 200 people → data/profiles.json  (~200 calls)
 npm run enrich -- R001 R055 # only these ids
 npm run enrich -- --force   # ignore the cache
-npm run build-demo          # regenerate data/demo.json for R001 through the live pipeline
-npm run build-demo -- --intros-only   # keep gaps/matches, redo only the intros
+npm run build-demo          # regenerate data/demo/R001.json through the live pipeline
+npm run build-demo -- R076   # same for another demo persona (from lib/examples.ts)
+npm run build-demo -- R076 --intros-only   # keep gaps/matches, redo only the intros
 ```
 
 `enrich` caches each person in `data/cache/enrich/<id>.json` (gitignored), so re-running only pays for people who are missing or failed. It runs 8 calls at a time (`ENRICH_CONCURRENCY`), with 3 attempts per person and exponential backoff. `data/profiles.json` is committed (all 200 enriched), so nobody needs to run it again.
@@ -58,7 +59,7 @@ lib/graph.ts                 relationship graph, warmPath(from, to), contactsOf,
 lib/match.ts                 per-lens keyword-overlap scoring
 lib/nova.ts                  Nova Recruiter stub (wildcard)
 scripts/enrich.ts            one Claude call per person → data/profiles.json
-scripts/build-demo.ts        regenerates data/demo.json
+scripts/build-demo.ts        regenerates data/demo/<personaId>.json
 data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 ```
 
@@ -85,12 +86,12 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 ## What's mocked
 
 - **Nova wildcard**: `lib/nova.ts` returns one of three hard-coded profiles, picked by keywords in the goal. Replace `findWildcard()` with the Nova Recruiter MCP call. Intros to wildcards go direct (no warm path).
-- **`data/demo.json`** (R001, Marisol T.) is real pipeline output, frozen so the demo doesn't depend on the API. Regenerate with `npm run build-demo`, or `npm run build-demo -- --intros-only` to redo only the intros. Results vary between runs, so read the output before committing it.
+- **`data/demo/<personaId>.json`**: one bundle per demo persona (`DEMO_PERSONAS` in `lib/examples.ts`: R001 Marisol T., the default, and R076 Sergio T.). Each is real pipeline output, frozen so the demo doesn't depend on the API, and served by `GET /api/demo?persona=<id>` (R001 when no id is given). Regenerate with `npm run build-demo -- <id>`, or add `--intros-only` to redo only the intros. Results vary between runs, so read the output before committing it. Bundles keep the mock wildcards: the build never calls Nova.
 - The demo adds short artificial delays (0.3–0.8 s) so it feels like it's thinking.
 - No auth, no database, no persistence. "You" is whichever persona you picked, or an anonymous user with no network.
 
 ## Known gaps / next steps
 
-- R001 has only 2 contacts in `relaciones`, so most of her matches have no warm path. That's true to the data (she says so herself), and the demo leans into it. Personas with richer networks (e.g. R181, 7 contacts) show more paths.
+- R001 has only 2 contacts in `relaciones`, so most of her matches have no warm path. That's true to the data (she says so herself), and the demo leans into it. Personas with richer networks show more paths: that's why R076 (Sergio T.) is the second demo persona.
 - Matching is keyword overlap. Embeddings over `problems_solved` would be the obvious upgrade.
 - The recruiter check (`is_recruiter`) is a regex on `rol_actual` and finds 7 of the 8 recruiters.
