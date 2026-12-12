@@ -1,12 +1,11 @@
 "use client";
 
-// The page's language, chosen in the header and remembered between visits.
+// The page's language: the browser's own until they pick one in the header, then that one,
+// remembered between visits.
 import { useSyncExternalStore } from "react";
-import { closestLang } from "@/lib/dictation";
-import { isSiteLang, siteLangOf, type SiteLang } from "@/lib/site-language";
+import { browserLang, isSiteLang, type SiteLang } from "@/lib/site-language";
 
 const KEY = "site-lang";
-const OLD_VOICE_KEY = "voice-lang"; // before the page had one language, the microphone kept its own
 
 let current: SiteLang | null = null;
 const listeners = new Set<() => void>();
@@ -16,10 +15,9 @@ function read(): SiteLang {
   try {
     const saved = localStorage.getItem(KEY);
     if (isSiteLang(saved)) return (current = saved);
-    const voice = localStorage.getItem(OLD_VOICE_KEY);
-    if (voice) return (current = siteLangOf(closestLang([voice])));
   } catch {} // storage can be blocked; the browser's own language will do
-  return (current = siteLangOf(closestLang(navigator.languages)));
+  // Not the microphone's old setting ("voice-lang"): that was what it listened for, not the page.
+  return (current = browserLang(navigator.languages?.length ? navigator.languages : [navigator.language]));
 }
 
 export function setSiteLang(next: SiteLang) {
@@ -46,7 +44,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** English on the server and on the first render, so the page hydrates the same everywhere; then the saved choice. */
+/** English on the server and on the first render, so the page hydrates the same everywhere; then theirs. */
 export function useSiteLang(): SiteLang {
   return useSyncExternalStore(subscribe, read, () => "en");
 }

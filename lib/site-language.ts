@@ -18,6 +18,18 @@ export const SITE_LANGS = Object.keys(ENGLISH_NAME) as SiteLang[];
 
 export const isSiteLang = (v: unknown): v is SiteLang => typeof v === "string" && SITE_LANGS.includes(v as SiteLang);
 
+/**
+ * The page language for someone who hasn't picked one: the first of their browser's languages
+ * that the page speaks ("pt-BR" is Portuguese), in their order of preference. English otherwise.
+ */
+export function browserLang(preferred: readonly string[]): SiteLang {
+  for (const p of preferred) {
+    const code = p.slice(0, 2).toLowerCase();
+    if (isSiteLang(code)) return code;
+  }
+  return "en";
+}
+
 /** The language's name in English, for prompts: "Write in Catalan." */
 export const writeIn = (lang: SiteLang) => ENGLISH_NAME[lang];
 
