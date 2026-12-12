@@ -196,7 +196,7 @@ function PersonaMenu(props: { current: { id: string; label: string } | null; onP
         <Menu.Portal>
           <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
             <Menu.Popup className="glass min-w-72 rounded-2xl! p-1.5 outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-              {/* Controlled by the chosen persona; picking the same one again refills the fields. */}
+              {/* Controlled by the chosen persona; picking the same one again resets the fields. */}
               <Menu.RadioGroup value={props.current?.id ?? ""}>
                 {EXAMPLES.map((ex) => {
                   const [name, about] = ex.label.split(" · ");

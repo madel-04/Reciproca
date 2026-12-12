@@ -256,8 +256,10 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     : [];
 
   const pickExample = (ex: Example) => {
-    setGoal(ex.goal);
-    setHave(ex.have);
+    // A persona typed live in the demo starts from empty fields, clearing another persona's text.
+    const fill = ex.prefill !== false;
+    setGoal(fill ? ex.goal : "");
+    setHave(fill ? ex.have : "");
     setPersona({ id: ex.personaId, label: ex.label.split(" · ")[0] });
     setDemo(null);
   };
