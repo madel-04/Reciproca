@@ -80,7 +80,8 @@ export function IntroPanel({ open, onClose, state, ...props }: PanelProps) {
 function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
   const { color } = lensMeta(m);
   const via = goBetween(m);
-  const viaDetail = via ? hopCaption(via) : undefined;
+  // Each hop says how it is known by the one before it, so how your contact knows the match is on the match's own hop.
+  const viaDetail = via ? hopCaption(m.warmPath!.hops[2]) : undefined;
   const reconnect = mode === "reconnect" && via;
   return (
     <header

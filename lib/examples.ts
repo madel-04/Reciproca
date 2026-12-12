@@ -1,5 +1,15 @@
-// Example chips on the Goal screen. Each one is a real persona from the kit (translated to English).
-export type Example = { personaId: string; label: string; goal: string; have: string };
+// The "Start as a real person" menu on the Goal screen. Each one is a real persona from the kit (translated to English).
+export type Example = {
+  personaId: string;
+  label: string;
+  goal: string;
+  have: string;
+  /**
+   * false: picking this persona on the Goal screen selects their survey and network but leaves
+   * the fields empty, for typing the goal live in a demo. goal/have still feed the Demo bundle.
+   */
+  prefill?: false;
+};
 
 /** Default persona for Demo mode. */
 export const DEMO_PERSONA = "R001";
@@ -18,7 +28,7 @@ export const EXAMPLES: Example[] = [
   {
     personaId: "R055",
     label: "Rebeca F. · nurse → teacher, Valencia",
-    goal: "Start teaching in vocational health training (FP sanitaria) in Valencia, at least part-time, without going through public exams.",
+    goal: "Start teaching in vocational health training in Valencia, at least part-time, without going through public exams.",
     have: "Years as a blood bank nurse, a fresh certificate to teach vocational training for employment, and a lot of hands-on clinical experience to share.",
   },
   {
@@ -36,6 +46,7 @@ export const EXAMPLES: Example[] = [
   {
     personaId: "R076",
     label: "Sergio T. · audiovisual producer → fiction, Madrid",
+    prefill: false, // his goal is typed live during the demo
     goal: "Break into TV fiction. I want to meet heads of production and production coordinators who are putting series crews together, and get a first chance as their trusted second, even on a small project. My target companies are Brújula Media and Panbarel Producciones.",
     have: "6 years in production: assistant, then head of production at a small company doing events, music videos and theatre, plus podcast production on the side. A master's in executive production. A close, trusted network in Madrid's culture and media scene. I can mentor people on running events and theatre productions on a tiny budget, introduce people from my network, and offer paid gigs.",
   },
