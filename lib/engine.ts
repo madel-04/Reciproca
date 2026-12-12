@@ -209,6 +209,9 @@ type IntroInput = {
   matchId: string;
   via?: string | null;
   shorter?: boolean;
+  /** A change to the draft in the sender's own words. Needs `previous`. */
+  instruction?: string;
+  /** The draft on screen, to be rewritten: includes edits made by hand. */
   previous?: string;
   /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). Default "intro". */
   mode?: "intro" | "reconnect";
@@ -220,6 +223,22 @@ export async function getIntro(input: IntroInput): Promise<string> {
   const { system, user } = introPrompt(input);
   return askText({ system, user, maxTokens: 2000 });
 }
+
+/** Rewriting in the sender's own words: their draft sets the length, not the limit for a new message. */
+const isRewrite = (input: IntroInput) => !!(input.instruction && input.previous);
+
+const lengthRule = (input: IntroInput, maxWords: number) =>
+  isRewrite(input) ? "about as long as the current draft, or whatever length the requested change calls for" : `max ${maxWords} words`;
+
+/** What a rewrite may change, and what it may not whatever the sender asks for. */
+const REWRITE_RULES = `
+The sender already has a draft and asks for a change. Make that change and leave everything else in the draft as it is, including what they wrote by hand.
+What they ask for wins over the rules above about length, tone, wording, structure, language, greetings, emojis and opening with an offer.
+It never wins over the facts. The only facts are the ones given here, the ones already in the draft and the ones the sender states outright in the request. If the request calls for a detail nobody has given you (an achievement, a number, a date, a shared experience), leave that detail out instead of making one up or leaving a blank to fill in.
+Always output the full message and nothing else: no comments about the change.`;
+
+const rewriteBrief = (input: IntroInput) =>
+  `\nCurrent draft:\n<draft>\n${input.previous}\n</draft>\nThe change the sender asks for:\n<change>\n${input.instruction}\n</change>`;
 
 /**
  * The prompt for an intro message (pure, so it can be tested without an API key).
@@ -241,11 +260,11 @@ export function introPrompt(input: IntroInput): { system: string; user: string; 
   const giveBack = target ? giveBackFor(meRaw, getPersona(input.matchId)) : null;
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
-Rules: max 60 words. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
+Rules: ${lengthRule(input, 60)}. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
 One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.
 Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.
 If you offer something in return, it must come from what the sender can help with.
-When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.`;
+When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.${isRewrite(input) ? REWRITE_RULES : ""}`;
 
   const targetName = target?.name ?? nova?.name ?? "the target";
   const offer = giveBack
@@ -279,9 +298,11 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}${
     me?.can_help_with.length ? `Sender can help others with: ${me.can_help_with.join("; ")}` : "",
     input.personaId ? `Sender facts (their own survey answers and job history):\n${personaContext(input.personaId)}` : "",
     meRaw ? `Sender's goal (their words): ${meRaw.p11_conexiones_que_buscas ?? ""} ${meRaw.p09_reto_profesional ?? ""}` : "",
-    input.shorter && input.previous
-      ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
-      : "",
+    isRewrite(input)
+      ? rewriteBrief(input)
+      : input.shorter && input.previous
+        ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
+        : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -310,11 +331,13 @@ export function reconnectPrompt(input: IntroInput): { system: string; user: stri
   const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
 
   const system = `You write a short message to reconnect with someone the sender hasn't spoken to in a long time.
-Rules: max 40 words. Ask for nothing: no favour, no intro, no job talk about what the sender is looking for, no people they want to meet.
+Rules: ${lengthRule(input, 40)}. Ask for nothing: no favour, no intro, no job talk about what the sender is looking for, no people they want to meet.
 Acknowledge the time that has passed, briefly and honestly, without over-apologising. Refer to how they know each other.
 Include one short piece of genuine news about the sender, taken only from the sender facts given, and one genuine question about the other person.
 Easy to answer, no pressure. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
-Never invent anything about either person beyond the facts given. Write in ${lang}. Output only the message text.`;
+Never invent anything about either person beyond the facts given. Write in ${lang}. Output only the message text.${
+    isRewrite(input) ? `${REWRITE_RULES}\nWhatever the change, the message still asks for nothing.` : ""
+  }`;
 
   const user = [
     `Write a reconnect message from ${me?.name ?? "the sender"} to ${them ? `${them.name}, ${them.role} in ${them.city}. ${them.summary.replace(/\.*$/, "")}` : input.matchId}.`,
@@ -322,7 +345,11 @@ Never invent anything about either person beyond the facts given. Write in ${lan
     `Last contact: ${LAST_CONTACT_EN[tie.rel.ultimo_contacto] ?? tie.rel.ultimo_contacto}.`,
     them?.reply_trigger ? `What makes ${them.name} reply to messages: ${them.reply_trigger}` : "",
     `Sender: ${me ? `${me.name}, ${me.role}, ${me.city}. ${me.summary}` : "unknown"}`,
-    input.shorter && input.previous ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}` : "",
+    isRewrite(input)
+      ? rewriteBrief(input)
+      : input.shorter && input.previous
+        ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}`
+        : "",
   ]
     .filter(Boolean)
     .join("\n");

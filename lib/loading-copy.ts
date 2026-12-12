@@ -49,11 +49,15 @@ export function introSteps(opts: {
   via?: string | null;
   giveBack?: boolean;
   shorter?: boolean;
+  /** Changing the draft in some other way they asked for. */
+  rewrite?: boolean;
   reconnect?: boolean;
+  /** This message is one of the demo's saved ones (any other change to it runs live). */
   demo?: boolean;
 }): string[] {
   if (opts.demo) return [opts.shorter ? "Loading the saved shorter version…" : "Loading the saved message…"];
   if (opts.shorter) return ["Making it shorter…"];
+  if (opts.rewrite) return ["Rewriting it with your change…"];
   if (opts.reconnect) return [`Writing a hello to ${opts.target}, no favours asked…`];
   const first = opts.via ? `Writing to ${opts.via} about ${opts.target}…` : `Writing your message to ${opts.target}…`;
   return opts.giveBack ? [first, "Opening with what you can offer…"] : [first];
