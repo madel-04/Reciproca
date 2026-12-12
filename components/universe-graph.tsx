@@ -6,10 +6,15 @@ import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject 
 import {
   CONTACT_RADIUS,
   GUIDE_PERCENTS,
+  MATCH_RADIUS_MAX,
   MATCH_RADIUS_MIN,
+  ZONE_PERCENTS,
+  ZONES_END,
+  closeness,
   fitView,
   matchPercent,
   matchRadius,
+  matchScale,
   placeCard,
   placeLabels,
   planetBox,
@@ -17,10 +22,11 @@ import {
   touch,
   type Box,
   type Label,
+  type Scale,
   type Side,
   type View,
 } from "@/lib/graph-layout";
-import { flightAt, flightsEnd, planFlights, type Flight } from "@/lib/graph-motion";
+import { SLIDE_MS, flightAt, flightsEnd, planFlights, scaleAt, slideScale, type Flight, type ScaleSlide } from "@/lib/graph-motion";
 import { PLANET_SCALE, planetSprite } from "@/lib/planet";
 import { CONTACT_COLOR, LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 
@@ -30,12 +36,13 @@ type GNode = {
   kind: "me" | "contact" | "match";
   color: string;
   group: string; // who they fly in with: your contacts, or their lens
-  r: number; // screen pixels, whatever the zoom
+  r: number; // screen pixels, whatever the zoom. For a match: the nearer, the larger
+  light: number; // 1 for a fully lit planet; the farther a match, the dimmer
   home: { x: number; y: number }; // their place on the graph
   fx: number; // where they are this frame, on their way there (lib/graph-motion.ts)
   fy: number;
   ringed?: boolean;
-  top?: boolean; // one of the strongest matches: larger, with a glow
+  top?: boolean; // one of the strongest matches: it glows
   matchId?: string;
   pct?: string | null; // "82%" for matches with a score
 };
@@ -53,8 +60,13 @@ type GLink = {
 const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Record<string, string>;
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
 const SPACE = "#03060C"; // --background in app/globals.css
-/** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
+/** Edge of the lit "Your network" disc, between your contacts and the nearest match. */
 const NETWORK_RADIUS = 140;
+/** A match's planet, from the farthest to the nearest: its radius in pixels and how lit it is. */
+const FAR = { r: 10, light: 0.5 };
+const NEAR = { r: 21, light: 1 };
+/** A wildcard with no score is off the scale, so its size and light say nothing about distance. */
+const UNSCORED = { r: 14, light: 0.9 };
 /** How far a top match glows, in planet radii. */
 const GLOW = 2.5;
 const WILDCARD_ANGLE = -Math.PI / 6;
@@ -108,24 +120,26 @@ export default function UniverseGraph(props: {
   const sheet = size.w < SHEET_BELOW;
   const planet = compact ? 0.7 : size.h < 400 ? 0.8 : 1;
   const data = useMemo(() => {
-    const me: GNode = { id: "me", name: props.meName, kind: "me", group: "me", color: "#7FD4FF", r: 10 * planet, ...fliesTo({ fx: 0, fy: 0 }) };
+    const me: GNode = { id: "me", name: props.meName, kind: "me", group: "me", color: "#7FD4FF", r: 10 * planet, light: 1, ...fliesTo({ fx: 0, fy: 0 }) };
     const nodes: GNode[] = [me];
     const links: GLink[] = [];
     const contacts = new Map<string, GNode>();
 
     props.contacts.forEach((c, i) => {
-      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 7 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
+      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 7 * planet, light: 1, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
       nodes.push(node);
       contacts.set(c.id, node);
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
       links.push({ source: me, target: node, color: "#F4F8FF", alpha: strong ? 0.5 : 0.28, width: strong ? 1.5 : 0.8, dashed: false });
     });
 
-    // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
-    // farthest (lib/graph-layout.ts). Live Nova wildcards sit by their Nova fit like
-    // everyone else; mock ones, with no fit, on the outer edge. Wildcards come last: one
+    // Distance from "You" encodes the match %: the strongest on screen is the closest and the
+    // weakest the farthest (lib/graph-layout.ts). Size and light say the same thing again, and
+    // nothing else. Live Nova wildcards sit by their Nova fit like everyone else; mock ones,
+    // with no fit, outside the zones. Wildcards come last: one
     // goes to the upper right and several spread around the right side, where there is
     // width to spare. Without any, the first match starts half a step from the top.
+    const orbits = matchScale(props.matches.map((m) => m.score));
     const n = props.matches.length;
     const step = (2 * Math.PI) / Math.max(n, 1);
     const wild = props.matches.filter((m) => m.lens === "wildcard").length;
@@ -133,19 +147,23 @@ export default function UniverseGraph(props: {
     const offset = wild ? lastWild + step : -Math.PI / 2 + step / 2;
     props.matches.forEach((m, i) => {
       const color = colorOf(m);
-      const top = props.top.has(m.id);
+      const pct = matchPercent(m.score);
+      const radius = matchRadius(m.score, orbits);
+      const near = closeness(radius);
+      const look = pct ? { r: FAR.r + (NEAR.r - FAR.r) * near, light: FAR.light + (NEAR.light - FAR.light) * near } : UNSCORED;
       const node: GNode = {
         id: `m:${m.id}`,
         name: m.name,
         kind: "match",
         group: m.lens,
         color,
-        r: (top ? 19 : m.lens === "wildcard" ? 15 : 13) * planet,
-        top,
+        r: look.r * planet,
+        light: look.light,
+        top: props.top.has(m.id),
         ringed: m.lens === "wildcard",
         matchId: m.id,
-        pct: matchPercent(m.score),
-        ...fliesTo(polar(i, n, matchRadius(m.score), offset)),
+        pct,
+        ...fliesTo(polar(i, n, radius, offset)),
       };
       nodes.push(node);
       const hops = m.warmPath?.hops ?? [];
@@ -160,8 +178,7 @@ export default function UniverseGraph(props: {
       // Nova people get no line at all: nobody in your network leads to them (#46).
     });
     const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source.id));
-    // Ring labels run between the last match and the first, so they never land on a node.
-    return { nodes, links, onPath, guideAngle: offset - step / 2 };
+    return { nodes, links, onPath, orbits };
   }, [props.meName, props.contacts, props.matches, props.top, planet]);
 
   /** How far the camera moved down to keep the open person above the sheet, to undo it later. */
@@ -188,9 +205,10 @@ export default function UniverseGraph(props: {
     return () => clearTimeout(t);
   }, [data, size.w, size.h, compact, area, overlays]);
 
-  const motion = useRef<{ data: typeof data | null; flights: Map<string, Flight>; end: number; still: boolean }>({
+  const motion = useRef<{ data: typeof data | null; flights: Map<string, Flight>; orbits: ScaleSlide | null; end: number; still: boolean }>({
     data: null,
     flights: new Map(),
+    orbits: null,
     end: 0,
     still: false,
   });
@@ -200,6 +218,11 @@ export default function UniverseGraph(props: {
     const flight = flights.get(id);
     return flight ? flightAt(flight, still ? Infinity : performance.now()) : { x: 0, y: 0, out: 1, landed: 1 };
   };
+  /** The scale this frame: the rings and zones slide together with the people. */
+  const orbitsNow = () => {
+    const { orbits, still } = motion.current;
+    return orbits ? scaleAt(orbits, still ? Infinity : performance.now()) : data.orbits;
+  };
   /** Puts everyone where they are this frame, and keeps the graph drawing until they have all landed. */
   const moveEveryone = () => {
     const now = performance.now();
@@ -208,7 +231,8 @@ export default function UniverseGraph(props: {
       m.data = data;
       m.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       m.flights = planFlights(m.flights, data.nodes.filter((n) => n.kind !== "me"), now);
-      m.end = m.still ? 0 : flightsEnd(m.flights);
+      m.orbits = slideScale(m.orbits, data.orbits, now);
+      m.end = m.still ? 0 : Math.max(flightsEnd(m.flights), m.orbits.moved + SLIDE_MS);
     }
     for (const n of data.nodes as NodeObject<GNode>[]) {
       const { x, y } = progress(n.id);
@@ -231,7 +255,11 @@ export default function UniverseGraph(props: {
     }
     const at = fgRef.current.graph2ScreenCoords(openNode.x ?? openNode.home.x, openNode.y ?? openNode.home.y);
     const before = cardSide.current?.id === openNode.id ? cardSide.current.side : undefined;
-    const { x, y, side } = placeCard({ ...at, r: openNode.r }, { w: el.offsetWidth, h: el.offsetHeight }, cardArea, overlays, before);
+    // Nor over "You" and the middle of the way there, where the % is, if another side has room.
+    const you = fgRef.current.graph2ScreenCoords(0, 0);
+    const middle = { x: (you.x + at.x) / 2, y: (you.y + at.y) / 2, r: 28 };
+    const distance = [planetBox({ ...you, r: 10 }), planetBox(middle)];
+    const { x, y, side } = placeCard({ ...at, r: openNode.r }, { w: el.offsetWidth, h: el.offsetHeight }, cardArea, overlays, before, distance);
     cardSide.current = { id: openNode.id, side };
     el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
   };
@@ -281,7 +309,11 @@ export default function UniverseGraph(props: {
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
+  /** Where the % goes on the line to whoever is selected, as a part of the way there. */
+  const distanceAt = useRef(0.5);
   const hl = props.highlight ?? props.open;
+  const hlNode: NodeObject<GNode> | undefined = hl ? data.nodes.find((n) => n.matchId === hl) : undefined;
+  const hlLink = hl ? data.links.find((l) => l.matchId === hl) : undefined;
   const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
 
   return (
@@ -331,9 +363,17 @@ export default function UniverseGraph(props: {
           const covered = overlays.map((o) => ({ l: left + o.l, r: left + o.r, t: top + o.t, b: top + o.b }));
           labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""], covered);
           const taken = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
-          drawGuides(ctx, scale, font, data.guideAngle, taken);
+          drawGuides(ctx, scale, orbitsNow());
+          if (!hlNode?.pct) return;
+          // Whoever you reach through a contact has no line from "You" yet, so they get one here.
+          // Nova people still get none (#46): for them, only their ring lights up.
+          drawDistance(ctx, scale, hlNode, progress(hlNode.id).landed, hlLink?.source.kind === "contact");
+          distanceAt.current = distanceSpot(hlNode, scale, taken);
         }}
-        onRenderFramePost={moveCard}
+        onRenderFramePost={(ctx, scale) => {
+          if (hlNode?.pct && hlLink) drawDistanceLabel(ctx, scale, font, hlNode, progress(hlNode.id).landed, distanceAt.current);
+          moveCard();
+        }}
         nodeLabel={() => ""}
         nodePointerAreaPaint={(n, color, ctx, scale) => {
           if (progress(n.id).out === 0) return;
@@ -367,7 +407,7 @@ export default function UniverseGraph(props: {
             const half = (r * PLANET_SCALE) / 2;
             ctx.save();
             ctx.translate(x, y);
-            ctx.globalAlpha = dim ? 0.5 : 1;
+            ctx.globalAlpha = dim ? Math.min(0.5, n.light) : n.light;
             if (n.top) {
               const g = ctx.createRadialGradient(0, 0, r * 0.9, 0, 0, r * GLOW);
               g.addColorStop(0, hexA(n.color, 0.7));
@@ -384,6 +424,16 @@ export default function UniverseGraph(props: {
               ctx.lineWidth = 1.25 / scale;
               ctx.strokeStyle = "rgba(244,248,255,0.85)";
               ctx.stroke();
+            }
+            if (n.light < 1) {
+              // Dimmer, not see-through: the line to them stops at their edge.
+              ctx.save();
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = SPACE;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0, 2 * Math.PI);
+              ctx.fill();
+              ctx.restore();
             }
             // Sprites are lit from the left, so turn each one to face the centre.
             ctx.rotate(Math.atan2(y, x));
@@ -441,50 +491,112 @@ const labelStyle = (kind: GNode["kind"]) =>
 /** Name and percentage, on two lines. */
 const MATCH_LABEL_HEIGHT = 33;
 
+/** How bright each zone is, from the inside out: the nearer, the more of your light it gets. */
+const ZONE_LIGHT = [0.25, 0.11, 0.04];
+
+const textBox = (x: number, y: number, width: number): Box => ({ l: x - width / 2 - 4, r: x + width / 2 + 4, t: y - 9, b: y + 9 });
+
 /**
- * What makes distance readable: your light over your own network, then a ring every 25%
- * of match strength, fainter the farther out it is.
+ * What makes distance readable: your light over your own network, then a zone for each kind
+ * of match, darker the farther out it is, with a ring where one becomes the next. All of it
+ * follows the same scale as the people (`orbits`). No words: each person says their own %.
  */
-function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[]) {
-  const free = (x: number, y: number, half: number) =>
-    !taken.some((b) => touch(b, { l: x * scale - half, r: x * scale + half, t: y * scale - 8, b: y * scale + 8 }));
+function drawGuides(ctx: CanvasRenderingContext2D, scale: number, orbits: Scale) {
   ctx.save();
+
+  const zones = ZONE_PERCENTS.map((downTo, i) => ({
+    from: Math.max(NETWORK_RADIUS, i ? matchRadius(ZONE_PERCENTS[i - 1] / 100, orbits) : 0),
+    to: Math.min(ZONES_END, matchRadius(downTo / 100, orbits)),
+    light: ZONE_LIGHT[i],
+  })).filter((zone) => zone.to > zone.from);
+  for (const { from, to, light } of zones) {
+    // The last of them fades into the dark instead of ending in a line that means nothing.
+    const fade = ctx.createRadialGradient(0, 0, MATCH_RADIUS_MAX - 40, 0, 0, ZONES_END);
+    fade.addColorStop(0, `rgba(127,212,255,${light})`);
+    fade.addColorStop(1, "rgba(127,212,255,0)");
+    ctx.beginPath();
+    ctx.arc(0, 0, to, 0, 2 * Math.PI);
+    ctx.arc(0, 0, from, 0, 2 * Math.PI, true);
+    ctx.fillStyle = fade;
+    ctx.fill();
+  }
+
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, NETWORK_RADIUS);
-  glow.addColorStop(0, "rgba(127,212,255,0.24)");
-  glow.addColorStop(1, "rgba(127,212,255,0.08)");
+  glow.addColorStop(0, "rgba(127,212,255,0.36)");
+  glow.addColorStop(1, "rgba(127,212,255,0.31)");
   ctx.beginPath();
   ctx.arc(0, 0, NETWORK_RADIUS, 0, 2 * Math.PI);
   ctx.fillStyle = glow;
   ctx.fill();
 
+  // Only the rings where there are people. They fade in and out as the scale slides.
+  const rings = GUIDE_PERCENTS.map((p, i) => {
+    const radius = matchRadius(p / 100, orbits);
+    const shown = Math.min((radius - NETWORK_RADIUS) / (MATCH_RADIUS_MIN - NETWORK_RADIUS), (ZONES_END - radius) / (ZONES_END - MATCH_RADIUS_MAX));
+    return { radius, shown: Math.min(1, shown), alpha: 0.5 - i * 0.08 };
+  }).filter((ring) => ring.shown > 0);
   ctx.lineWidth = 1 / scale;
-  GUIDE_PERCENTS.forEach((p, i) => {
+  for (const { radius, shown, alpha } of rings) {
     ctx.beginPath();
-    ctx.arc(0, 0, matchRadius(p / 100), 0, 2 * Math.PI);
-    ctx.strokeStyle = `rgba(244,248,255,${0.46 - i * 0.07})`;
+    ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+    ctx.strokeStyle = `rgba(244,248,255,${alpha * shown})`;
     ctx.stroke();
-  });
+  }
 
-  ctx.font = `500 ${12 / scale}px ${font}`;
+  ctx.restore();
+}
+
+/** The ring someone is on and, with `line`, how far that is from "You": dotted, since it isn't a path to them. */
+function drawDistance(ctx: CanvasRenderingContext2D, scale: number, n: NodeObject<GNode>, alpha: number, line: boolean) {
+  const x = n.x ?? 0;
+  const y = n.y ?? 0;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = n.color;
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.hypot(x, y), 0, 2 * Math.PI);
+  ctx.lineWidth = 7 / scale;
+  ctx.globalAlpha = alpha * 0.18;
+  ctx.stroke();
+  ctx.lineWidth = 1.75 / scale;
+  ctx.globalAlpha = alpha * 0.95;
+  ctx.stroke();
+  if (line) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(x, y);
+    ctx.lineWidth = 2.5 / scale;
+    ctx.lineCap = "round";
+    ctx.setLineDash([0, 7 / scale]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Where on the line the % covers nothing, as a part of the way there: the middle if it can be. */
+function distanceSpot(n: GNode, scale: number, taken: Box[]) {
+  const free = (part: number) => !taken.some((b) => touch(b, textBox(n.home.x * part * scale, n.home.y * part * scale, 44)));
+  return [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.74].find(free) ?? 0.5;
+}
+
+/** The % on the line from "You" to someone, over everything else. */
+function drawDistanceLabel(ctx: CanvasRenderingContext2D, scale: number, font: string, n: NodeObject<GNode>, alpha: number, part: number) {
+  const x = (n.x ?? 0) * part;
+  const y = (n.y ?? 0) * part;
+  const [w, h] = [46 / scale, 22 / scale];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+  ctx.fillStyle = SPACE;
+  ctx.fill();
+  ctx.lineWidth = 1.5 / scale;
+  ctx.strokeStyle = n.color;
+  ctx.stroke();
+  ctx.font = `600 ${13 / scale}px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.lineWidth = 6 / scale;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = SPACE; // masks the ring under the label
-  ctx.fillStyle = "rgba(244,248,255,0.82)";
-  const tight = (matchRadius(0.75) - matchRadius(1)) * scale < 32; // small panel: fewer labels
-  for (const p of GUIDE_PERCENTS) {
-    if (tight && p % 50 !== 0) continue;
-    const r = matchRadius(p / 100);
-    const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-    if (!free(x, y, 16)) continue;
-    ctx.strokeText(`${p}%`, x, y);
-    ctx.fillText(`${p}%`, x, y);
-  }
-  const y = -(NETWORK_RADIUS + MATCH_RADIUS_MIN) / 2; // between the disc and the 100% ring
-  if (!tight && free(0, y, 40)) {
-    ctx.fillStyle = "rgba(127,212,255,0.9)";
-    ctx.fillText("Your network", 0, y);
-  }
+  ctx.fillStyle = "#F4F8FF";
+  ctx.fillText(n.pct ?? "", x, y);
   ctx.restore();
 }
