@@ -6,10 +6,35 @@ type Edge = { to: string; rel: Relation; weight: number };
 
 const CERCANIA: Record<string, number> = { Fuerte: 1, Media: 0.7, "Débil": 0.3 };
 const CONFIANZA: Record<string, number> = { "Sí": 1, "Quizá": 0.7, No: 0.2 };
+// How you know each other: real shared work or life beats a one-off or online-only tie.
+const TIPO_RELACION: Record<string, number> = {
+  "Compañeros/as de trabajo ahora": 1,
+  "Excompañeros/as": 1,
+  "Compañeros/as de estudios": 0.95,
+  "Amigos/as o conocidos/as de la ciudad": 0.95,
+  "Cliente o proveedor": 0.9,
+  "Se conocieron en eventos o comunidades del sector": 0.9,
+  "Recruiter y candidato/a": 0.65,
+  "Contacto online sin trato": 0.5,
+};
+// When you last spoke: a recent tie is a warmer path than a dormant one.
+const ULTIMO_CONTACTO: Record<string, number> = {
+  "Este mes": 1,
+  "Hace 1-6 meses": 0.95,
+  "Hace 6-12 meses": 0.85,
+  "Hace 1-3 años": 0.7,
+  "Hace más de 3 años": 0.55,
+};
+const UNKNOWN_FACTOR = 0.8;
 
-/** 0–1: how comfortable is it to ask for help across this edge. */
+/** 0–1: how comfortable is it to ask for help across this edge (closeness × trust × relationship type × recency). */
 export function edgeWeight(r: Relation): number {
-  return (CERCANIA[r.cercania] ?? 0.3) * (CONFIANZA[r.confianza_para_pedir_ayuda] ?? 0.2);
+  return (
+    (CERCANIA[r.cercania] ?? 0.3) *
+    (CONFIANZA[r.confianza_para_pedir_ayuda] ?? 0.2) *
+    (TIPO_RELACION[r.tipo_relacion] ?? UNKNOWN_FACTOR) *
+    (ULTIMO_CONTACTO[r.ultimo_contacto] ?? UNKNOWN_FACTOR)
+  );
 }
 
 let adj: Map<string, Edge[]> | null = null;
@@ -51,8 +76,9 @@ function hop(id: string, via?: Edge): PathHop {
     : { id, name: name(id) };
 }
 
+// Thresholds lowered from 0.6 / 0.3 when type and recency joined edgeWeight, so the share of strong paths stays about the same.
 function strength(score: number): WarmPath["strength"] {
-  return score >= 0.6 ? "strong" : score >= 0.3 ? "medium" : "weak";
+  return score >= 0.5 ? "strong" : score >= 0.25 ? "medium" : "weak";
 }
 
 /**
