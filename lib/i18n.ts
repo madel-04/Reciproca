@@ -107,6 +107,7 @@ const en = {
     draft: "Draft intro",
     top: "Top match",
     viaNova: "via Nova",
+    whyReply: "Why they might reply",
     offer: "What you can offer",
   },
   intro: {
@@ -270,6 +271,7 @@ const es: Messages = {
     draft: "Redactar mensaje",
     top: "Muy afín",
     viaNova: "vía Nova",
+    whyReply: "Por qué podría responderte",
     offer: "Lo que puedes ofrecer",
   },
   intro: {
@@ -431,6 +433,7 @@ const ca: Messages = {
     draft: "Redactar missatge",
     top: "Molt afí",
     viaNova: "via Nova",
+    whyReply: "Per què et podria respondre",
     offer: "El que pots oferir",
   },
   intro: {
@@ -592,6 +595,7 @@ const it: Messages = {
     draft: "Scrivi un messaggio",
     top: "Molto affine",
     viaNova: "tramite Nova",
+    whyReply: "Perché potrebbe risponderti",
     offer: "Cosa puoi offrire",
   },
   intro: {
@@ -753,6 +757,7 @@ const fr: Messages = {
     draft: "Rédiger un message",
     top: "Très proche",
     viaNova: "via Nova",
+    whyReply: "Pourquoi on te répondrait",
     offer: "Ce que tu peux offrir",
   },
   intro: {
@@ -914,6 +919,7 @@ const pt: Messages = {
     draft: "Escrever mensagem",
     top: "Muito afim",
     viaNova: "via Nova",
+    whyReply: "Porque te pode responder",
     offer: "O que podes oferecer",
   },
   intro: {

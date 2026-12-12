@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowRight, Gift, Star, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowRight, ChevronDown, Gift, Star, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -88,7 +88,8 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
       {/* If it doesn't all fit, this part scrolls; their name and the button always show. */}
       <div className="min-h-0 space-y-3.5 overflow-y-auto p-4 max-md:space-y-2.5 max-md:py-3 shorter:space-y-2.5 shorter:py-2.5">
         <p className="type-body text-foreground/90">{tr(m.why)}</p>
-        {m.giveBack && <GiveBack text={tr(m.giveBack)} />}
+        {/* key: each person's chip starts closed. */}
+        {m.giveBack && <WhyReply key={m.id} text={tr(m.giveBack)} />}
         <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
           <Fact label={t.city}>{m.city}</Fact>
           <Fact label={t.path}>
@@ -143,17 +144,33 @@ function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean;
   );
 }
 
-/** What the user can offer this person first (give before you ask), set apart from the "why". */
-export function GiveBack({ text, className }: { text: string; className?: string }) {
+/**
+ * What the user can offer this person, behind a small chip so the card stays light. A gift,
+ * not a star (stars mean top matches) and not an "i" (nobody clicks it): it says what it opens.
+ */
+function WhyReply({ text }: { text: string }) {
   const t = useT().match;
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <p className={cn("type-body flex gap-2.5 rounded-xl border border-(--tone)/30 bg-(--tone)/8 px-3 py-2", className)}>
-      <Gift aria-hidden className="mt-0.5 size-4 shrink-0 text-(--tone)" />
-      <span>
-        <span className="type-label block text-(--tone)">{t.offer}</span>
-        {text}
-      </span>
-    </p>
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="type-caption flex w-fit items-center gap-1.5 rounded-full border border-(--tone)/35 px-2.5 py-1 font-medium text-(--tone) transition-colors outline-none hover:bg-(--tone)/10 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-(--tone)/12"
+      >
+        <Gift aria-hidden className="size-3.5" />
+        {t.whyReply}
+        <ChevronDown aria-hidden className={cn("size-3 opacity-70 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <p id={id} className="type-caption mt-1.5 animate-rise text-pretty text-foreground/90">
+          <span className="font-semibold text-(--tone)">{t.offer}:</span> {text}
+        </p>
+      )}
+    </div>
   );
 }
 

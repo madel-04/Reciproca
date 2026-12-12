@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { matchRadius, matchScale, polar } from "@/lib/graph-layout";
-import { FADE_MS, FLY_MS, GROUP_GAP_MS, SLIDE_MS, flightAt, flightsEnd, planFlights, scaleAt, slideScale, type Flyer } from "@/lib/graph-motion";
+import { polar } from "@/lib/graph-layout";
+import { FADE_MS, FLY_MS, GROUP_GAP_MS, SLIDE_MS, flightAt, flightsEnd, planFlights, type Flyer } from "@/lib/graph-motion";
 
 const at = (id: string, group: string, i: number, n: number, radius = 200): Flyer => {
   const { fx, fy } = polar(i, n, radius);
@@ -75,33 +75,5 @@ describe("a lens that arrives later", () => {
     const deg = (d: number): Flyer => ({ id: "x", group: "g", home: { x: Math.cos((d * Math.PI) / 180) * 100, y: Math.sin((d * Math.PI) / 180) * 100 } });
     const { from, to } = planFlights(planFlights(none, [deg(170)], 0), [deg(-170)], 10_000).get("x")!;
     expect(to.angle - from.angle).toBeCloseTo((20 * Math.PI) / 180);
-  });
-});
-
-describe("a new scale", () => {
-  const before = matchScale([1, 0.6]);
-  const after = matchScale([1, 0.6, 0.2]);
-
-  it("is there at once the first time, and stays put while nothing changes", () => {
-    const first = slideScale(null, before, 1000);
-    expect(scaleAt(first, 1000)).toEqual(before);
-    expect(slideScale(first, matchScale([1, 0.6]), 2000)).toBe(first);
-  });
-
-  it("moves the rings exactly as it moves the people on them", () => {
-    const person = (scale: typeof before) => [at("a", "other", 1, 3, matchRadius(0.6, scale))];
-    const flights = planFlights(planFlights(none, person(before), 0), person(after), 10_000);
-    const slide = slideScale(slideScale(null, before, 0), after, 10_000);
-    for (const t of [0, 100, 300, SLIDE_MS]) {
-      const { x, y } = flightAt(flights.get("a")!, 10_000 + t);
-      expect(Math.hypot(x, y)).toBeCloseTo(matchRadius(0.6, scaleAt(slide, 10_000 + t)));
-    }
-    expect(scaleAt(slide, 10_000 + SLIDE_MS)).toEqual(after);
-  });
-
-  it("carries on from where it is when it changes halfway", () => {
-    const slide = slideScale(slideScale(null, before, 0), after, 10_000);
-    const halfway = scaleAt(slide, 10_200);
-    expect(scaleAt(slideScale(slide, before, 10_200), 10_200)).toEqual(halfway);
   });
 });

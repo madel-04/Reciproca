@@ -2,9 +2,7 @@
 //
 // People fly out from "You" to their place one group at a time: your contacts, then the
 // matches lens by lens. Whoever is already there never flies again. When new people change
-// the spacing or the scale, they slide to their new place, and the guide rings with them.
-
-import type { Scale } from "./graph-layout";
+// the spacing, they slide around their orbit to make room.
 
 /** How long someone takes to fly from the centre to their place. */
 export const FLY_MS = 800;
@@ -26,21 +24,6 @@ const easeOut = (t: number) => 1 - (1 - clamp(t)) ** 3;
 function placeAt({ from, to, moved }: Flight, now: number): Place {
   const t = easeOut((now - moved) / SLIDE_MS);
   return { angle: from.angle + (to.angle - from.angle) * t, radius: from.radius + (to.radius - from.radius) * t };
-}
-
-/** The scale on its way from one to another. It moves like the people do, so the rings stay true to them. */
-export type ScaleSlide = { from: Scale; to: Scale; moved: number };
-
-export function scaleAt({ from, to, moved }: ScaleSlide, now: number): Scale {
-  const t = easeOut((now - moved) / SLIDE_MS);
-  return { at100: from.at100 + (to.at100 - from.at100) * t, at0: from.at0 + (to.at0 - from.at0) * t };
-}
-
-/** Sets off for a new scale from wherever it is now. The first one is there at once. */
-export function slideScale(before: ScaleSlide | null, to: Scale, now: number): ScaleSlide {
-  if (!before) return { from: to, to, moved: -Infinity };
-  if (before.to.at100 === to.at100 && before.to.at0 === to.at0) return before;
-  return { from: scaleAt(before, now), to, moved: now };
 }
 
 /**

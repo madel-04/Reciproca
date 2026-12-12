@@ -52,7 +52,7 @@ The guiding idea, visible in the code and the prompts, is **give before you ask*
 
 ### How it looks
 
-The results are presented as a "universe". The user sits at the centre, their existing contacts on an inner ring, and the recommended people on outer rings. The closer a person is to the centre, the stronger the match. Nearer planets are also larger and brighter, and the space around the user is lit in zones that get darker the farther out they are. Each person is drawn as a small planet, with one colour per search angle.
+The results are presented as a "universe". The user sits at the centre, their existing contacts on an inner ring, and the recommended people on outer rings. The closer a person is to the centre, the stronger the match. Each person is drawn as a small planet, with one colour per search angle.
 
 ### The data
 
@@ -154,7 +154,7 @@ Data files: kit JSON · data/profiles.json · data/demo/*.json · data/cache/ (n
 | Area | Module | Responsibility |
 |---|---|---|
 | Interface | `components/talent-universe.tsx` | Holds the state of the three steps and demo mode. |
-| | `components/universe-graph.tsx`, `lib/graph-layout.ts` | Draws the universe with a fixed layout: contacts on a ring of radius 110; matches between radius 170 (the strongest on screen) and 400 (the weakest). The rings and zones follow the same scale. |
+| | `components/universe-graph.tsx`, `lib/graph-layout.ts` | Draws the universe with a fixed layout: contacts on a ring of radius 110; matches between radius 170 (100% match) and 400 (0%). |
 | | `components/match-card.tsx`, `components/intro-panel.tsx` | Person cards and the message panel. |
 | | `lib/galaxy.ts`, `lib/galaxy.worker.ts`, `lib/planet.ts` | Animated galaxy background and planet drawings. |
 | | `lib/dictation.ts`, `components/voice-input.tsx` | Voice input. |
@@ -292,7 +292,7 @@ When Nova is configured, `lib/nova.ts` searches the Nova Recruiter platform:
 How Nova people appear:
 
 - Names are shortened to first name and last initial, like the dataset.
-- They sit at the distance that matches **Nova's own fit percentage**, with no line from "You" (they are outside the user's network), a ringed planet and a "via Nova" badge. Hovering the percentage explains where it comes from.
+- They sit on the ring that matches **Nova's own fit percentage**, with no line from "You" (they are outside the user's network), a ringed planet and a "via Nova" badge. Hovering the percentage explains where it comes from.
 - Claude writes one sentence on why each person could help, using **only** the facts Nova returned (job title, company, headline, city, years of experience, education). It does not reorder them. If Claude is unavailable, a plain sentence is written in code.
 
 **Fallback.** Three built-in example profiles are shown, chosen by keywords in the goal, when Nova is not configured, fails, finds nobody above 60%, or takes longer than 8 seconds. A slow search keeps running and is stored, so the next identical request gets the live result. The example profiles have no percentage and sit on the outer edge. Demo bundles always use them.
