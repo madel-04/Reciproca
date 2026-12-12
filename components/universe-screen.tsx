@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChevronUp, List, Loader2, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
@@ -133,7 +133,21 @@ export function UniverseScreen(props: {
             {/* One bar, with nothing drawn around each lens: with all of them on, which is how it
                 starts, five buttons side by side were more noise than the graph. */}
             <div className="glass relative flex flex-wrap items-center rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full">
-              {lensBar ? (
+              {/* Folds the colour types only: "See all" stays, so the list is always one click away.
+                  At their outer edge, pointing the way they go. */}
+              <button
+                type="button"
+                aria-expanded={lensBar}
+                aria-controls="lens-bar"
+                aria-label={lensBar ? t.hideLenses : t.showLenses}
+                title={lensBar ? t.hideLenses : t.showLenses}
+                onClick={() => setLensBar((on) => !on)}
+                className="type-caption flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground"
+              >
+                {lensBar ? <ChevronRight aria-hidden className="size-4" /> : <ChevronLeft aria-hidden className="size-4" />}
+                {!lensBar && <span className="pr-1">{t.showLenses}</span>}
+              </button>
+              {lensBar && (
               <div id="lens-bar" className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
                 {LENSES.map((l) => (
                   <Toggle
@@ -154,16 +168,6 @@ export function UniverseScreen(props: {
                   />
                 )}
               </div>
-              ) : (
-                <button
-                  type="button"
-                  aria-expanded={false}
-                  aria-controls="lens-bar"
-                  onClick={() => setLensBar(true)}
-                  className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground max-md:w-full"
-                >
-                  <SlidersHorizontal aria-hidden className="size-4" /> {t.showLenses}
-                </button>
               )}
               {(listed.length > 0 || listOpen) && (
                 <>
@@ -179,19 +183,6 @@ export function UniverseScreen(props: {
                     <List aria-hidden className="size-4 text-muted-foreground" /> {listOpen ? t.hideList : t.seeAll(listed.length)}
                   </button>
                 </>
-              )}
-              {lensBar && (
-                <button
-                  type="button"
-                  aria-expanded
-                  aria-controls="lens-bar"
-                  aria-label={t.hideLenses}
-                  title={t.hideLenses}
-                  onClick={() => setLensBar(false)}
-                  className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground"
-                >
-                  <ChevronUp aria-hidden className="size-4" />
-                </button>
               )}
             </div>
           </div>
