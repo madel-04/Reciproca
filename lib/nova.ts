@@ -50,5 +50,7 @@ export async function findWildcard(input: { goal: string; gaps: Gap[]; personaId
     why: `Outside your network entirely: ${pick.angle}.`,
     warmPath: null,
     source: "nova",
+    score: null, // outside the dataset: no evidence to score
+
   };
 }

@@ -3,6 +3,7 @@
 import { MapPin, MessageSquarePlus, Route } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
 
 const STRENGTH_LABEL = { strong: "Warm", medium: "Lukewarm", weak: "Cool" } as const;
@@ -22,6 +23,7 @@ export function MatchCard(props: {
   const m = props.match;
   const meta = lensMeta(m);
   const hops = m.warmPath?.hops ?? [];
+  const pct = matchPercent(m.score);
 
   return (
     <article
@@ -38,12 +40,19 @@ export function MatchCard(props: {
           <h3 className="truncate text-base font-semibold">{m.name}</h3>
           <p className="truncate text-sm text-muted-foreground">{m.role}</p>
         </div>
-        <span
-          className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium"
-          style={{ color: meta.color, borderColor: `${meta.color}55`, background: `${meta.color}12` }}
-        >
-          {meta.label}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {pct && (
+            <span className="text-sm font-semibold tabular-nums" style={{ color: meta.color }} title="Match strength, computed in code">
+              {pct}
+            </span>
+          )}
+          <span
+            className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+            style={{ color: meta.color, borderColor: `${meta.color}55`, background: `${meta.color}12` }}
+          >
+            {meta.label}
+          </span>
+        </div>
       </div>
 
       <p className="text-sm leading-relaxed">{m.why}</p>

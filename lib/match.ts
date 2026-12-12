@@ -102,6 +102,16 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
   return out;
 }
 
+/**
+ * Match strength 0–1 per candidate: its score relative to the strongest candidate in the
+ * same pool (best = 1). Interim measure until evidence-based scoring replaces the keyword
+ * score; computed in code so the order and the graph never depend on Claude.
+ */
+export function matchStrengths(candidates: Candidate[]): Map<string, number> {
+  const best = Math.max(0, ...candidates.map((c) => c.score));
+  return new Map(candidates.map((c) => [c.profile.id, best > 0 ? Math.round((c.score / best) * 100) / 100 : 0]));
+}
+
 const LENS_ORDER: Lens[] = ["other", "been", "unusual"];
 
 /**
