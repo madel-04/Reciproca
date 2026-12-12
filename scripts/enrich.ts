@@ -60,10 +60,11 @@ async function enrichOne(id: string): Promise<Profile> {
         user: `Survey row and career history:\n\n${personaContext(id)}`,
         maxTokens: 4000,
       });
+      const { role_en, ...rest } = out;
       return {
         ...baseProfile(raw),
-        ...out,
-        role: out.role_en,
+        ...rest,
+        role: role_en || baseProfile(raw).role,
         unusual_path_score: Math.max(0, Math.min(3, Math.round(out.unusual_path_score))),
         enriched: true,
       };
@@ -85,10 +86,9 @@ async function main() {
   const { personas } = loadData();
   fs.mkdirSync(CACHE_DIR, { recursive: true });
 
-  const ids = (only.length ? only : personas.map((p) => p.id)).filter(
-    (id) => force || !fs.existsSync(path.join(CACHE_DIR, `${id}.json`)),
-  );
-  console.log(`Model ${MODEL}. ${ids.length} to enrich (${personas.length - ids.length} cached). Concurrency ${CONCURRENCY}.`);
+  const requested = only.length ? only : personas.map((p) => p.id);
+  const ids = requested.filter((id) => force || !fs.existsSync(path.join(CACHE_DIR, `${id}.json`)));
+  console.log(`Model ${MODEL}. ${ids.length} to enrich (${requested.length - ids.length} already cached). Concurrency ${CONCURRENCY}.`);
 
   let done = 0;
   const failed: string[] = [];
