@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { VOICE_LANGS } from "@/lib/dictation";
 import { introPrompt, reconnectPrompt } from "@/lib/engine";
-import { isSiteLang, SITE_LANGS, siteLangOf, voiceLangFor, writeIn } from "@/lib/site-language";
+import { browserLang, isSiteLang, SITE_LANGS, siteLangOf, voiceLangFor, writeIn } from "@/lib/site-language";
 
 describe("site language", () => {
   it("has one page language for each voice language, and maps both ways", () => {
     expect(SITE_LANGS).toHaveLength(VOICE_LANGS.length);
     for (const l of SITE_LANGS) expect(siteLangOf(voiceLangFor(l))).toBe(l);
     expect(voiceLangFor("en")).toBe("en-US");
+  });
+
+  it("starts in the browser's language: the first one it speaks, else English", () => {
+    expect(browserLang(["fr-FR", "en-US"])).toBe("fr");
+    expect(browserLang(["pt-BR"])).toBe("pt");
+    expect(browserLang(["CA"])).toBe("ca");
+    expect(browserLang(["de-DE", "it-IT"])).toBe("it");
+    expect(browserLang(["de-DE", "ja"])).toBe("en");
+    expect(browserLang([])).toBe("en");
   });
 
   it("accepts only the languages it knows", () => {
