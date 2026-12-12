@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,8 @@ export function lensMeta(m: Match) {
 export function MatchCard(props: {
   match: Match;
   open: boolean;
+  /** One of the strongest matches, the ones that glow in the graph. */
+  top: boolean;
   /** Hovered here or in the graph. */
   active: boolean;
   /** Position in the list, for the staggered entrance. */
@@ -59,7 +61,14 @@ export function MatchCard(props: {
         >
           <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
           <span className="min-w-0 flex-1">
-            <span className="type-card block truncate">{m.name}</span>
+            <span className="flex items-center gap-2">
+              <span className="type-card truncate">{m.name}</span>
+              {props.top && (
+                <span className="type-caption flex shrink-0 items-center gap-1 rounded-full bg-foreground/14 px-2 leading-5 font-semibold">
+                  <Star aria-hidden className="size-3 fill-current" /> Top match
+                </span>
+              )}
+            </span>
             <span className={cn("type-caption block font-normal text-muted-foreground", !props.open && "truncate")}>{m.role}</span>
           </span>
           <span className="type-body font-semibold text-(--tone) tabular-nums" title={pct ? "Match strength, computed in code" : undefined}>
