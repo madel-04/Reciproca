@@ -105,14 +105,18 @@ export function UniverseScreen(props: {
         data-view="area"
         className="pointer-events-none absolute inset-x-0 top-(--header-height) bottom-0 flex flex-col gap-3 px-4 pt-3 pb-4 md:px-6 md:pb-5 shorter:pt-2 shorter:md:pb-3"
       >
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        {/* In reverse: when they don't fit on one line, the buttons stay on top and the title goes
+            below them, in a corner the graph leaves free. */}
+        <div className="flex flex-wrap-reverse items-end justify-between gap-x-6 gap-y-3 shorter:gap-y-1.5">
           {/* A phone has no room to spare: there the graph speaks for itself. */}
-          <div data-view="overlay" className="min-w-0 flex-1 basis-60 max-md:sr-only md:pt-1 md:pl-2">
-            <h1 className="type-lead">People who already solved it.</h1>
-            <p className="type-caption text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
+          <div className="min-w-0 flex-1 basis-60 max-md:sr-only md:pt-1 md:pl-2">
+            <div data-view="overlay" className="w-fit max-w-[24.5rem] shorter:max-w-[16.5rem]">
+              <h1 className="type-lead">People who already solved it.</h1>
+              <p className="type-caption text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
+            </div>
           </div>
 
-          <div data-view="controls" className="pointer-events-auto flex flex-wrap items-center gap-2 max-md:w-full">
+          <div data-view="controls" className="pointer-events-auto flex flex-wrap items-center gap-2 max-md:w-full md:ml-auto">
             <div className="glass relative grid grid-cols-2 gap-1 rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full md:flex" role="group" aria-label="Lenses">
               {LENSES.map((l) => (
                 <Toggle
