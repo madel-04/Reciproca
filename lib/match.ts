@@ -47,14 +47,25 @@ const GOAL_OFFER_BOOST = 1.25; // × when one of their P22 offers serves one of 
 // Reach only boosts someone who is already relevant (multipliers, never added points).
 const WARM_PATH_BOOST = 0.3; // × (1 + 0.3 × path score), at most × 1.3
 const SAME_CITY_BOOST = 1.1;
+// Other industries (Space): weaker reach, so path/city don't drown out cross-universe problem fit.
+const OTHER_WARM_PATH_BOOST = 0.15; // at most × 1.15
+const OTHER_SAME_CITY_BOOST = 1.05;
+/** Soft downrank when role wording is too similar (Space should feel like another universe). */
+function roleSimilarityPenalty(me: Profile | undefined, them: Profile): number {
+  if (!me) return 1;
+  const sim = overlap(bag(me.role), bag(them.role));
+  if (sim <= 0) return 1;
+  return 1 - Math.min(0.5, sim); // up to ×0.5 for near-identical roles
+}
 
 /**
  * Score every profile for one lens (unsorted, no limit).
  *  - other:   solved the same problem, but in a different area than the user
  *  - been:    lived a similar situation (cambios_recientes / situations_lived / history)
  *  - unusual: made unusual career changes (unusual_path_score, career_pivots)
- * Every lens adds the same relevance score (who they are + what they offer), then reach
- * (warm path, same city) multiplies the total, so relevance decides and reach breaks ties.
+ * Been / unusual add the shared relevance score (who they are + what they offer), then reach
+ * (warm path, same city) multiplies the total. Other industries skips role/sector "who"
+ * (that pulls same-bubble people) and uses weaker reach multipliers instead.
  */
 type ShortlistOpts = {
   lens: Lens;
@@ -92,10 +103,20 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
 
     const solved = overlap(query, bag(p.problems_solved, p.transferable_skills, p.can_help_with, p.mentoring_topic));
 
-    if (opts.lens === "other") {
+    const offers = overlap(query, bag(p.can_help_with, p.mentoring_topic));
+    const servesMyGoal = giveBackFor(raw, meRaw); // what THEY can offer the user (P22 × P10)
+    const space = opts.lens === "other";
+
+    if (space) {
       if (me && p.area === me.area) continue; // must be a different universe
+      // Problem fit only — role/sector "who" is skipped so Space stays cross-bubble.
       score = solved * 3;
       if (solved > 0) reasons.push("solved a similar problem");
+      const rolePenalty = roleSimilarityPenalty(me, p);
+      if (rolePenalty < 1) {
+        score *= rolePenalty;
+        reasons.push("similar role (downranked)");
+      }
     } else if (opts.lens === "been") {
       const lived = overlap(
         new Set([...query, ...mySituation]),
@@ -108,13 +129,14 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
       if (p.unusual_path_score >= 2) reasons.push("unusual career path");
     }
 
-    // Relevance, the same for every lens.
-    const who = overlap(wantWho, bag(p.role, p.sector, p.summary));
-    const offers = overlap(query, bag(p.can_help_with, p.mentoring_topic));
-    const servesMyGoal = giveBackFor(raw, meRaw); // what THEY can offer the user (P22 × P10)
-    score += who * WHO_WEIGHT + offers * OFFER_WEIGHT;
-    if (who > 0) reasons.push("the kind of person you want to meet");
-    if (offers > 0) reasons.push("offers help with your gaps");
+    // Been / unusual: shared relevance (who + offer). Space already scored problem fit above;
+    // offer keywords are inside `solved`, so we only keep the P22×P10 multiplier there.
+    if (!space) {
+      const who = overlap(wantWho, bag(p.role, p.sector, p.summary));
+      score += who * WHO_WEIGHT + offers * OFFER_WEIGHT;
+      if (who > 0) reasons.push("the kind of person you want to meet");
+      if (offers > 0) reasons.push("offers help with your gaps");
+    }
     // Most people offer CV reviews or interview prep, so this is a multiplier: it boosts
     // someone who already fits and never turns a zero-fit candidate into a match.
     if (servesMyGoal && score > 0) {
@@ -123,13 +145,14 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
     }
 
     if (me && p.city === me.city) {
-      score *= SAME_CITY_BOOST;
+      score *= space ? OTHER_SAME_CITY_BOOST : SAME_CITY_BOOST;
       reasons.push("same city");
     }
     if (opts.personaId) {
       const path = warmPath(opts.personaId, p.id);
       if (path) {
-        score *= 1 + WARM_PATH_BOOST * path.score;
+        const pathBoost = space ? OTHER_WARM_PATH_BOOST : WARM_PATH_BOOST;
+        score *= 1 + pathBoost * path.score;
         reasons.push(`warm path (${path.strength})`);
       }
     }
