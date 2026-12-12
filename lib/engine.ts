@@ -1,7 +1,8 @@
 // Core product logic shared by the API routes and scripts/build-demo.ts. Server-only.
 import { z } from "zod";
-import { askJSON, askText, hasApiKey } from "./claude";
+import { askJSON, askText, hasApiKey, streamJSON } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
+import { completedGaps } from "./gap-stream";
 import { giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
@@ -50,9 +51,21 @@ function networkContext(personaId: string): string {
   return lines.join("\n");
 }
 
-export async function getGaps(input: { goal: string; have: string; personaId?: string | null }): Promise<GapsResponse> {
+/** Most gaps shown. */
+export const MAX_GAPS = 4;
+const GapItemSchema = GapsSchema.shape.gaps.element;
+
+type GapsInput = { goal: string; have: string; personaId?: string | null };
+
+/**
+ * The gaps, streamed: `onGap` gets each gap as soon as Claude has finished writing it
+ * (ids g1…g4, in order). Resolves with the full answer, which is the one to keep: it is
+ * schema-checked and also holds the "overlooked" line.
+ */
+export async function streamGaps(input: GapsInput, onGap: (gap: Gap) => void = () => {}): Promise<GapsResponse> {
   const ctx = input.personaId ? personaContext(input.personaId) : "";
-  const out = await askJSON(GapsSchema, {
+  let sent = 0;
+  const out = await streamJSON(GapsSchema, {
     system: GAPS_SYSTEM,
     user: [
       `Goal: ${input.goal}`,
@@ -60,11 +73,25 @@ export async function getGaps(input: { goal: string; have: string; personaId?: s
       ctx ? `\nTheir real survey data (Spanish, use it as evidence):\n${ctx}` : "",
       input.personaId ? `\nTheir network:\n${networkContext(input.personaId)}` : "",
     ].join("\n"),
+    onText: (snapshot) => {
+      const done = completedGaps(snapshot);
+      while (sent < Math.min(done.length, MAX_GAPS)) {
+        const gap = GapItemSchema.safeParse(done[sent]);
+        if (!gap.success) return; // the final answer still carries it
+        sent++;
+        onGap({ ...gap.data, id: `g${sent}` });
+      }
+    },
   });
   return {
-    gaps: out.gaps.slice(0, 4).map((g, i) => ({ ...g, id: `g${i + 1}` })),
+    gaps: out.gaps.slice(0, MAX_GAPS).map((g, i) => ({ ...g, id: `g${i + 1}` })),
     overlooked: out.overlooked,
   };
+}
+
+/** The gaps in one go (scripts, and anything that doesn't need them as they arrive). */
+export function getGaps(input: GapsInput): Promise<GapsResponse> {
+  return streamGaps(input);
 }
 
 // ---------- Matches ----------
