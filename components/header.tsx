@@ -26,8 +26,11 @@ export function Header(props: {
   const current = props.demoActive ? props.demoPersona : null;
   const t = useT().header;
   return (
-    <div className="sticky top-0 z-30 h-(--header-height) shrink-0 px-4 pt-4 shorter:pt-2.5 lg:px-6">
-      <header className="glass relative mx-auto grid h-15 shorter:h-13 max-w-[80rem] grid-cols-[1fr_auto] items-center rounded-full! pr-2.5 pl-5 sm:grid-cols-[1fr_auto_1fr]">
+    // No bar behind it: the parts float in the corners of the window, with a little shade where the
+    // galaxy passes under them. It scrolls away with the page, so no content slides beneath it, and
+    // the space between the parts lets clicks through to the Universe graph.
+    <div className="pointer-events-none relative z-30 h-(--header-height) shrink-0 bg-linear-to-b from-background/80 to-transparent px-4 pt-4 shorter:pt-2.5 md:px-6">
+      <header className="grid h-15 shorter:h-13 grid-cols-[1fr_auto] items-center gap-x-4 *:pointer-events-auto md:grid-cols-[1fr_auto_1fr] md:pl-2">
         <button
           onClick={() => props.onStep("goal")}
           aria-label={t.home}
@@ -36,27 +39,9 @@ export function Header(props: {
           <Wordmark compact={props.demoActive} />
         </button>
 
-        <nav aria-label={t.stepsLabel} className="hidden items-center gap-1 sm:flex">
-          {STEPS.map((s) => {
-            const current = props.step === s;
-            return (
-              <button
-                key={s}
-                disabled={!props.reachable[s]}
-                aria-current={current ? "step" : undefined}
-                onClick={() => props.onStep(s)}
-                className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:text-foreground/55",
-                  current ? "bg-foreground/12 text-foreground" : "text-muted-foreground enabled:hover:text-foreground",
-                )}
-              >
-                {t.steps[s]}
-              </button>
-            );
-          })}
-        </nav>
+        <Steps step={props.step} reachable={props.reachable} onStep={props.onStep} />
 
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex items-center justify-end gap-4 justify-self-end">
           {props.demoActive && (
             <span className="type-caption flex items-center gap-2 whitespace-nowrap text-muted-foreground sm:max-lg:hidden">
               <span className="size-1.5 rounded-full bg-[var(--wildcard)]" />
@@ -69,6 +54,63 @@ export function Header(props: {
         </div>
       </header>
     </div>
+  );
+}
+
+/**
+ * Where you are on the way: done, current and still to come. These are steps, not pages, so only
+ * the ones you've reached can be clicked; the rest are plain text.
+ */
+function Steps(props: { step: Step; reachable: Record<Step, boolean>; onStep: (s: Step) => void }) {
+  const t = useT().header;
+  const at = STEPS.indexOf(props.step);
+  return (
+    <nav aria-label={t.stepsLabel} className="hidden md:block">
+      <ol className="flex items-center">
+        {STEPS.map((s, i) => {
+          const done = i < at;
+          const current = i === at;
+          const inside = (
+            <>
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-6 place-items-center rounded-full border text-xs font-semibold tabular-nums transition-colors duration-300",
+                  current
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : done
+                      ? "border-primary/70 bg-primary/15 text-primary"
+                      : "border-foreground/40",
+                )}
+              >
+                {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+              </span>
+              {t.steps[s]}
+            </>
+          );
+          const look = "flex items-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors";
+          return (
+            <li key={s} className="flex items-center">
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className={cn("mx-2.5 h-px w-4 transition-colors duration-300 xl:mx-3.5 xl:w-12", i <= at ? "bg-primary/70" : "bg-foreground/30")}
+                />
+              )}
+              {!current && props.reachable[s] ? (
+                <button type="button" onClick={() => props.onStep(s)} className={cn(look, "py-2 text-muted-foreground hover:text-foreground")}>
+                  {inside}
+                </button>
+              ) : (
+                <span aria-current={current ? "step" : undefined} className={cn(look, "py-2", current ? "text-foreground" : "text-foreground/60")}>
+                  {inside}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
