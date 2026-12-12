@@ -7,29 +7,29 @@
       {
         "type": "people",
         "title": "Heads of production building series crews in Madrid",
-        "why": "You said fiction heads of production always call their usual people, and your CVs and LinkedIn messages got no reply.",
+        "why": "You said series production heads hire their usual people, and your CVs and LinkedIn messages to fiction producers got no reply.",
         "id": "g1"
       },
       {
         "type": "access",
-        "title": "A warm way into Brújula Media's production team",
-        "why": "You haven't had a single reply from fiction companies, and a former Brújula insider sits in your network through Lucía.",
+        "title": "A warm way into Brújula Media and Panbarel",
+        "why": "You have a target list of two companies, but cold CVs got nothing and nobody there knows your name yet.",
         "id": "g2"
       },
       {
-        "type": "access",
-        "title": "A warm way into Panbarel's production team",
-        "why": "Cold CVs got you nothing, yet Joaquín G. used to work at Panbarel and could tell you who builds their crews.",
+        "type": "knowledge",
+        "title": "How series crews are really assembled and staffed",
+        "why": "You know events and theatre, but not how fiction production teams pick a trusted second or who gets called first.",
         "id": "g3"
       },
       {
         "type": "visibility",
-        "title": "Proof you're a reliable second in fiction",
-        "why": "Your experience is events, music videos and theatre, so fiction coordinators have no evidence yet that you can run a series crew.",
+        "title": "Fiction producers seeing your work and reliability",
+        "why": "Your best results came from short film screenings and the drinks afterwards, but your events and theatre work isn't visible to fiction producers.",
         "id": "g4"
       }
     ],
-    "overlooked": "You might be overlooking Marcos P., the TV production manager and ex-Brújula, plus Joaquín G. at Panbarel: even though Marcos is a weak tie, a short, direct message saying what you need and by when matches how you like to be contacted yourself."
+    "overlooked": "You might be overlooking Joaquín G., who used to work at Panbarel Producciones and sits in your network as someone you could ask, plus Marcos P., a TV production manager who used to work at Brújula Media and can be reached through Lucía V."
   },
   "matches": {
     "other": {
@@ -104,10 +104,10 @@
           "city": "San Sebastián",
           "area": "Hostelería, turismo y ocio",
           "lens": "other",
-          "why": "You both depend on word-of-mouth hiring: Koldo built a 25-year kitchen career on trusted peers who call him first, so he can tell you how to become that person on a crew.",
+          "why": "Your problem is being the trusted second in a closed hiring circle. Koldo built 25 years of kitchen work through word-of-mouth, and can explain how crews get called by name.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.29,
+          "score": 0.4,
           "giveBack": "Offer them work or projects: they want to change jobs."
         },
         {
@@ -117,7 +117,7 @@
           "city": "Madrid",
           "area": "Salud",
           "lens": "other",
-          "why": "Ignacio won referrals by meeting local professionals in person without feeling salesy, which is your problem of getting fiction heads of production to notice you after ignored cold CVs.",
+          "why": "You need fiction producers to meet you in person, not just read a CV. Ignacio got referrals by meeting local professionals face to face without feeling like a salesperson, and he's in Madrid.",
           "warmPath": {
             "hops": [
               {
@@ -145,7 +145,7 @@
             "strength": "medium"
           },
           "source": "dataset",
-          "score": 0.45,
+          "score": 0.41,
           "giveBack": "Offer them work or projects: they want to find clients."
         },
         {
@@ -155,7 +155,7 @@
           "city": "Madrid",
           "area": "Finanzas y seguros",
           "lens": "other",
-          "why": "Julien broke into a closed, referral-only field through warm introductions after relocating; he can show how to get that first intro at Brújula or Panbarel, and you can offer work.",
+          "why": "You're trying to enter a closed, referral-only circle in Madrid. Julien broke into one through warm introductions and built visibility by publishing; you can offer him work or projects.",
           "warmPath": {
             "hops": [
               {
@@ -183,34 +183,85 @@
             "strength": "medium"
           },
           "source": "dataset",
-          "score": 0.52,
+          "score": 0.43,
           "giveBack": "Offer them work or projects: they want to change jobs."
         },
         {
-          "id": "R056",
-          "name": "Clara B.",
-          "role": "Medical Science Liaison (MSL)",
-          "city": "Barcelona",
-          "area": "Salud",
+          "id": "R186",
+          "name": "Agustina S.",
+          "role": "International remote recruiter (bilingual and customer service profiles)",
+          "city": "Santa Cruz de Tenerife",
+          "area": "Marketing y RR. HH.",
           "lens": "other",
-          "why": "Clara entered a referral-driven, closed-network industry from a non-traditional background using one personal referral, the route you need into fiction production.",
-          "warmPath": null,
+          "why": "She finds candidates through community groups and personalised outreach, a view from the hiring side of how people get picked. You can introduce her to people you know who are hiring.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R097",
+                "name": "Claudia G.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid",
+                "label": "Cultura, medios y diseño en Madrid, since 2019"
+              },
+              {
+                "id": "R186",
+                "name": "Agustina S.",
+                "cercania": "Débil",
+                "confianza": "Quizá",
+                "contexto": "Worked together at Marenta Hoteles until 2024",
+                "label": "Worked together at Marenta Hoteles until 2024",
+                "hidden": true
+              }
+            ],
+            "score": 0.083349,
+            "strength": "weak"
+          },
           "source": "dataset",
-          "score": 0.44,
-          "giveBack": "Introduce them to people in your network: they want to gain visibility."
+          "score": 0.41,
+          "giveBack": "Introduce them to people in your network: they want to hire people."
         },
         {
-          "id": "R152",
-          "name": "Óscar P.",
-          "role": "Account Executive at a SaaS startup",
-          "city": "Madrid",
-          "area": "Tecnología",
+          "id": "R041",
+          "name": "Rocío M.",
+          "role": "Financial advisor (self-employed agent)",
+          "city": "Sevilla",
+          "area": "Finanzas y seguros",
           "lens": "other",
-          "why": "Óscar got hired in Madrid with no local track record and built a network from zero, like proving yourself to fiction coordinators who don't know you; you can introduce people.",
-          "warmPath": null,
+          "why": "Rocío found that free talks attract clients better than events and built visibility through a local association. That could show you how to make your work visible to producers.",
+          "warmPath": {
+            "hops": [
+              {
+                "id": "R076",
+                "name": "Sergio T."
+              },
+              {
+                "id": "R097",
+                "name": "Claudia G.",
+                "cercania": "Media",
+                "confianza": "Sí",
+                "contexto": "Cultura, medios y diseño en Madrid",
+                "label": "Cultura, medios y diseño en Madrid, since 2019"
+              },
+              {
+                "id": "R041",
+                "name": "Rocío M.",
+                "cercania": "Débil",
+                "confianza": "No",
+                "contexto": "LinkedIn u otra red",
+                "label": "LinkedIn, since 2023"
+              }
+            ],
+            "score": 0.014458499999999999,
+            "strength": "weak"
+          },
           "source": "dataset",
           "score": 0.39,
-          "giveBack": "Introduce them to people in your network: they want to meet people in their city."
+          "giveBack": "Offer them work or projects: they want to find clients."
         }
       ],
       "wildcard": {
@@ -380,7 +431,7 @@
           "city": "Madrid",
           "area": "Cultura, medios y diseño",
           "lens": "been",
-          "why": "You want to move from events and music videos into fiction; Irene went from assistant to head of production in a new industry via short contracts, and can introduce you through Adrián L.",
+          "why": "You'd talk to someone in Madrid who moved from outside film to head of production through short contracts and saying yes to small jobs, exactly the route to becoming a trusted second; Adrián L. can introduce you.",
           "warmPath": {
             "hops": [
               {
@@ -410,19 +461,6 @@
           "source": "dataset",
           "score": 1,
           "giveBack": "Introduce them to people in your network: they want to meet people in their city."
-        },
-        {
-          "id": "R079",
-          "name": "Enric S.",
-          "role": "Director of photography and camera operator (freelance)",
-          "city": "Barcelona",
-          "area": "Cultura, medios y diseño",
-          "lens": "been",
-          "why": "As a veteran TV camera operator in Barcelona, Enric knows how fiction crews are assembled and who trusts whom, and could explain how a newcomer earns a place as a second.",
-          "warmPath": null,
-          "source": "dataset",
-          "score": 0.48,
-          "giveBack": "Offer them work or projects: they want to find clients."
         }
       ],
       "wildcard": {
@@ -586,16 +624,16 @@
       ],
       "matches": [
         {
-          "id": "R080",
-          "name": "Mireia F.",
-          "role": "Video editor and camera operator",
-          "city": "Barcelona",
-          "area": "Cultura, medios y diseño",
+          "id": "R024",
+          "name": "Ainhoa Z.",
+          "role": "Senior QA automation engineer",
+          "city": "Bilbao",
+          "area": "Educación",
           "lens": "unusual",
-          "why": "As a video editor and camera operator at a production company, she works on the audiovisual side you want to enter, and she can introduce you to people in her network.",
+          "why": "You both come from audiovisual production; Ainhoa left it for software, so she can tell you how fiction crews pick a trusted second and why outsiders get no reply.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.84,
+          "score": 0.63,
           "giveBack": "Offer them work or projects: they want to change jobs."
         },
         {
@@ -605,23 +643,23 @@
           "city": "Valencia",
           "area": "Cultura, medios y diseño",
           "lens": "unusual",
-          "why": "He works on sound post-production for independent film and built a freelance practice without a local network, which is your problem with fiction companies. Ask how he got first credits.",
+          "why": "He does sound post-production for independent film and found clients at in-person events, not cold outreach, which is how your short-film screenings work. He can show you how to get fiction producers to notice you.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.69,
+          "score": 0.77,
           "giveBack": "Offer them work or projects: they want to find clients."
         },
         {
-          "id": "R024",
-          "name": "Ainhoa Z.",
-          "role": "Senior QA automation engineer",
-          "city": "Bilbao",
-          "area": "Educación",
+          "id": "R080",
+          "name": "Mireia F.",
+          "role": "Video editor and camera operator",
+          "city": "Barcelona",
+          "area": "Cultura, medios y diseño",
           "lens": "unusual",
-          "why": "She moved out of audiovisual production into software, so she knows how closed that world is and who gets called. Ask what separates the usual crew from outsiders.",
+          "why": "She works at a production company and rebuilt her network after moving; she could tell you how crews are staffed and who gets called first, and you could offer her work.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.59,
+          "score": 0.81,
           "giveBack": "Offer them work or projects: they want to change jobs."
         }
       ],
@@ -722,41 +760,37 @@
     }
   },
   "intros": {
-    "R077": {
-      "message": "Hola Adrián, soy Sergio. Podría presentar a Irene C. a gente de mi red en Madrid, y creo que le vendría bien conocer gente por aquí. Llevo producción en una productora pequeña y quiero pasar a ficción. ¿Me presentarías a ella? Si no os encaja, sin problema.",
-      "shorter": "Hola Adrián, soy Sergio. Yo podría presentar a Irene C. a gente de mi red en Madrid. ¿Me presentas a ella? Soy jefe de producción y quiero pasar a ficción. Si no encaja, sin problema."
-    },
-    "R084": {
-      "message": "Hola Adam, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos, teatro). Puedo darte trabajo o encargos como productor. Y quiero pasar a ficción: si en cine o series te cruzas con jefes de producción que monten equipo, ¿me presentarías? Si no te encaja, sin problema.",
-      "shorter": "Hola Adam, soy Sergio, jefe de producción en una productora de Madrid. Puedo darte encargos de sonido. Quiero entrar en ficción: si conoces a jefes de producción de series que monten equipo, ¿me presentarías? Si no, sin problema."
+    "NOVA-002": {
+      "message": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). Quiero pasar a ficción y vi que montaste una comunidad profesional desde cero en Málaga. ¿Conoces a algún jefe o coordinador de producción de series que esté montando equipo? Si no, sin problema. Yo puedo echar una mano con producción de eventos y teatro con poco presupuesto.",
+      "shorter": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid. Quiero pasar a ficción y vi que montaste tu comunidad desde cero. ¿Conoces a algún jefe de producción de series que esté montando equipo? Si no, sin problema."
     },
     "R080": {
-      "message": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). Puedo darte trabajo o encargos si te encaja cambiar de curro. Busco entrar en ficción y me ayudaría que me presentaras a algún jefe de producción de series que esté montando equipo en Barcelona. Si no te cuadra, sin problema.",
-      "shorter": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid. Puedo darte trabajo o encargos si buscas cambiar de curro. Yo quiero entrar en ficción: ¿conoces a algún jefe de producción de series en Barcelona? Si no, sin problema."
+      "message": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). A veces tengo encargos y podría pasártelos. Busco entrar en ficción y quería preguntarte si conoces a algún jefe de producción de series que esté montando equipo en Barcelona. Si no, sin problema.",
+      "shorter": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid. A veces tengo encargos y podría pasártelos. Busco entrar en ficción: ¿conoces a algún jefe de producción de series que monte equipo? Si no, sin problema."
     },
-    "R079": {
-      "message": "Enric, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos, teatro). Puedo darte encargos si buscas clientes. Yo quiero entrar en series de ficción y ahí no me conoce nadie. ¿Conoces a algún jefe de producción o coordinador que esté montando equipo y me pudieras presentar? Si no, sin problema.",
-      "shorter": "Enric, soy Sergio, jefe de producción en una productora pequeña de Madrid. Puedo darte encargos si buscas clientes. Quiero entrar en series de ficción: ¿conoces a algún jefe de producción que esté montando equipo? Si no, sin problema."
+    "R077": {
+      "message": "Hola Adrián, soy Sergio. Podría presentar a Irene C. a gente de mi red en Madrid, y creo que le vendría bien conocer más gente en la ciudad. Yo llevo producción audiovisual y quiero pasar a ficción, y ella es jefa de producción. ¿Podrías presentarnos? Si no ves el momento, sin problema.",
+      "shorter": "Hola Adrián, soy Sergio. Podría presentar a Irene C. a gente de mi red en Madrid, y ella busca conocer gente en la ciudad. Yo llevo producción audiovisual y es jefa de producción. ¿Nos presentas? Si no ves el momento, sin problema."
+    },
+    "R084": {
+      "message": "Hola Adam, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos, teatro). Puedo darte encargos: producimos piezas sonoras y de audio. Quiero entrar en ficción y me vendría bien que me presentaras a algún jefe de producción de series o cine que conozcas en Valencia. Si no encaja, sin problema.",
+      "shorter": "Hola Adam, soy Sergio, jefe de producción en Madrid. Puedo darte encargos de sonido. Busco entrar en ficción: ¿conoces a algún jefe de producción de series en Valencia que me puedas presentar? Si no, sin problema."
     },
     "R024": {
-      "message": "Hola Ainhoa, soy Sergio, jefe de producción audiovisual en Madrid. Si estás pensando en cambiar de trabajo, puedo darte trabajo o encargos. Yo intento entrar en series de ficción: ¿conoces a algún jefe de producción que esté montando equipo? Si no, sin problema, ni hace falta que contestes.",
-      "shorter": "Hola Ainhoa, soy Sergio, jefe de producción audiovisual en Madrid. Puedo darte trabajo o encargos si buscas cambiar. Yo quiero entrar en series de ficción: ¿conoces a algún jefe de producción que esté montando equipo? Si no, sin problema."
-    },
-    "R066": {
-      "message": "Beatriz, soy Sergio. Podría darle trabajo o encargos a Ignacio R., que busca clientes, y por eso te pido que nos presentes. Yo quiero pasar de eventos y teatro a series de ficción y le preguntaría si conoce a alguien de producción. Si no te encaja, sin problema.",
-      "shorter": "Beatriz, soy Sergio. Podría darle trabajo o encargos a Ignacio R., que busca clientes. ¿Nos presentas? Si no te encaja, sin problema."
-    },
-    "NOVA-002": {
-      "message": "Hola Daniel, soy Sergio, jefe de producción audiovisual en Madrid. Montaste una comunidad profesional desde cero en Málaga. Quiero pasar de eventos y teatro a series de ficción y nadie me conoce. ¿Conoces a alguien de producción de series que esté montando equipo? Yo puedo ayudarte con producción de eventos con poco presupuesto. Si no, sin problema.",
-      "shorter": "Hola Daniel, soy Sergio, jefe de producción en Madrid. Quiero pasar de eventos y teatro a ficción y no conozco a nadie. ¿Conoces a alguien de producción de series que monte equipo? Si no, sin problema."
-    },
-    "R101": {
-      "message": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. Sé que buscas cambiar de trabajo y puedo ofrecerte trabajo o encargos. Te escribo porque quiero entrar en series de ficción: ¿conoces a alguien de producción de series que esté montando equipo? Con un nombre me basta. Si no, sin problema.",
-      "shorter": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. Si buscas cambiar de trabajo, puedo darte trabajo o encargos. ¿Conoces a alguien de producción de series que monte equipo? Si no, sin problema."
+      "message": "Hola Ainhoa, soy Sergio, jefe de producción audiovisual en Madrid. Puedo dar trabajo o encargos de producción, por si te sirve en tu cambio de trabajo. Te escribo porque quiero entrar en series de ficción. ¿Conoces a algún jefe de producción de series que esté montando equipo? Si no, no pasa nada.",
+      "shorter": "Hola Ainhoa, soy Sergio, jefe de producción audiovisual en Madrid. Puedo dar trabajo o encargos de producción. Busco entrar en series de ficción: ¿conoces a algún jefe de producción que esté montando equipo? Si no, sin problema."
     },
     "R036": {
-      "message": "Beatriz, soy Sergio. Podría darle trabajo o encargos a Julien P., que busca cambiar de trabajo. Yo quiero entrar en series de ficción y quizá conozca a alguien que esté montando equipo de producción. ¿Me presentas? Si no lo ves claro, sin problema.",
-      "shorter": "Beatriz, soy Sergio. Podría darle trabajo o encargos a Julien P., que busca cambiar de trabajo. Yo busco entrar en ficción. ¿Me presentas? Si no lo ves, sin problema."
+      "message": "Hola Beatriz, soy Sergio, de los encargos en Madrid. Podría ofrecerle trabajo o encargos a Julien P., que busca cambiar de trabajo. ¿Me presentarías? Yo quiero entrar en ficción y estoy disponible ya. Si no te encaja, sin problema.",
+      "shorter": "Hola Beatriz, soy Sergio, de los encargos en Madrid. Podría darle trabajo o encargos a Julien P., que busca cambiar de trabajo. ¿Me lo presentas? Si no te encaja, sin problema."
+    },
+    "R066": {
+      "message": "Hola Beatriz, soy Sergio. Ignacio R. busca clientes y yo podría darle trabajo o encargos. Yo busco entrar en series de ficción y quería preguntarle si conoce a alguien de producción que esté montando equipo. ¿Me lo presentas? Si no te encaja, sin problema.",
+      "shorter": "Beatriz, soy Sergio. Podría darle encargos a Ignacio R., que busca clientes. ¿Me lo presentas? Quiero preguntarle si conoce a alguien de producción de series. Si no te encaja, sin problema."
+    },
+    "R101": {
+      "message": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. No soy del oficio, voy al grano. Doy trabajo y encargos en producción, aunque no de cocina. Quiero entrar en series de ficción y quizá conozcas a alguien del catering de rodajes que pueda presentarme a un jefe de producción. Si no, sin problema.",
+      "shorter": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. Doy trabajo y encargos, aunque no de cocina. ¿Conoces a alguien del catering de rodajes que me presente a un jefe de producción de series? Si no, sin problema."
     }
   }
 }
