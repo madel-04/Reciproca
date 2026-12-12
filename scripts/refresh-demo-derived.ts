@@ -1,15 +1,16 @@
 /**
- * Refresh the code-computed fields of the demo bundles in data/demo/ (match `score`, `giveBack` and
- * the mock wildcards) without calling Claude: the gaps, picks, "why" lines and intros stay as they are.
+ * Refresh the code-computed fields of the demo bundles in data/demo/ (match `score`, `giveBack`, the
+ * labels of the paths and doors, and the mock wildcards) without calling Claude: the gaps, picks, "why" lines and intros stay as they are.
  *   npm run demo:derived            # every bundle
  *   npm run demo:derived -- R076    # one persona
- * Use after changing scoring or give-back rules. `npm run build-demo` regenerates
+ * Use after changing scoring, give-back rules or hop labels. `npm run build-demo` regenerates
  * everything (needs ANTHROPIC_API_KEY) and fills these fields itself.
  */
 import fs from "node:fs";
-import { DEMO_DIR, demoPath, getPersona } from "../lib/data";
+import { DEMO_DIR, demoPath, getPersona, getProfile } from "../lib/data";
 import { POOL_SIZE } from "../lib/engine";
 import { giveBackFor } from "../lib/give-back";
+import { doorsToCompanies, warmPath } from "../lib/graph";
 import { matchStrengths, shortlist } from "../lib/match";
 import { findWildcards } from "../lib/nova";
 import type { DemoBundle, Lens } from "../lib/types";
@@ -29,6 +30,7 @@ async function refresh(file: string) {
   const demo: DemoBundle = JSON.parse(fs.readFileSync(file, "utf8"));
   console.log(`— ${demo.personaId}`);
   const me = getPersona(demo.personaId);
+  const targets = getProfile(demo.personaId)?.target_companies.map((c) => c.id) ?? [];
   for (const lens of Object.keys(demo.matches) as Lens[]) {
     const result = demo.matches[lens];
     const strength = matchStrengths(
@@ -37,8 +39,10 @@ async function refresh(file: string) {
     for (const m of result.matches) {
       m.score = strength.get(m.id) ?? null;
       m.giveBack = giveBackFor(me, getPersona(m.id))?.text ?? null;
+      m.warmPath = warmPath(demo.personaId, m.id);
       console.log(`${lens.padEnd(8)} ${m.id} ${m.name.padEnd(14)} ${m.score == null ? "  -" : `${Math.round(m.score * 100)}%`.padStart(4)}  ${m.giveBack ?? "(no give-back)"}`);
     }
+    result.doors = doorsToCompanies(demo.personaId, targets).slice(0, 5);
     // The mock wildcards are deterministic (no Claude call), so they are recomputed too.
     result.wildcards = await findWildcards({ goal: demo.goal, gaps: demo.gaps.gaps, personaId: demo.personaId });
     result.wildcard = result.wildcards[0] ?? null;

@@ -195,7 +195,7 @@ const WhySchema = z.object({
 const WHY_SYSTEM = `You explain, in one sentence each, why a person found by a recruiting search could help someone reach their goal.
 Use ONLY the facts given for each person. Never invent employers, titles, projects, achievements, contacts or intentions,
 and never claim they are hiring or would agree to help. Link a fact to the user's goal or gaps ("you").
-Refer to the person by first name or "they" (never "he" or "she"). Don't mention scores, percentages or the search.`;
+Refer to the person by first name or "they" (never "he" or "she"). Don't mention scores, percentages or the search. Write in English, also when the facts are in another language.`;
 
 /** A "why" for each live profile, written by Claude from Nova's facts. Order and picks don't change. */
 export async function explainLive(goal: string, gaps: Gap[], picks: NovaProfile[]): Promise<NovaProfile[]> {

@@ -26,11 +26,15 @@ const GapsSchema = z.object({
     .describe("One sentence starting with 'You might be overlooking' — a non-obvious angle or asset they already have."),
 });
 
+/** The survey data is in Spanish, and its terms slip into the answers ("you are not yet colegiada"). */
+const ENGLISH_ONLY = `Write in English only. The data is partly in Spanish: translate its terms (e.g. "colegiada" is "registered with the professional association"), and keep only the names of people, companies and places as they are.`;
+
 const GAPS_SYSTEM = `You are a sharp, warm career strategist inside a networking app.
 Given someone's goal and what they already have, name the 3-4 gaps between the two that other people could help close.
 Gap types: people (who they need to know), knowledge (what they need to learn from someone who's done it),
 visibility (who needs to know about them), access (doors into specific companies/rooms), skill (a capability to build).
 Be specific to this person; no generic advice. Plain English, no buzzwords.
+${ENGLISH_ONLY}
 Always address the user directly as "you" (never "she", "he" or "they").
 If their existing network already holds a door they haven't noticed, the "overlooked" line is the place to say so, naming the person.`;
 
@@ -151,7 +155,8 @@ export async function getMatches(input: {
         system: `You pick the best people for a networking intro, ranked. Lens: ${LENS_BRIEF[lens]}.
 Only pick someone if talking to them would clearly help close one of the user's gaps; a shared generic theme (e.g. "also freelance") is not enough. Skip anyone the user would have to apologise for contacting.
 ${rerankGuidance(lens)}
-Write each "why" to the user, in second person, naming the shared problem concretely.`,
+Write each "why" to the user, in second person, naming the shared problem concretely.
+${ENGLISH_ONLY}`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
           .map((g) => `- [${g.type}] ${g.title}${g.why ? `: ${g.why}` : ""}`)
           .join("\n")}\n\nCandidates:\n${list}`,
