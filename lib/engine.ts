@@ -3,7 +3,7 @@ import { z } from "zod";
 import { askJSON, askText, hasApiKey } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
-import { shortlist } from "./match";
+import { matchStrengths, shortlist } from "./match";
 import { findWildcard, getNovaProfile } from "./nova";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
 
@@ -130,6 +130,7 @@ Write each "why" to the user, in second person, naming the shared problem concre
     picks.push({ id: c.profile.id, why: `${c.profile.summary} — ${c.reasons.join(", ")}.` });
   }
 
+  const strength = matchStrengths(candidates);
   const matches: Match[] = picks.map(({ id, why }) => {
     const p = getProfile(id)!;
     return {
@@ -142,6 +143,7 @@ Write each "why" to the user, in second person, naming the shared problem concre
       why,
       warmPath: personaId ? warmPath(personaId, id) : null,
       source: "dataset",
+      score: strength.get(id) ?? null,
     };
   });
 

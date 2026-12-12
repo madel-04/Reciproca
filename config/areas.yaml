@@ -1,0 +1,37 @@
+# The 15 industry areas used in the data (respuestas.area, historial_laboral.area, empresas.area).
+# Industry distance: 0 = same area, 0.5 = listed as adjacent below, 1 = anything else.
+# Adjacency is symmetric: list each pair once.
+
+areas:
+  - Salud
+  - Educación
+  - Ciencia e investigación
+  - Agroalimentación
+  - Finanzas y seguros
+  - Tecnología
+  - Derecho y consultoría
+  - Sector público y tercer sector
+  - Marketing y RR. HH.
+  - Cultura, medios y diseño
+  - Hostelería, turismo y ocio
+  - Retail y moda
+  - Construcción e inmobiliaria
+  - Industria y energía
+  - Logística
+
+adjacent:
+  - [Salud, Ciencia e investigación]
+  - [Salud, Sector público y tercer sector]
+  - [Educación, Sector público y tercer sector]
+  - [Educación, Ciencia e investigación]
+  - [Tecnología, Ciencia e investigación]
+  - [Finanzas y seguros, Derecho y consultoría]
+  - [Derecho y consultoría, Sector público y tercer sector]
+  - [Marketing y RR. HH., "Cultura, medios y diseño"]
+  - [Marketing y RR. HH., Retail y moda]
+  - [Retail y moda, "Hostelería, turismo y ocio"]
+  - [Retail y moda, Logística]
+  - [Agroalimentación, Industria y energía]
+  - [Agroalimentación, "Hostelería, turismo y ocio"]
+  - [Industria y energía, Logística]
+  - [Industria y energía, Construcción e inmobiliaria]

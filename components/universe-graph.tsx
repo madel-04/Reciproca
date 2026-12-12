@@ -3,6 +3,7 @@
 // Rendered client-only (see universe-screen.tsx: dynamic import with ssr:false).
 import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
+import { CONTACT_RADIUS, GUIDE_PERCENTS, matchPercent, matchRadius, polar } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 
 type GNode = {
@@ -14,19 +15,13 @@ type GNode = {
   fx: number;
   fy: number;
   matchId?: string;
+  pct?: string | null; // "82%" for matches with a score
 };
 type GLink = { source: string; target: string; color: string; width: number; dashed: boolean; matchId?: string };
 
 const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Record<string, string>;
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
-const INNER = 110;
-const OUTER = 240;
 const CONTACT_COLOR = "#7C83A3";
-
-function ring(i: number, n: number, radius: number, offset = -Math.PI / 2) {
-  const a = offset + (2 * Math.PI * i) / Math.max(n, 1);
-  return { fx: Math.cos(a) * radius, fy: Math.sin(a) * radius };
-}
 
 function hexA(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -58,12 +53,13 @@ export default function UniverseGraph(props: {
     const contactIds = new Set(props.contacts.map((c) => c.id));
 
     props.contacts.forEach((c, i) => {
-      nodes.push({ id: c.id, name: c.name, kind: "contact", color: CONTACT_COLOR, r: 5, ...ring(i, props.contacts.length, INNER) });
+      nodes.push({ id: c.id, name: c.name, kind: "contact", color: CONTACT_COLOR, r: 5, ...polar(i, props.contacts.length, CONTACT_RADIUS) });
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
       links.push({ source: "me", target: c.id, color: hexA("#ECEEF5", strong ? 0.35 : 0.14), width: strong ? 1.5 : 0.8, dashed: false });
     });
 
-    // Offset the outer ring so matches sit between contacts rather than on top of them.
+    // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
+    // farthest (lib/graph-layout.ts). Angles are offset so matches sit between contacts.
     props.matches.forEach((m, i) => {
       const color = colorOf(m);
       nodes.push({
@@ -73,7 +69,8 @@ export default function UniverseGraph(props: {
         color,
         r: m.lens === "wildcard" ? 9 : 7.5,
         matchId: m.id,
-        ...ring(i, props.matches.length, OUTER, -Math.PI / 2 + Math.PI / props.matches.length),
+        pct: matchPercent(m.score),
+        ...polar(i, props.matches.length, matchRadius(m.score), -Math.PI / 2 + Math.PI / props.matches.length),
       });
       const hops = m.warmPath?.hops ?? [];
       if (hops.length === 3 && contactIds.has(hops[1].id)) {
@@ -109,6 +106,7 @@ export default function UniverseGraph(props: {
         linkWidth={(l) => (hl && l.matchId === hl ? l.width * 2 : l.width)}
         linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
         onNodeClick={(n) => n.matchId && props.onSelect(n.matchId)}
+        onRenderFramePre={(ctx, scale) => drawGuideRings(ctx, scale)}
         nodeLabel={() => ""}
         nodePointerAreaPaint={(n, color, ctx) => {
           ctx.fillStyle = color;
@@ -147,6 +145,11 @@ export default function UniverseGraph(props: {
           ctx.textBaseline = "top";
           ctx.fillStyle = dim ? "rgba(236,238,245,0.35)" : n.kind === "contact" ? "rgba(236,238,245,0.6)" : "#ECEEF5";
           ctx.fillText(n.kind === "me" ? "You" : n.name, x, y + n.r + 3);
+          if (n.pct) {
+            ctx.font = `500 ${fontSize * 0.85}px var(--font-inter), Inter, sans-serif`;
+            ctx.fillStyle = dim ? hexA(n.color, 0.35) : n.color;
+            ctx.fillText(n.pct, x, y + n.r + 4 + fontSize);
+          }
         }}
       />
       <Legend />
@@ -154,9 +157,42 @@ export default function UniverseGraph(props: {
   );
 }
 
+/** Dashed circles at 100/75/50/25% so a node's distance from "You" reads as its match %. */
+function drawGuideRings(ctx: CanvasRenderingContext2D, scale: number) {
+  const fontSize = 10 / Math.min(scale, 1.6);
+  ctx.save();
+  ctx.lineWidth = 1 / scale;
+  ctx.font = `600 ${fontSize}px var(--font-inter), Inter, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  // Labels sit on each ring at the lower-left diagonal, between the usual node positions.
+  const angle = (3 * Math.PI) / 4;
+  for (const p of GUIDE_PERCENTS) {
+    const r = matchRadius(p / 100);
+    ctx.setLineDash([3 / scale, 5 / scale]);
+    ctx.strokeStyle = "rgba(236,238,245,0.17)";
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, 2 * Math.PI);
+    ctx.stroke();
+
+    const label = `${p}%`;
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    const w = ctx.measureText(label).width + 8 / scale;
+    const h = fontSize + 4 / scale;
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#0C0F1D"; // graph background, so the label masks the ring under it
+    ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    ctx.fillStyle = "rgba(236,238,245,0.5)";
+    ctx.fillText(label, x, y);
+  }
+  ctx.restore();
+}
+
 function Legend() {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+      <span className="flex items-center gap-1.5">Closer to you = stronger match</span>
       <span className="flex items-center gap-1.5">
         <span className="size-2 rounded-full" style={{ background: CONTACT_COLOR }} /> Your contacts
       </span>
