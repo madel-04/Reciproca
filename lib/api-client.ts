@@ -1,4 +1,5 @@
 // Browser-side fetch helpers for the API routes.
+import type { SiteLang } from "./site-language";
 import type { DemoBundle, Gap, GapsResponse, Lens, MatchesResponse } from "./types";
 
 /** Open the app with ?fresh=1 to make every API call skip the server cache (lib/cache.ts). */
@@ -88,6 +89,8 @@ export const api = {
     previous?: string;
     /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). */
     mode?: "intro" | "reconnect";
+    /** The page's language (lib/site-language.ts): the draft is written in it. */
+    lang?: SiteLang;
     /** Intro through a go-between the user has just reconnected with. */
     afterReconnect?: boolean;
   }) =>

@@ -7,9 +7,10 @@
  * The wildcards stay the mock profiles (team decision): Nova is never called here.
  */
 import fs from "node:fs";
-import { DEMO_DIR, demoPath } from "../lib/data";
+import { DEMO_DIR, demoPath, getPersona } from "../lib/data";
 import { getGaps, getIntro, getMatches } from "../lib/engine";
 import { DEMO_PERSONA, exampleFor } from "../lib/examples";
+import { isSiteLang } from "../lib/site-language";
 import type { DemoBundle, Lens } from "../lib/types";
 import { visibleMatches } from "../lib/visible-matches";
 import { wildcardsOf } from "../lib/wildcards";
@@ -54,7 +55,10 @@ async function main() {
     }),
   );
 
-  const bundle: DemoBundle = { personaId, goal, have, gaps, matches, intros };
+  // getIntro without a lang writes in the persona's survey language: the page uses the saved drafts only in that one.
+  const surveyLang = getPersona(personaId)?.idioma_respuesta;
+  const introLang = isSiteLang(surveyLang) ? surveyLang : "en";
+  const bundle: DemoBundle = { personaId, goal, have, gaps, matches, introLang, intros };
   fs.mkdirSync(DEMO_DIR, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(bundle, null, 2));
   console.log(`Wrote ${file}`);

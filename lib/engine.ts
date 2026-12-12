@@ -7,6 +7,7 @@ import { exchangeLine, giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, isDormantContact, tieBetween, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcards, getNovaProfile } from "./nova";
+import { isSiteLang, writeIn, type SiteLang } from "./site-language";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
 
 // ---------- Gaps ----------
@@ -214,7 +215,18 @@ ${ENGLISH_ONLY}`,
 
 // ---------- Intro ----------
 
-const LANG: Record<string, string> = { es: "Spanish", ca: "Catalan", en: "English" };
+/** The language picked on the page, else the one the sender answered the survey in, else English. */
+function draftLanguage(input: { lang?: SiteLang }, surveyLang: unknown): string {
+  if (input.lang) return writeIn(input.lang);
+  return isSiteLang(surveyLang) ? writeIn(surveyLang) : "English";
+}
+
+/**
+ * The last line of the brief. The facts above are mostly in Spanish (survey answers, quoted offers),
+ * and without this the draft drifts back into Spanish when another language is picked.
+ */
+const languageRule = (lang: string) =>
+  `\nLanguage: write the whole message in ${lang}, whatever language the facts above are in. Translate anything you take from them, including quoted survey answers; keep only the names of people, companies and places as they are.`;
 
 type IntroInput = {
   personaId?: string | null;
@@ -227,6 +239,8 @@ type IntroInput = {
   previous?: string;
   /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). Default "intro". */
   mode?: "intro" | "reconnect";
+  /** The language the page is set to: the draft is written in it. Absent: the sender's survey language. */
+  lang?: SiteLang;
   /** Intro mode, through a go-between the sender has just reconnected with. */
   afterReconnect?: boolean;
 };
@@ -266,7 +280,7 @@ export function introPrompt(input: IntroInput): { system: string; user: string; 
   const via = input.via ? getProfile(input.via) : undefined;
   const targetTrigger = target?.reply_trigger || "";
   const viaTrigger = via?.reply_trigger || "";
-  const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
+  const lang = draftLanguage(input, meRaw?.idioma_respuesta);
   const rel = input.personaId && input.via ? warmPath(input.personaId, input.via)?.hops[1] : undefined;
   const viaDormant = !!(input.personaId && input.via && isDormantContact(input.personaId, input.via));
   const giveBack = target ? giveBackFor(meRaw, getPersona(input.matchId)) : null;
@@ -315,6 +329,7 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}${
       : input.shorter && input.previous
         ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
         : "",
+    languageRule(lang),
   ]
     .filter(Boolean)
     .join("\n");
@@ -340,7 +355,7 @@ export function reconnectPrompt(input: IntroInput): { system: string; user: stri
   const meRaw = getPersona(input.personaId);
   const them = getProfile(input.matchId);
   const tie = tieBetween(input.personaId, input.matchId)!;
-  const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
+  const lang = draftLanguage(input, meRaw?.idioma_respuesta);
 
   const system = `You write a short message to reconnect with someone the sender hasn't spoken to in a long time.
 Rules: ${lengthRule(input, 40)}. Ask for nothing: no favour, no intro, no job talk about what the sender is looking for, no people they want to meet.
@@ -362,6 +377,7 @@ Never invent anything about either person beyond the facts given. Write in ${lan
       : input.shorter && input.previous
         ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}`
         : "",
+    languageRule(lang),
   ]
     .filter(Boolean)
     .join("\n");

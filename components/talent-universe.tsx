@@ -11,6 +11,7 @@ import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
 import { goBetween, IntroPanel, type DraftChange, type IntroState } from "./intro-panel";
+import { useSiteLang } from "./site-language";
 import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
 
@@ -47,6 +48,9 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [highlight, setHighlight] = useState<string | null>(null);
   const [intro, setIntro] = useState<IntroState | null>(null); // kept when the pop-up closes, so a stray click loses nothing
   const [introOpen, setIntroOpen] = useState(false);
+  /** The page's language (header menu): drafts are written in it. */
+  const lang = useSiteLang();
+  const draftLang = useRef(lang);
   const introId = useRef(0); // ignore answers for a draft that is no longer there
   const runId = useRef(0); // ignore responses from a previous goal
 
@@ -204,24 +208,43 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   /** Who /api/intro writes to: in a reconnect, the contact on the way to the match. */
   const introTarget = ({ match: m, mode }: Pick<IntroState, "match" | "mode">) => {
     const via = goBetween(m)?.id ?? null;
-    return { personaId: persona?.id ?? null, ...(mode === "reconnect" && via ? { matchId: via, mode } : { matchId: m.id, via }) };
+    return { personaId: persona?.id ?? null, lang, ...(mode === "reconnect" && via ? { matchId: via, mode } : { matchId: m.id, via }) };
   };
-  /** The demo's saved versions of this message. */
-  const savedIntro = intro?.mode === "intro" ? demo?.intros[intro.match.id] : undefined;
+  /** The demo's saved versions of a message: only in the language they were written in. */
+  const savedFor = (matchId: string) => (demo?.introLang === lang ? demo.intros[matchId] : undefined);
+  const savedIntro = intro?.mode === "intro" ? savedFor(intro.match.id) : undefined;
 
   const writeIntro = async (match: Match, mode: IntroState["mode"]) => {
     const id = ++introId.current;
     const blank: IntroState = { match, mode, draft: null, error: null, rewriting: null, failed: null };
     setIntro(blank);
     try {
-      let message = mode === "intro" ? demo?.intros[match.id]?.message : undefined;
+      let message = mode === "intro" ? savedFor(match.id)?.message : undefined;
       if (message) await wait(500);
-      else message = (await api.intro(introTarget(blank))).message;
+      else {
+        try {
+          message = (await api.intro(introTarget(blank))).message;
+        } catch (e) {
+          // The demo has to work without Claude: the saved draft, in the persona's own language, beats an error.
+          message = mode === "intro" ? demo?.intros[match.id]?.message : undefined;
+          if (!message) throw e;
+        }
+      }
       if (id === introId.current) setIntro({ ...blank, draft: newDraft(message) });
     } catch (e) {
       if (id === introId.current) setIntro({ ...blank, error: (e as Error).message });
     }
   };
+
+  // A new page language rewrites the draft on screen in it, unless they have already changed that draft.
+  useEffect(() => {
+    if (draftLang.current === lang) return;
+    draftLang.current = lang;
+    if (!intro || intro.rewriting || (intro.draft && intro.draft.past.length > 0)) return;
+    writeIntro(intro.match, intro.mode);
+    // Only the language starts this; the draft it reads is the one on screen at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
 
   /** Opening the same person again finds the draft as they left it. */
   const openIntro = (match: Match, mode: IntroState["mode"] = "intro") => {

@@ -1,22 +1,12 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown, Mic, Square } from "lucide-react";
+import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { closestLang, dictate, langName, recogniserClass, VOICE_LANGS, type Dictation, type VoiceLang } from "@/lib/dictation";
+import { dictate, recogniserClass, type Dictation, type VoiceLang } from "@/lib/dictation";
+import { voiceLangFor, type SiteLang } from "@/lib/site-language";
 import { cn } from "@/lib/utils";
-
-const LANG_KEY = "voice-lang";
-
-function savedLang(): VoiceLang {
-  if (typeof window === "undefined") return "es-ES";
-  try {
-    const saved = localStorage.getItem(LANG_KEY);
-    const known = VOICE_LANGS.find((l) => l.code === saved);
-    if (known) return known.code;
-  } catch {} // storage can be blocked; the browser's own language will do
-  return closestLang(navigator.languages);
-}
+import { LanguageMenu } from "./language-menu";
+import { useSiteLang } from "./site-language";
 
 type Target = { field: string; text: string; onText: (text: string) => void };
 export type Voice = ReturnType<typeof useVoice>;
@@ -29,7 +19,8 @@ export function useVoice() {
     () => recogniserClass() !== null,
     () => false,
   );
-  const [lang, setLang] = useState(savedLang);
+  // The page's language (components/site-language.ts): the header's menu changes it too.
+  const lang: VoiceLang = voiceLangFor(useSiteLang());
   const [active, setActive] = useState<{ field: string; listening: boolean } | null>(null);
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
   const session = useRef<Dictation | null>(null);
@@ -67,13 +58,10 @@ export function useVoice() {
     setActive(null);
   };
 
-  const pickLang = (next: VoiceLang) => {
+  /** Called by the language menu beside the microphone, before the page's language changes. */
+  const pickLang = (next: SiteLang) => {
     // The recogniser can't change language halfway.
-    if (next !== lang && active) stop();
-    setLang(next);
-    try {
-      localStorage.setItem(LANG_KEY, next);
-    } catch {}
+    if (voiceLangFor(next) !== lang && active) stop();
   };
 
   useEffect(
@@ -128,49 +116,11 @@ export function VoiceButton(props: {
 
 /**
  * The recogniser has to be told which language to expect (it can't detect it), so the choice
- * stays, but small: "ES ▾" beside the microphone, opening a menu of the languages by their own names.
+ * stays, but small: "ES ▾" beside the microphone. It is the page's language, the same as the header's.
  */
 export function VoiceLanguageMenu({ voice, className }: { voice: Voice; className?: string }) {
   if (!voice.supported) return null;
-  const current = VOICE_LANGS.find((l) => l.code === voice.lang) ?? VOICE_LANGS[0];
-  return (
-    <Menu.Root>
-      <Menu.Trigger
-        aria-label={`Voice input language: ${langName(voice.lang)}`}
-        title={`Voice input language: ${langName(voice.lang)}`}
-        className={cn(
-          "type-caption flex h-9 items-center gap-0.5 rounded-full px-2 font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/12 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-foreground/14 data-popup-open:text-foreground",
-          className,
-        )}
-      >
-        <span aria-hidden>{current.short}</span>
-        <ChevronDown className="size-3 opacity-70" aria-hidden />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
-          <Menu.Popup className="glass min-w-40 rounded-2xl! p-1.5 outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
-            <p className="type-caption px-3 pt-1 pb-1 text-muted-foreground">Speak in</p>
-            <Menu.RadioGroup value={voice.lang} onValueChange={(v: VoiceLang) => voice.pickLang(v)}>
-              {VOICE_LANGS.map((l) => (
-                <Menu.RadioItem
-                  key={l.code}
-                  value={l.code}
-                  lang={l.code}
-                  closeOnClick
-                  className="grid cursor-default grid-cols-[1.25rem_1fr] items-center gap-x-1.5 rounded-xl px-3 py-1.5 text-sm outline-none select-none data-highlighted:bg-foreground/10"
-                >
-                  <Menu.RadioItemIndicator>
-                    <Check className="size-4" strokeWidth={2.5} aria-hidden />
-                  </Menu.RadioItemIndicator>
-                  <span className="col-start-2">{l.name}</span>
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioGroup>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
-  );
+  return <LanguageMenu heading="Speak in" label="Language" onPick={voice.pickLang} className={className} />;
 }
 
 export function VoiceError({ voice, field }: { voice: Voice; field: string }) {

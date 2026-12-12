@@ -1,4 +1,5 @@
 // Shared types for Talent Universe.
+import type { SiteLang } from "./site-language";
 
 /** A raw row from respuestas.json (Spanish column names). */
 export type RawPersona = Record<string, string | number> & {
@@ -181,5 +182,7 @@ export type DemoBundle = {
   gaps: GapsResponse;
   /** Per-lens results. Older bundles may omit newer lenses (e.g. Complementary skills). */
   matches: Partial<Record<Lens, MatchesResponse>>;
+  /** The language the saved intros are written in: the persona's survey language. Other languages ask Claude live. */
+  introLang: SiteLang;
   intros: Record<string, { message: string; shorter: string }>; // key: matchId
 };

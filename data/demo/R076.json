@@ -759,6 +759,7 @@
       ]
     }
   },
+  "introLang": "es",
   "intros": {
     "NOVA-002": {
       "message": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). Quiero pasar a ficción y vi que montaste una comunidad profesional desde cero en Málaga. ¿Conoces a algún jefe o coordinador de producción de series que esté montando equipo? Si no, sin problema. Yo puedo echar una mano con producción de eventos y teatro con poco presupuesto.",
