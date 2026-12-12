@@ -4,12 +4,17 @@ import type { DemoBundle, Gap, GapsResponse, Lens, MatchesResponse } from "./typ
 /** Open the app with ?fresh=1 to make every API call skip the server cache (lib/cache.ts). */
 const fresh = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fresh");
 
-function send(url: string, body: unknown): Promise<Response> {
-  return fetch(fresh() ? `${url}?fresh=1` : url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+async function send(url: string, body: unknown): Promise<Response> {
+  try {
+    return await fetch(fresh() ? `${url}?fresh=1` : url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    // The browser only says "Failed to fetch".
+    throw new Error("Can't reach the server. Check your connection.");
+  }
 }
 
 async function post<T>(url: string, body: unknown): Promise<T> {
@@ -75,7 +80,11 @@ export const api = {
     personaId?: string | null;
     matchId: string;
     via?: string | null;
+    /** Rewrite `previous` about half as long. */
     shorter?: boolean;
+    /** Rewrite `previous` with this change, in the user's own words. */
+    instruction?: string;
+    /** The draft on screen, with any edits made by hand. */
     previous?: string;
     /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). */
     mode?: "intro" | "reconnect";

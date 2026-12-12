@@ -111,7 +111,7 @@ export function UniverseScreen(props: {
           {/* A phone has no room to spare: there the graph speaks for itself. */}
           <div className="min-w-0 flex-1 basis-60 max-md:sr-only md:pt-1 md:pl-2">
             <div data-view="overlay" className="w-fit max-w-[24.5rem] shorter:max-w-[16.5rem]">
-              <h1 className="type-lead">People who already solved it.</h1>
+              <h1 className="type-lead">A universe of possibilities.</h1>
               <p className="type-caption text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
             </div>
           </div>

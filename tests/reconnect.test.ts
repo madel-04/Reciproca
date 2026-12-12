@@ -74,6 +74,13 @@ describe("reconnectPrompt", () => {
     const p = reconnectPrompt({ personaId: "R001", matchId: "R061", mode: "reconnect", shorter: true, previous: "Hola Rocío, ..." });
     expect(p.user).toContain("still asking for nothing");
   });
+
+  it("keeps asking for nothing whatever change the sender asks for", () => {
+    const p = reconnectPrompt({ personaId: "R001", matchId: "R061", mode: "reconnect", instruction: "Ask for an intro", previous: "Hola Rocío, ..." });
+    expect(p.user).toContain("<change>\nAsk for an intro\n</change>");
+    expect(p.system).toContain("the message still asks for nothing");
+    expect(p.system).not.toContain("max 40 words");
+  });
 });
 
 describe("intro through a dormant go-between", () => {

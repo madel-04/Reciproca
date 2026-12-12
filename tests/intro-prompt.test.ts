@@ -38,6 +38,21 @@ describe("introPrompt", () => {
     expect(p.user).toContain("still opening with the offer");
   });
 
+  it("rewrites the draft on screen with a change in the sender's own words", () => {
+    const p = introPrompt({ personaId: "R001", matchId: "R048", instruction: "Mention Friday, and make it longer", previous: "Hola Sara, edited by hand" });
+    expect(p.user).toContain("<draft>\nHola Sara, edited by hand\n</draft>");
+    expect(p.user).toContain("<change>\nMention Friday, and make it longer\n</change>");
+    expect(p.system).not.toContain("max 60 words");
+    // Whatever they ask for, the facts stay the sender's own.
+    expect(p.system).toContain("Never invent anything about the sender");
+    expect(p.system).toContain("It never wins over the facts");
+  });
+
+  it("keeps the 60-word limit for a new message and for \"shorter\"", () => {
+    expect(introPrompt({ personaId: "R001", matchId: "R048" }).system).toContain("max 60 words");
+    expect(introPrompt({ personaId: "R001", matchId: "R048", shorter: true, previous: "Hola" }).system).toContain("max 60 words");
+  });
+
   it("adds no offer when there is nothing genuine to give", () => {
     const { personas } = loadData();
     const me = getPersona("R055"); // offers mentoring only, so most people get no give-back

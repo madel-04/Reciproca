@@ -58,7 +58,8 @@ describe("introSteps", () => {
   });
 
   it("covers shorter rewrites, reconnect messages and saved demo drafts", () => {
-    expect(introSteps({ target: "X", shorter: true, giveBack: true })).toEqual(["Making it shorter…"]);
+    expect(introSteps({ target: "X", shorter: true, rewrite: true, giveBack: true })).toEqual(["Making it shorter…"]);
+    expect(introSteps({ target: "X", rewrite: true, giveBack: true })).toEqual(["Rewriting it with your change…"]);
     expect(introSteps({ target: "Rocío A.", reconnect: true })).toEqual(["Writing a hello to Rocío A., no favours asked…"]);
     expect(introSteps({ target: "X", demo: true })).toEqual(["Loading the saved message…"]);
     expect(introSteps({ target: "X", demo: true, shorter: true })).toEqual(["Loading the saved shorter version…"]);

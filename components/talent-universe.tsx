@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
+import { doneTyping, newDraft, replaceDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
@@ -9,7 +10,7 @@ import type { DemoBundle, Gap, GapsResponse, Lens, Match, MatchesResponse } from
 import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
-import { IntroPanel, type IntroState } from "./intro-panel";
+import { goBetween, IntroPanel, type DraftChange, type IntroState } from "./intro-panel";
 import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
 
@@ -44,7 +45,9 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [lensLoading, setLensLoading] = useState<Set<Lens>>(new Set());
   const [lensErrors, setLensErrors] = useState<Partial<Record<Lens, string>>>({});
   const [highlight, setHighlight] = useState<string | null>(null);
-  const [intro, setIntro] = useState<IntroState | null>(null);
+  const [intro, setIntro] = useState<IntroState | null>(null); // kept when the pop-up closes, so a stray click loses nothing
+  const [introOpen, setIntroOpen] = useState(false);
+  const introId = useRef(0); // ignore answers for a draft that is no longer there
   const runId = useRef(0); // ignore responses from a previous goal
 
   // On a phone the button that leads on is far down the page; the next screen starts at its top.
@@ -65,6 +68,9 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     setResults({});
     setLensErrors({});
     setLensLoading(new Set());
+    introId.current++;
+    setIntro(null);
+    setIntroOpen(false);
   };
 
   // ---- Step 1 → 2
@@ -195,41 +201,68 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   };
 
   // ---- Intro
-  const openIntro = async (m: Match) => {
-    setIntro({ match: m, message: "", loading: true, error: null });
-    const via = m.warmPath?.hops.length === 3 ? m.warmPath.hops[1].id : null;
+  /** Who /api/intro writes to: in a reconnect, the contact on the way to the match. */
+  const introTarget = ({ match: m, mode }: Pick<IntroState, "match" | "mode">) => {
+    const via = goBetween(m)?.id ?? null;
+    return { personaId: persona?.id ?? null, ...(mode === "reconnect" && via ? { matchId: via, mode } : { matchId: m.id, via }) };
+  };
+  /** The demo's saved versions of this message. */
+  const savedIntro = intro?.mode === "intro" ? demo?.intros[intro.match.id] : undefined;
+
+  const writeIntro = async (match: Match, mode: IntroState["mode"]) => {
+    const id = ++introId.current;
+    const blank: IntroState = { match, mode, draft: null, error: null, rewriting: null, failed: null };
+    setIntro(blank);
     try {
-      let message: string;
-      if (demo?.intros[m.id]) {
-        await wait(500);
-        message = demo.intros[m.id].message;
-      } else {
-        message = (await api.intro({ personaId: persona?.id ?? null, matchId: m.id, via })).message;
-      }
-      setIntro((s) => (s && s.match.id === m.id ? { ...s, message, loading: false } : s));
+      let message = mode === "intro" ? demo?.intros[match.id]?.message : undefined;
+      if (message) await wait(500);
+      else message = (await api.intro(introTarget(blank))).message;
+      if (id === introId.current) setIntro({ ...blank, draft: newDraft(message) });
     } catch (e) {
-      setIntro((s) => (s && s.match.id === m.id ? { ...s, loading: false, error: (e as Error).message } : s));
+      if (id === introId.current) setIntro({ ...blank, error: (e as Error).message });
     }
   };
 
-  const shorterIntro = async () => {
-    if (!intro) return;
-    const m = intro.match;
-    const previous = intro.message;
-    setIntro({ ...intro, loading: true, shortening: true });
-    const via = m.warmPath?.hops.length === 3 ? m.warmPath.hops[1].id : null;
+  /** Opening the same person again finds the draft as they left it. */
+  const openIntro = (match: Match, mode: IntroState["mode"] = "intro") => {
+    setIntroOpen(true);
+    if (intro?.match === match && intro.mode === mode && !intro.error) return;
+    writeIntro(match, mode);
+  };
+
+  const editDraft = (edit: (d: Draft) => Draft) => setIntro((s) => (s?.draft ? { ...s, draft: edit(s.draft) } : s));
+
+  /** Once they move on, a change that failed is old news. */
+  const forgetFailure = () => setIntro((s) => (s?.failed ? { ...s, failed: null } : s));
+
+  /** Claude rewrites the draft on screen. It stays there meanwhile, and if the change fails. */
+  const changeIntro = async (change: DraftChange): Promise<boolean> => {
+    if (!intro?.draft || intro.rewriting) return false;
+    const id = introId.current;
+    const previous = intro.draft.text;
+    const saved = "shorter" in change && previous === savedIntro?.message ? savedIntro.shorter : null;
+    const fail = (message: string) => {
+      if (id === introId.current) setIntro((s) => s && { ...s, rewriting: null, failed: { change, message } });
+      return false;
+    };
+    setIntro((s) => s && { ...s, rewriting: { change, saved: !!saved }, failed: null });
     try {
-      let message: string;
-      const cached = demo?.intros[m.id];
-      if (cached && previous === cached.message) {
-        await wait(400);
-        message = cached.shorter;
-      } else {
-        message = (await api.intro({ personaId: persona?.id ?? null, matchId: m.id, via, shorter: true, previous })).message;
-      }
-      setIntro((s) => (s && s.match.id === m.id ? { ...s, message, loading: false, shortening: false } : s));
+      if (saved) await wait(400);
+      const message = saved ?? (await api.intro({ ...introTarget(intro), ...change, previous })).message;
+      if (id !== introId.current) return false;
+      if (!message.trim()) return fail("Claude sent back an empty message.");
+      // Claude leaves out what it would have to make up, and sometimes that is the whole change.
+      if (message.trim() === previous.trim())
+        return fail(
+          intro.mode === "reconnect"
+            ? "Claude left it as it was: this message asks for nothing, and Claude only uses facts it knows. You can write it in yourself."
+            : "Claude left it as it was: it only uses facts it knows about you. You can write the rest in yourself.",
+        );
+      setIntro((s) => s && { ...s, rewriting: null, draft: s.draft && replaceDraft(s.draft, message) });
+      return true;
     } catch (e) {
-      setIntro((s) => (s && s.match.id === m.id ? { ...s, loading: false, shortening: false, error: (e as Error).message } : s));
+      const demoNote = savedIntro ? " The demo only has the original and the shorter version saved; any other change asks Claude live." : "";
+      return fail((e as Error).message + demoNote);
     }
   };
 
@@ -245,15 +278,16 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     novaLive,
     demo: demoGapsAsFound ? demoInfo : null,
   });
-  const introVia = intro?.match.warmPath?.hops.length === 3 ? intro.match.warmPath.hops[1].name : null;
+  const introVia = intro ? goBetween(intro.match)?.name : null;
   const introLoadingSteps = intro
     ? introSteps({
-        target: intro.match.name,
+        target: (intro.mode === "reconnect" && introVia) || intro.match.name,
         via: introVia,
         giveBack: !!intro.match.giveBack,
-        shorter: !!intro.shortening,
+        shorter: !!intro.rewriting && "shorter" in intro.rewriting.change,
+        rewrite: !!intro.rewriting,
         reconnect: intro.mode === "reconnect",
-        demo: !!demo?.intros[intro.match.id],
+        demo: intro.rewriting ? intro.rewriting.saved : !!savedIntro,
       })
     : [];
 
@@ -328,17 +362,26 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
             wildcardOn={wildcardOn}
             onToggleWildcard={() => setWildcardOn((on) => !on)}
             onHighlight={setHighlight}
-            onIntro={openIntro}
+            onIntro={(m) => openIntro(m)}
           />
         )}
       </main>
       <IntroPanel
         state={intro}
+        open={introOpen}
         loadingSteps={introLoadingSteps}
-        onClose={() => setIntro(null)}
-        onShorter={shorterIntro}
-        onRetry={() => intro && openIntro(intro.match)}
-        onEdit={(text) => setIntro((s) => (s ? { ...s, message: text } : s))}
+        onClose={() => setIntroOpen(false)}
+        onRetry={() => intro && writeIntro(intro.match, intro.mode)}
+        onType={(text) => {
+          editDraft((d) => typeDraft(d, text));
+          forgetFailure();
+        }}
+        onDoneTyping={() => editDraft(doneTyping)}
+        onUndo={() => {
+          editDraft(undoDraft);
+          forgetFailure();
+        }}
+        onChange={changeIntro}
       />
     </div>
   );
