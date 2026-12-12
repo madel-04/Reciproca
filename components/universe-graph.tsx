@@ -49,7 +49,10 @@ type GNode = {
   top?: boolean; // one of the strongest matches: larger, with a glow
   matchId?: string;
   pct?: string | null; // "82%" for matches with a score
+  leadsTo?: string[]; // your contacts: the matches they can introduce you to
 };
+/** What the canvas writes itself, in the page's language. */
+type Words = { you: string; yourNetwork: string; alreadyKnow: string; wildcard: string; knows: (names: string[]) => string };
 type GLink = {
   // The nodes themselves: with ids, links would vanish for a frame each time the data changes.
   source: GNode;
@@ -143,7 +146,13 @@ export default function UniverseGraph(props: {
   const still = useSyncExternalStore(watchReducedMotion, () => matchMedia(REDUCED_MOTION).matches);
   const t = useT();
   /** What the canvas writes itself, in the page's language. */
-  const words = { you: t.universe.you, yourNetwork: t.universe.yourNetwork, wildcard: t.match.wildcard };
+  const words: Words = {
+    you: t.universe.you,
+    yourNetwork: t.universe.yourNetwork,
+    alreadyKnow: t.universe.alreadyKnow,
+    wildcard: t.match.wildcard,
+    knows: (names) => (names.length === 1 ? t.intro.knows(names[0]) : t.universe.knowsSome(names.length)),
+  };
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -168,7 +177,7 @@ export default function UniverseGraph(props: {
     const ties = new Map<string, GLink>();
 
     props.contacts.forEach((c, i) => {
-      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 7 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
+      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 4.5 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
       nodes.push(node);
       contacts.set(c.id, node);
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
@@ -213,6 +222,7 @@ export default function UniverseGraph(props: {
         // The first path through a contact decides how the line to them bends: the same way, so
         // the two legs read as one line. Any other path through them shares it.
         if (!tie.leads) Object.assign(tie, { leads: true, bend: Math.sign(bend) * 0.1 });
+        Object.assign(via, { r: 8 * planet, leadsTo: [...(via.leadsTo ?? []), m.name] });
         links.push({ source: via, target: node, kind: "warm", bend, bendToContact: tie.bend, matchId: m.id });
       } else if (hops.length === 2) {
         links.push({ source: me, target: node, kind: "warm", bend: 0, bendToContact: 0, matchId: m.id });
@@ -221,9 +231,8 @@ export default function UniverseGraph(props: {
       }
       // Nova people get no line at all: nobody in your network leads to them (#46).
     });
-    const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source.id));
     // Ring labels run between the last match and the first, so they never land on a node.
-    return { nodes, links, onPath, guideAngle: offset - step / 2 };
+    return { nodes, links, guideAngle: offset - step / 2 };
   }, [props.meName, props.contacts, props.matches, props.top, planet]);
 
   const motion = useRef<{
@@ -376,33 +385,46 @@ export default function UniverseGraph(props: {
   /** How far from a planet a click still counts: a finger is less precise. */
   const reach = compact ? 12 : 6;
   /**
-   * Whose planet is under the pointer. The library checks clicks against a picture it repaints
+   * Who is under the pointer. The library checks clicks against a picture it repaints
    * every 0.8 s at most, so one right after the camera moves would miss.
    */
-  const personAt = (e: { clientX: number; clientY: number }): string | null => {
+  const nodeAt = (e: { clientX: number; clientY: number }, counts: (n: GNode) => boolean): GNode | null => {
     const fg = fgRef.current;
     const box = wrapRef.current?.getBoundingClientRect();
     if (!fg || !box) return null;
-    let nearest: { id: string; away: number } | null = null;
+    let nearest: { node: GNode; away: number } | null = null;
     for (const n of data.nodes as NodeObject<GNode>[]) {
-      if (!n.matchId || progress(n.id).out === 0) continue;
+      if (!counts(n) || progress(n.id).out === 0) continue;
       const at = fg.graph2ScreenCoords(n.x ?? 0, n.y ?? 0);
       const away = Math.hypot(at.x - (e.clientX - box.left), at.y - (e.clientY - box.top));
-      if (away <= n.r + reach && (!nearest || away < nearest.away)) nearest = { id: n.matchId, away };
+      if (away <= n.r + reach && (!nearest || away < nearest.away)) nearest = { node: n, away };
     }
-    return nearest?.id ?? null;
+    return nearest?.node ?? null;
   };
+  /** Only the matches have a card to open. */
+  const personAt = (e: { clientX: number; clientY: number }) => nodeAt(e, (n) => !!n.matchId)?.matchId ?? null;
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
   /** What the labels and planets cover, and what they were placed for: they only move when one of those changes, not on every frame. */
   const taken = useRef<Box[]>([]);
   const placedFor = useRef<unknown[]>([]);
-  /** Pointed at on the graph. They may have left it since. */
+  /** The node pointed at on the graph. They may have left it since. */
   const [hovered, setHovered] = useState<string | null>(null);
-  const hoveredHere = data.nodes.some((n) => n.matchId === hovered) ? hovered : null;
-  const hl = props.highlight ?? hoveredHere ?? props.open;
-  const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
+  const pointedAt = data.nodes.find((n) => n.id === hovered);
+  /**
+   * Who stands out while the rest steps back: a match and the contact who leads to them, or a
+   * contact and everyone they lead to. Null: nobody in particular.
+   */
+  const lit = useMemo(() => {
+    if (!props.highlight && pointedAt?.leadsTo) {
+      return new Set([pointedAt.id, ...data.links.filter((l) => l.matchId && l.source === pointedAt).map((l) => l.target.id)]);
+    }
+    const id = props.highlight ?? pointedAt?.matchId ?? props.open;
+    if (!id) return null;
+    const via = data.links.find((l) => l.matchId === id && l.source.kind === "contact")?.source.id;
+    return new Set([`m:${id}`, ...(via ? [via] : [])]);
+  }, [data, props.highlight, props.open, pointedAt]);
 
   /** The sky around the graph. The list lies over it, so it doesn't count: it would move them. */
   const sky = useMemo(() => constellationsFor({ l: 0, r: size.w, t: area.t, b: size.h }), [size.w, size.h, area.t]);
@@ -417,7 +439,7 @@ export default function UniverseGraph(props: {
     const you = { x: size.w / 2 - centre.x * scale, y: size.h / 2 - centre.y * scale };
     // Quiet around the graph as it opens, and brighter the smaller it gets and the more there is to fill.
     const smaller = Math.min(1, Math.max(0, (1 - scale / fitted.k) / 0.4));
-    const strength = (0.7 + 0.3 * smaller) * (hl ? 0.5 : 1);
+    const strength = (0.7 + 0.3 * smaller) * (lit ? 0.5 : 1);
     ctx.save();
     ctx.translate(centre.x - size.w / 2 / scale, centre.y - size.h / 2 / scale);
     ctx.scale(1 / scale, 1 / scale); // from here on, in screen pixels
@@ -427,7 +449,7 @@ export default function UniverseGraph(props: {
       for (const { x, y, r, alpha, color, pace } of looseStars) {
         const behind = Math.hypot(x - you.x, y - you.y) < SKY_FROM * scale ? 0.5 : 1;
         const twinkle = still ? 1 : 0.8 + 0.2 * Math.sin((now / 1000) * pace + x);
-        ctx.globalAlpha = alpha * twinkle * behind * out * (hl ? 0.6 : 1);
+        ctx.globalAlpha = alpha * twinkle * behind * out * (lit ? 0.6 : 1);
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI);
@@ -440,9 +462,9 @@ export default function UniverseGraph(props: {
       lit: sky.map((c, i) => {
         const goal = ready && isClear(c, { ...you, r: SKY_FROM * scale }, overlays) ? 1 : 0;
         const before = skyNow.current.lit[i] ?? 0;
-        const lit = before + Math.max(-step, Math.min(step, goal - before));
-        if (lit > 0) drawConstellation(ctx, c, lit, strength, still ? 0 : now / 1000);
-        return lit;
+        const next = before + Math.max(-step, Math.min(step, goal - before));
+        if (next > 0) drawConstellation(ctx, c, next, strength, still ? 0 : now / 1000);
+        return next;
       }),
     };
     ctx.restore();
@@ -457,9 +479,9 @@ export default function UniverseGraph(props: {
     const via = l.source.kind === "contact" ? l.source : undefined;
     const viaFlight = via && flights.get(via.id);
     const { out } = progress(l.target.id);
-    const lit = l.kind === "tie" ? !!l.leads && l.target.id === hlContact : l.matchId === hl;
+    const chosen = !!lit?.has(l.target.id) && (l.kind !== "tie" || !!l.leads);
     // Whoever is pointed at keeps their whole path; everything else steps back.
-    const strength = !hl ? 1 : lit ? 1.5 : 0.22;
+    const strength = !lit ? 1 : chosen ? 1.5 : 0.22;
     const at = (n: GNode) => ({ x: n.fx, y: n.fy });
     // Straight between two stars, and bent into an orbit as they reach their place.
     const leg = routeThrough([at(l.source), at(l.target)], [l.bend * out]);
@@ -473,9 +495,9 @@ export default function UniverseGraph(props: {
     if (l.kind === "none") {
       const breath = still ? 0.5 : breathAt(now, l.target.home.x / 97);
       ctx.setLineDash([3 / scale, 6 / scale]);
-      strokeRoute(ctx, leg, hexA(INK, lit ? 0.75 : (0.2 + 0.24 * breath) * strength), (lit ? 1.6 : 1) / scale);
+      strokeRoute(ctx, leg, hexA(INK, chosen ? 0.75 : (0.2 + 0.24 * breath) * strength), (chosen ? 1.6 : 1) / scale);
     } else if (l.kind === "tie" && !l.leads) {
-      strokeRoute(ctx, leg, hexA(INK, (l.strong ? 0.34 : 0.2) * strength), (l.strong ? 1.2 : 0.8) / scale);
+      strokeRoute(ctx, leg, hexA(INK, (l.strong ? 0.26 : 0.16) * strength), (l.strong ? 1.2 : 0.8) / scale);
     } else {
       const drawn = drawnAt(flight, now, viaFlight);
       const end = l.kind === "tie" ? YOU_COLOR : l.target.color;
@@ -499,7 +521,8 @@ export default function UniverseGraph(props: {
       className="absolute inset-0 overflow-hidden"
       onPointerMove={(e) => {
         // A finger doesn't point at anyone, and the open card isn't part of the graph.
-        if (e.pointerType === "mouse" && !e.buttons) setHovered(e.target instanceof HTMLCanvasElement ? personAt(e) : null);
+        if (e.pointerType !== "mouse" || e.buttons) return;
+        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.matchId || !!n.leadsTo)?.id ?? null) : null);
       }}
       onPointerLeave={() => setHovered(null)}
     >
@@ -524,36 +547,39 @@ export default function UniverseGraph(props: {
         onRenderFramePre={(ctx, scale) => {
           moveEveryone();
           const centre = fgRef.current?.centerAt() ?? { x: 0, y: 0 };
-          const seen = [data, scale, centre.x, centre.y, size, font, hl, area, overlays, words.you];
+          const seen = [data, scale, centre.x, centre.y, size, font, lit, area, overlays, words.you];
           if (seen.some((value, i) => value !== placedFor.current[i])) {
             placedFor.current = seen;
             // Labels are placed for where everyone will land, so they don't switch sides on the way.
             const onScreen = data.nodes.map((n) => {
-              const { weight, px } = labelStyle(n.kind);
+              const { weight, px } = labelStyle(n);
               ctx.font = `${weight} ${px}px ${font}`;
+              const name = ctx.measureText(labelText(n, words.you)).width;
+              ctx.font = `${NOTE.weight} ${NOTE.px}px ${font}`;
+              const note = noteOf(n, words);
               return {
                 id: n.id,
                 x: n.home.x * scale,
                 y: n.home.y * scale,
                 r: n.r,
-                w: ctx.measureText(labelText(n, words.you)).width + 6,
-                h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
-                // You, then the matches from strongest to weakest, then your contacts, with those
-                // who lead to a match first. The list and the cards name any match left out.
-                rank: n.kind === "me" ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : data.onPath.has(n.id) ? 0.5 : 0,
+                w: Math.max(name, note ? ctx.measureText(note).width : 0) + 6,
+                h: note ? TWO_LINES : px + 3,
+                // You, the contacts who lead to a match, the matches from strongest to weakest, and
+                // the rest of your contacts. The list and the cards name any match left out.
+                rank: n.kind === "me" ? 4 : n.leadsTo ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : 0,
               };
             });
             const left = centre.x * scale - size.w / 2;
             const top = centre.y * scale - size.h / 2;
             const panel = { l: left + area.l + EDGE, r: left + area.r - EDGE, t: top + area.t, b: top + area.b - EDGE };
             const covered = overlays.map((o) => ({ l: left + o.l, r: left + o.r, t: top + o.t, b: top + o.b }));
-            labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""], covered);
+            labelled.current = placeLabels(onScreen, panel, [...(lit ?? [])], covered);
             taken.current = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
           }
           drawSky(ctx, scale, centre);
           ctx.save();
           ctx.globalAlpha = revealed();
-          drawGuides(ctx, scale, font, data.guideAngle, taken.current, words.yourNetwork);
+          drawGuides(ctx, scale, font, data.guideAngle, taken.current, words);
           ctx.restore();
         }}
         onRenderFramePost={moveCard}
@@ -572,8 +598,8 @@ export default function UniverseGraph(props: {
           const shown = revealed();
           if (shown === 0) return; // for now they're still in the galaxy
           const r = (n.kind === "me" ? n.r : STAR_RADIUS + (n.r - STAR_RADIUS) * out) / scale;
-          const dim = hl && n.kind !== "me" && n.matchId !== hl && n.id !== hlContact;
-          const focus = (hl && n.matchId === hl) || (hlContact && n.id === hlContact);
+          const dim = lit && n.kind !== "me" && !lit.has(n.id);
+          const focus = lit?.has(n.id);
 
           if (n.kind === "me") {
             // You are the star: everything else is lit from here.
@@ -590,6 +616,8 @@ export default function UniverseGraph(props: {
             ctx.arc(x, y, r * 5, 0, 2 * Math.PI);
             ctx.fill();
             ctx.restore();
+          } else if (n.kind === "contact") {
+            drawContact(ctx, scale, { x, y, r }, out, dim ? 0.45 : 1, !!n.leadsTo, !!focus);
           } else {
             const half = (r * PLANET_SCALE) / 2;
             ctx.save();
@@ -647,10 +675,13 @@ export default function UniverseGraph(props: {
           };
           ctx.textAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
           ctx.textBaseline = "top";
-          const ink = dim ? `rgba(244,248,255,${n.kind === "contact" ? 0.5 : 0.62})` : n.kind === "contact" ? "rgba(244,248,255,0.88)" : "#F4F8FF";
-          const { weight, px } = labelStyle(n.kind);
-          label(labelText(n, words.you), weight, px, 1, ink);
-          if (n.kind === "match") label(n.pct ?? words.wildcard, 600, 13, 18, dim ? hexA(n.color, 0.62) : n.color);
+          // Contacts who lead nowhere yet are there, but they don't ask to be read.
+          const quiet = n.kind === "contact" && !n.leadsTo;
+          const { weight, px } = labelStyle(n);
+          label(labelText(n, words.you), weight, px, 1, hexA(INK, dim ? (quiet ? 0.45 : 0.62) : quiet ? 0.72 : 1));
+          const note = noteOf(n, words);
+          const noteColor = n.kind === "contact" ? YOU_COLOR : n.color;
+          if (note) label(note, NOTE.weight, NOTE.px, 18, dim ? hexA(noteColor, 0.62) : noteColor);
           ctx.restore();
         }}
       />
@@ -672,10 +703,40 @@ export default function UniverseGraph(props: {
 }
 
 const labelText = (n: GNode, you: string) => (n.kind === "me" ? you : n.name);
-const labelStyle = (kind: GNode["kind"]) =>
-  kind === "contact" ? { weight: 500, px: 12 } : { weight: 600, px: 14 };
-/** Name and percentage, on two lines. */
-const MATCH_LABEL_HEIGHT = 33;
+const labelStyle = (n: GNode) => (n.kind === "contact" && !n.leadsTo ? { weight: 500, px: 12 } : { weight: 600, px: 14 });
+/** The line under a name: a match's percentage, or who a contact can introduce you to. */
+const noteOf = (n: GNode, words: Words) =>
+  n.kind === "match" ? (n.pct ?? words.wildcard) : n.leadsTo ? words.knows(n.leadsTo) : null;
+const NOTE = { weight: 600, px: 13 };
+/** How tall a name with a note is. */
+const TWO_LINES = 33;
+
+/**
+ * Someone you already know: a small light like yours, not a planet. Those who can introduce
+ * you to a match are brighter and have a ring.
+ */
+function drawContact(ctx: CanvasRenderingContext2D, scale: number, { x, y, r }: { x: number; y: number; r: number }, out: number, alpha: number, leads: boolean, focus: boolean) {
+  const reach = r * (leads ? 3.4 : 2.6);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, reach);
+  g.addColorStop(0, hexA(INK, leads ? 1 : 0.85));
+  g.addColorStop(0.2, hexA(INK, leads ? 0.95 : 0.6));
+  g.addColorStop(0.32, hexA(YOU_COLOR, leads ? 0.55 : 0.3));
+  g.addColorStop(1, hexA(YOU_COLOR, 0));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, reach, 0, 2 * Math.PI);
+  ctx.fill();
+  if (leads) {
+    ctx.beginPath();
+    ctx.arc(x, y, r + 3 / scale, 0, 2 * Math.PI);
+    ctx.lineWidth = (focus ? 2 : 1.5) / scale;
+    ctx.strokeStyle = hexA(focus ? INK : YOU_COLOR, 0.9 * out);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
 function strokeRoute(ctx: CanvasRenderingContext2D, route: Route, style: string | CanvasGradient, width: number) {
   if (route.length < 2) return;
@@ -768,11 +829,14 @@ function drawConstellation(ctx: CanvasRenderingContext2D, { stars, lines }: Cons
   }
 }
 
+/** Where the name of the disc may go: the top first, then the bottom, then away from them on both sides. */
+const NAME_ANGLES = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6].flatMap((turn) => [-Math.PI / 2 + turn, Math.PI / 2 + turn]);
+
 /**
  * What makes distance readable: your light over your own network, then a ring every 25%
  * of match strength, fainter the farther out it is.
  */
-function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[], yourNetwork: string) {
+function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[], words: Words) {
   const free = (x: number, y: number, half: number) =>
     !taken.some((b) => touch(b, { l: x * scale - half, r: x * scale + half, t: y * scale - 8, b: y * scale + 8 }));
   ctx.save();
@@ -783,6 +847,10 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
   ctx.arc(0, 0, NETWORK_RADIUS, 0, 2 * Math.PI);
   ctx.fillStyle = glow;
   ctx.fill();
+  // Its edge is drawn, so it reads as a place: the people you already know are inside.
+  ctx.lineWidth = 1.5 / scale;
+  ctx.strokeStyle = hexA(YOU_COLOR, 0.5);
+  ctx.stroke();
 
   ctx.lineWidth = 1 / scale;
   GUIDE_PERCENTS.forEach((p, i) => {
@@ -808,10 +876,18 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
     ctx.strokeText(`${p}%`, x, y);
     ctx.fillText(`${p}%`, x, y);
   }
-  const y = -(NETWORK_RADIUS + MATCH_RADIUS_MIN) / 2; // between the disc and the 100% ring
-  if (!tight && free(0, y, 40)) {
-    ctx.fillStyle = "rgba(127,212,255,0.9)";
-    ctx.fillText(yourNetwork, 0, y);
+  // The name of the disc, on its edge: at the top, or the nearest place to it where nobody is.
+  // With no room for what it means, its name alone. A phone has room for neither, and says it
+  // above the graph (universe-screen.tsx).
+  ctx.font = `600 ${13 / scale}px ${font}`;
+  for (const text of [`${words.yourNetwork}: ${words.alreadyKnow}`, words.yourNetwork]) {
+    const half = (ctx.measureText(text).width * scale) / 2 + 4;
+    const spot = NAME_ANGLES.map((a) => ({ x: Math.cos(a) * NETWORK_RADIUS, y: Math.sin(a) * NETWORK_RADIUS })).find((p) => free(p.x, p.y, half));
+    if (!spot) continue;
+    ctx.strokeText(text, spot.x, spot.y);
+    ctx.fillStyle = YOU_COLOR;
+    ctx.fillText(text, spot.x, spot.y);
+    break;
   }
   ctx.restore();
 }

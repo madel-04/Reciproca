@@ -71,7 +71,7 @@ const en = {
   },
   universe: {
     title: "A universe of possibilities.",
-    subtitle: "The closer they orbit, the stronger the match. Top matches glow.",
+    subtitle: "The closer they orbit, the stronger the match. Lit paths show who can introduce you.",
     lensesLabel: "Lenses",
     lenses: { other: "Other industries", been: "Been there", unusual: "Unusual paths", comp: "Complementary skills" } as Record<Lens, string>,
     wildcards: (n: number): string => (n > 1 ? "Wildcards" : "Wildcard"),
@@ -92,6 +92,8 @@ const en = {
     usedToWork: ", who used to work there",
     you: "You",
     yourNetwork: "Your network",
+    alreadyKnow: "people you already know",
+    knowsSome: (n: number) => `Knows ${n} matches`,
   },
   match: {
     strength: { strong: "warm", medium: "lukewarm", weak: "cool" },
@@ -236,7 +238,7 @@ const es: Messages = {
   },
   universe: {
     title: "Un universo de posibilidades.",
-    subtitle: "Cuanto más cerca orbitan, más encajan. Los mejores brillan.",
+    subtitle: "Cuanto más cerca orbitan, más encajan. Los caminos iluminados muestran quién te los puede presentar.",
     lensesLabel: "Lentes",
     lenses: { other: "Otros sectores", been: "Ya pasaron por ahí", unusual: "Caminos poco comunes", comp: "Habilidades complementarias" },
     wildcards: (n) => (n > 1 ? "Comodines" : "Comodín"),
@@ -257,6 +259,8 @@ const es: Messages = {
     usedToWork: ", que trabajó allí",
     you: "Tú",
     yourNetwork: "Tu red",
+    alreadyKnow: "personas que ya conoces",
+    knowsSome: (n) => `Conoce a ${n} de ellos`,
   },
   match: {
     strength: { strong: "cálido", medium: "templado", weak: "frío" },
@@ -399,7 +403,7 @@ const ca: Messages = {
   },
   universe: {
     title: "Un univers de possibilitats.",
-    subtitle: "Com més a prop orbiten, més encaixen. Els millors brillen.",
+    subtitle: "Com més a prop orbiten, més encaixen. Els camins il·luminats mostren qui te'ls pot presentar.",
     lensesLabel: "Lents",
     lenses: { other: "Altres sectors", been: "Ja hi han passat", unusual: "Camins poc habituals", comp: "Habilitats complementàries" },
     wildcards: (n) => (n > 1 ? "Comodins" : "Comodí"),
@@ -420,6 +424,8 @@ const ca: Messages = {
     usedToWork: ", que hi treballava",
     you: "Tu",
     yourNetwork: "La teva xarxa",
+    alreadyKnow: "persones que ja coneixes",
+    knowsSome: (n) => `En coneix ${n}`,
   },
   match: {
     strength: { strong: "càlid", medium: "temperat", weak: "fred" },
@@ -562,7 +568,7 @@ const it: Messages = {
   },
   universe: {
     title: "Un universo di possibilità.",
-    subtitle: "Più sono vicini in orbita, più sono affini. I migliori brillano.",
+    subtitle: "Più sono vicini in orbita, più sono affini. I percorsi illuminati mostrano chi può presentarteli.",
     lensesLabel: "Lenti",
     lenses: { other: "Altri settori", been: "Ci sono già passati", unusual: "Percorsi insoliti", comp: "Competenze complementari" },
     wildcards: (n) => (n > 1 ? "Jolly" : "Jolly"),
@@ -583,6 +589,8 @@ const it: Messages = {
     usedToWork: ", che ci lavorava",
     you: "Tu",
     yourNetwork: "La tua rete",
+    alreadyKnow: "persone che conosci già",
+    knowsSome: (n) => `Ne conosce ${n}`,
   },
   match: {
     strength: { strong: "caldo", medium: "tiepido", weak: "freddo" },
@@ -725,7 +733,7 @@ const fr: Messages = {
   },
   universe: {
     title: "Un univers de possibilités.",
-    subtitle: "Plus leur orbite est proche, plus ils correspondent. Les meilleurs brillent.",
+    subtitle: "Plus leur orbite est proche, plus ils correspondent. Les chemins lumineux montrent qui peut te les présenter.",
     lensesLabel: "Lentilles",
     lenses: { other: "Autres secteurs", been: "Passés par là", unusual: "Parcours atypiques", comp: "Compétences complémentaires" },
     wildcards: (n) => (n > 1 ? "Jokers" : "Joker"),
@@ -746,6 +754,8 @@ const fr: Messages = {
     usedToWork: ", qui y a travaillé",
     you: "Toi",
     yourNetwork: "Ton réseau",
+    alreadyKnow: "des personnes que tu connais déjà",
+    knowsSome: (n) => `En connaît ${n}`,
   },
   match: {
     strength: { strong: "chaleureux", medium: "tiède", weak: "froid" },
@@ -888,7 +898,7 @@ const pt: Messages = {
   },
   universe: {
     title: "Um universo de possibilidades.",
-    subtitle: "Quanto mais perto orbitam, maior a afinidade. Os melhores brilham.",
+    subtitle: "Quanto mais perto orbitam, maior a afinidade. Os caminhos iluminados mostram quem tos pode apresentar.",
     lensesLabel: "Lentes",
     lenses: { other: "Outros setores", been: "Já lá estiveram", unusual: "Percursos invulgares", comp: "Competências complementares" },
     wildcards: (n) => (n > 1 ? "Trunfos" : "Trunfo"),
@@ -909,6 +919,8 @@ const pt: Messages = {
     usedToWork: ", que lá trabalhou",
     you: "Tu",
     yourNetwork: "A tua rede",
+    alreadyKnow: "pessoas que já conheces",
+    knowsSome: (n) => `Conhece ${n} deles`,
   },
   match: {
     strength: { strong: "próximo", medium: "morno", weak: "distante" },

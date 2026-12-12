@@ -177,6 +177,12 @@ export function UniverseScreen(props: {
           </div>
         </div>
 
+        {/* What the lit disc is. From md up, the graph writes it on the disc itself. */}
+        <p data-view="overlay" className="type-caption flex items-center justify-center gap-2 text-primary md:hidden">
+          <span aria-hidden className="size-2.5 rounded-full border border-primary bg-primary/25" />
+          {t.yourNetwork}: {t.alreadyKnow}
+        </p>
+
         <div className="relative flex min-h-0 flex-1 items-end justify-between gap-4 max-md:flex-col max-md:items-stretch max-md:justify-end">
           {listOpen && (
             <aside
