@@ -19,11 +19,15 @@ const TYPES: Record<GapType, { label: string; Icon: LucideIcon }> = {
 
 const typeOf = (g: Gap) => (isOwnGap(g.id) ? { label: "Added by you", Icon: UserPen } : (TYPES[g.type] ?? TYPES.people));
 
+/** Skeletons shown at first: the most gaps Claude gives (MAX_GAPS in lib/engine.ts, which is server-only). */
+const EXPECTED_GAPS = 4;
+
 /** Shared by the gaps and their loading state, so nothing jumps when they arrive. */
 const CARD = "glass-cell flex w-full flex-col items-start p-5 short:p-4 shorter:p-3";
 
 export function GapsScreen(props: {
   goal: string;
+  /** While loading, the gaps that have arrived so far. */
   data: GapsResponse | null;
   loading: boolean;
   edits: GapEdits;
@@ -33,7 +37,7 @@ export function GapsScreen(props: {
   onToggle: (id: string) => void;
   onNext: () => void;
 }) {
-  const data = props.loading ? null : props.data;
+  const { data, loading } = props;
   /** The gap being written, and its edit before that, to go back to on Cancel. */
   const [editing, setEditing] = useState<{ id: string; before: string | null } | null>(null);
   /** Where the keyboard goes when the editor closes: that gap's edit button, or "add". */
@@ -43,6 +47,8 @@ export function GapsScreen(props: {
   const shown = all.filter((g) => g.title || g.id === editing?.id); // an added gap left blank disappears
   const total = shown.filter((g) => g.title).length;
   const chosen = shown.filter((g) => g.title && props.selected.has(g.id)).length;
+  /** Skeletons still waiting for their gap. */
+  const pending = loading ? Math.max(0, EXPECTED_GAPS - (data?.gaps.length ?? 0)) : 0;
   const adding = !!editing && isOwnGap(editing.id);
 
   const addGap = () => {
@@ -73,90 +79,89 @@ export function GapsScreen(props: {
       <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Read at a glance: the titles alone say what's missing, the reason is there for whoever wants it. */}
         <div className="grid gap-3 shorter:gap-2 sm:grid-cols-2">
-          {!data
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className={CARD}>
-                  <div className="flex w-full items-center justify-between">
-                    <Skeleton className="h-3.5 w-24" />
-                    <Skeleton className="size-8 rounded-full" />
-                  </div>
-                  <Skeleton className="mt-3.5 h-5 w-11/12" />
-                  <Skeleton className="mt-2 h-5 w-3/5" />
-                  <Skeleton className="mt-4 h-3 w-full" />
-                  <Skeleton className="mt-2 mb-1 h-3 w-4/5" />
-                </div>
-              ))
-            : shown.map((g, i) => {
-                const on = props.selected.has(g.id);
-                const { label, Icon } = typeOf(g);
-                return (
-                  <div key={g.id} style={{ "--i": i } as React.CSSProperties} className="relative flex animate-rise sm:last:odd:col-span-2">
-                    {editing?.id === g.id ? (
-                      <GapEditor
-                        label={label}
-                        Icon={Icon}
-                        value={props.edits[g.id] ?? g.title}
-                        own={isOwnGap(g.id)}
-                        isNew={isOwnGap(g.id) && editing.before === null}
-                        onChange={(title) => props.onEdit(g.id, title)}
-                        onDone={() => closeEditor(g, props.edits[g.id] ?? null)}
-                        onCancel={() => closeEditor(g, editing.before)}
-                        onRemove={() => closeEditor(g, null)}
-                      />
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => props.onToggle(g.id)}
-                          aria-pressed={on}
-                          className={cn(CARD, "group text-left")}
+          {shown.map((g, i) => {
+            const on = props.selected.has(g.id);
+            const { label, Icon } = typeOf(g);
+            return (
+              <div key={g.id} style={{ "--i": i } as React.CSSProperties} className="relative flex animate-rise sm:last:odd:col-span-2">
+                {editing?.id === g.id ? (
+                  <GapEditor
+                    label={label}
+                    Icon={Icon}
+                    value={props.edits[g.id] ?? g.title}
+                    own={isOwnGap(g.id)}
+                    isNew={isOwnGap(g.id) && editing.before === null}
+                    onChange={(title) => props.onEdit(g.id, title)}
+                    onDone={() => closeEditor(g, props.edits[g.id] ?? null)}
+                    onCancel={() => closeEditor(g, editing.before)}
+                    onRemove={() => closeEditor(g, null)}
+                  />
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => props.onToggle(g.id)}
+                      aria-pressed={on}
+                      className={cn(CARD, "group text-left")}
+                    >
+                      <span className="flex w-full items-center justify-between">
+                        <span className={cn("type-label flex items-center gap-2 text-primary transition-opacity", !on && "opacity-60")}>
+                          <Icon className="size-4" /> {label}
+                        </span>
+                        <span
+                          className={cn(
+                            "flex size-8 items-center justify-center rounded-full border transition-colors duration-200 short:size-7",
+                            on
+                              ? "border-transparent bg-primary text-primary-foreground"
+                              : "border-foreground/30 text-muted-foreground group-hover:border-foreground group-hover:text-foreground",
+                          )}
                         >
-                          <span className="flex w-full items-center justify-between">
-                            <span className={cn("type-label flex items-center gap-2 text-primary transition-opacity", !on && "opacity-60")}>
-                              <Icon className="size-4" /> {label}
-                            </span>
-                            <span
-                              className={cn(
-                                "flex size-8 items-center justify-center rounded-full border transition-colors duration-200 short:size-7",
-                                on
-                                  ? "border-transparent bg-primary text-primary-foreground"
-                                  : "border-foreground/30 text-muted-foreground group-hover:border-foreground group-hover:text-foreground",
-                              )}
-                            >
-                              {on ? <Check className="size-4" strokeWidth={2.75} /> : <Plus className="size-4" />}
-                            </span>
-                          </span>
-                          <span className={cn("transition-opacity duration-200", !on && "opacity-60")}>
-                            <span className="type-lead mt-2.5 block wrap-anywhere short:mt-1.5">{g.title}</span>
-                            {g.why && <span className="type-caption mt-2 block text-pretty text-muted-foreground short:mt-1.5">{g.why}</span>}
-                          </span>
-                        </button>
-                        {/* Beside the card's button, not inside it. Only for gaps that count: a dropped one has nothing to reword. */}
-                        {on && (
-                          <button
-                            type="button"
-                            autoFocus={returnTo === g.id}
-                            onClick={() => setEditing({ id: g.id, before: props.edits[g.id] ?? null })}
-                            aria-label={`Edit gap: ${g.title}`}
-                            title="Edit"
-                            className="absolute top-5 right-15 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground short:top-4 short:right-13 short:size-7 shorter:top-3 shorter:right-12"
-                          >
-                            <Pencil className="size-4" />
-                          </button>
-                        )}
-                      </>
+                          {on ? <Check className="size-4" strokeWidth={2.75} /> : <Plus className="size-4" />}
+                        </span>
+                      </span>
+                      <span className={cn("transition-opacity duration-200", !on && "opacity-60")}>
+                        <span className="type-lead mt-2.5 block wrap-anywhere short:mt-1.5">{g.title}</span>
+                        {g.why && <span className="type-caption mt-2 block text-pretty text-muted-foreground short:mt-1.5">{g.why}</span>}
+                      </span>
+                    </button>
+                    {/* Beside the card's button, not inside it. Only for gaps that count: a dropped one has nothing to reword. */}
+                    {on && (
+                      <button
+                        type="button"
+                        autoFocus={returnTo === g.id}
+                        onClick={() => setEditing({ id: g.id, before: props.edits[g.id] ?? null })}
+                        aria-label={`Edit gap: ${g.title}`}
+                        title="Edit"
+                        className="absolute top-5 right-15 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground short:top-4 short:right-13 short:size-7 shorter:top-3 shorter:right-12"
+                      >
+                        <Pencil className="size-4" />
+                      </button>
                     )}
-                  </div>
-                );
-              })}
+                  </>
+                )}
+              </div>
+            );
+          })}
+          {Array.from({ length: pending }).map((_, i) => (
+            <div key={i} className={CARD}>
+              <div className="flex w-full items-center justify-between">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="size-8 rounded-full" />
+              </div>
+              <Skeleton className="mt-3.5 h-5 w-11/12" />
+              <Skeleton className="mt-2 h-5 w-3/5" />
+              <Skeleton className="mt-4 h-3 w-full" />
+              <Skeleton className="mt-2 mb-1 h-3 w-4/5" />
+            </div>
+          ))}
           {/* While they write a new one, its card takes this place. */}
           {!adding && (
             <button
               type="button"
               autoFocus={returnTo === "add"}
-              disabled={!data}
+              disabled={loading || !data}
               onClick={addGap}
-              style={{ "--i": shown.length } as React.CSSProperties}
+              style={{ "--i": shown.length + pending } as React.CSSProperties}
               className="glass-cell type-body flex animate-rise items-center justify-center gap-2 border-dashed! px-5 py-3.5 text-muted-foreground hover:text-foreground disabled:opacity-50 short:py-2.5 shorter:py-2 sm:last:odd:col-span-2"
             >
               <Plus className="size-4" /> Add your own gap
@@ -182,14 +187,18 @@ export function GapsScreen(props: {
               <>
                 <span className="text-4xl font-semibold tracking-[-0.05em] tabular-nums">{chosen}</span>
                 <span className="type-body text-muted-foreground">
-                  {chosen === 0 ? "gaps selected. Pick at least one." : `of ${total} gaps to solve`}
+                  {loading
+                    ? `${chosen === 1 ? "gap" : "gaps"} selected, still looking…`
+                    : chosen === 0
+                      ? "gaps selected. Pick at least one."
+                      : `of ${total} gaps to solve`}
                 </span>
               </>
             ) : (
               <span className="type-body text-muted-foreground">Comparing your goal with what you have…</span>
             )}
           </p>
-          <Button size="xl" className="w-full" disabled={!data || chosen === 0} onClick={props.onNext}>
+          <Button size="xl" className="w-full" disabled={loading || !data || chosen === 0} onClick={props.onNext}>
             Explore the universes <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
           </Button>
         </div>
