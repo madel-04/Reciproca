@@ -86,7 +86,7 @@ export function GapsScreen(props: {
 
       <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Read at a glance: the titles alone say what's missing, the reason is there for whoever wants it. */}
-        <div className="grid gap-3 shorter:gap-2 sm:grid-cols-2">
+        <div className="relative z-10 grid gap-3 shorter:gap-2 sm:grid-cols-2">
           {shown.map((g, i) => {
             const on = props.selected.has(g.id);
             const { label, Icon } = typeOf(g, t);
@@ -179,7 +179,8 @@ export function GapsScreen(props: {
 
         {/* Everything after "which gaps?": what they may have overlooked, and the way on. */}
         {/* It sticks to the bottom of the window, so the button is there before they scroll. */}
-        <div className="glass relative space-y-5 p-6 short:space-y-4 short:p-5 lg:sticky lg:bottom-4">
+        {/* No card: it sits on the sky, with a soft shade so the galaxy doesn't cross the text. */}
+        <div className="relative space-y-5 before:absolute before:-inset-x-4 before:-inset-y-8 before:-z-10 before:rounded-[3rem] before:bg-background/80 before:blur-2xl max-lg:mt-2 lg:before:-inset-x-6 short:space-y-4 lg:sticky lg:bottom-4 lg:pl-4">
           {overlooked && (
             <div style={{ "--i": total } as React.CSSProperties} className="animate-rise border-b border-border pb-5 short:pb-4">
               {/* Who or what is translated on its own, so it can keep its large type. */}

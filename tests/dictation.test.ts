@@ -150,7 +150,7 @@ describe("messages that point at the language", () => {
     vi.advanceTimersByTime(QUIET_MS);
     expect(onEnd).toHaveBeenCalledWith(nothingHeard("ca-ES"));
     expect(nothingHeard("fr-FR")).toBe(
-      "We didn't hear anything in Français. Check your microphone, or switch the language next to it.",
+      "We didn't hear anything in Français. Check your microphone, or change the page's language at the top right.",
     );
   });
 
@@ -159,7 +159,7 @@ describe("messages that point at the language", () => {
     rec.fail("language-not-supported");
     rec.onend?.();
     expect(onEnd).toHaveBeenCalledWith(
-      "This browser can't listen in Català. Pick another language next to the microphone, or type instead.",
+      "This browser can't listen in Català. Pick another page language at the top right, or type instead.",
     );
   });
 
