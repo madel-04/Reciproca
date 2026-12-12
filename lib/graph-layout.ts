@@ -38,13 +38,88 @@ export function polar(i: number, n: number, radius: number, offset = -Math.PI / 
   return { fx: Math.cos(a) * radius, fy: Math.sin(a) * radius };
 }
 
-/** On screen, in pixels from "You". */
+/** On screen, in pixels. */
 export type Box = { l: number; r: number; t: number; b: number };
 export const touch = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+const within = (a: Box, b: Box) => a.l >= b.l && a.r <= b.r && a.t >= b.t && a.b <= b.b;
+
+/** What lies over the graph (components/universe-screen.tsx), in pixels from its top left corner. */
+export type View = {
+  /** Where people may be: not under the header or the list. */
+  area: Box;
+  /** Where an open card may be: not over the lens buttons either. */
+  card: Box;
+  /** The title, the lens buttons, the doors and any messages. */
+  overlays: Box[];
+};
+
+/** Someone's place on the graph, and the room to keep around them in screen pixels. */
+export type ToFit = { x: number; y: number; room: Box };
+
+/**
+ * The largest scale, up to `max`, at which everyone is inside `area` and nobody is behind an
+ * overlay, and where that puts "You". From left to right that is always the middle; up or
+ * down, it's as near the middle as the farthest people above and below allow.
+ */
+export function fitView(people: ToFit[], { area, overlays }: Pick<View, "area" | "overlays">, max: number) {
+  const x = (area.l + area.r) / 2;
+  const middle = (area.t + area.b) / 2;
+  const STEP = 6;
+  const offsets = Array.from({ length: Math.ceil((area.b - area.t) / STEP) }, (_, i) => (i % 2 ? 1 : -1) * Math.ceil(i / 2) * STEP);
+  const clear = (k: number, y: number) =>
+    people.every(({ x: px, y: py, room }) => {
+      const box = { l: x + px * k - room.l, r: x + px * k + room.r, t: y + py * k - room.t, b: y + py * k + room.b };
+      return within(box, area) && !overlays.some((o) => touch(box, o));
+    });
+  const min = Math.min(0.2, max);
+  for (let k = max; k > min; k *= 0.98) {
+    const offset = offsets.find((o) => clear(k, middle + o));
+    if (offset !== undefined) return { k, x, y: middle + offset };
+  }
+  return { k: min, x, y: middle };
+}
+
+export type Side = "below" | "right" | "left" | "above";
+
+/** Space between a planet, with the ring drawn around it, and its card. */
+export const CARD_GAP = 14;
+
+/**
+ * Where someone's card opens: below their planet, or above it or to the side near an edge.
+ * It is always whole, inside `area`, and never covers their planet. It leaves the overlays
+ * uncovered when it can, and stays on the side it was on (`before`) while the planet moves,
+ * for as long as it fits there.
+ */
+export function placeCard(
+  planet: { x: number; y: number; r: number },
+  card: { w: number; h: number },
+  area: Box,
+  overlays: Box[] = [],
+  before?: Side,
+): { x: number; y: number; side: Side } {
+  const d = planet.r + CARD_GAP;
+  const x = (left: number) => Math.max(area.l, Math.min(left, area.r - card.w));
+  const y = (top: number) => Math.max(area.t, Math.min(top, area.b - card.h));
+  const spots: Record<Side, { x: number; y: number; fits: boolean }> = {
+    below: { x: x(planet.x - card.w / 2), y: y(planet.y + d), fits: planet.y + d + card.h <= area.b },
+    above: { x: x(planet.x - card.w / 2), y: y(planet.y - d - card.h), fits: planet.y - d - card.h >= area.t },
+    right: { x: x(planet.x + d), y: y(planet.y - card.h / 2), fits: planet.x + d + card.w <= area.r },
+    left: { x: x(planet.x - d - card.w), y: y(planet.y - card.h / 2), fits: planet.x - d - card.w >= area.l },
+  };
+  // To the side, outwards first: most of the paths are in the middle of the graph.
+  const outwards: Side[] = planet.x > (area.l + area.r) / 2 ? ["right", "left"] : ["left", "right"];
+  const order: Side[] = [...(before ? [before] : []), "below", "above", ...outwards];
+  const free = (side: Side) => {
+    const spot = spots[side];
+    return spot.fits && !overlays.some((o) => touch(o, { l: spot.x, r: spot.x + card.w, t: spot.y, b: spot.y + card.h }));
+  };
+  const side = order.find(free) ?? order.find((s) => spots[s].fits) ?? outwards[1]; // inwards is the roomier side
+  return { x: spots[side].x, y: spots[side].y, side };
+}
 
 /** A planet and the size of its label. Higher rank gets its label first. */
 export type ToLabel = { id: string; x: number; y: number; r: number; w: number; h: number; rank: number };
-export type Label = { side: "below" | "right" | "left" | "above"; box: Box };
+export type Label = { side: Side; box: Box };
 
 /** Space between a planet and its label. */
 export const LABEL_GAP = 5;
@@ -64,15 +139,16 @@ function labelSpots({ x, y, r, w, h }: ToLabel): Label[] {
 }
 
 /**
- * Where each label goes so that none touches another label, a planet or the edge of the
- * panel. A label with no free spot is left out, except those in `focus`: they always show,
+ * Where each label goes so that none touches another label, a planet, the edge of the panel
+ * or anything lying over it (`overlays`). A label with no free spot is left out, except those in `focus`: they always show,
  * in place of whatever they cover. Focus doesn't move any other label, so pointing at
  * people doesn't make the names jump around.
  */
-export function placeLabels(nodes: ToLabel[], panel: Box, focus: string[] = []): Map<string, Label> {
+export function placeLabels(nodes: ToLabel[], panel: Box, focus: string[] = [], overlays: Box[] = []): Map<string, Label> {
   const placed = new Map<string, Label>();
   const fits = (n: ToLabel, { box }: Label) =>
-    box.l >= panel.l && box.r <= panel.r && box.t >= panel.t && box.b <= panel.b &&
+    within(box, panel) &&
+    !overlays.some((o) => touch(box, o)) &&
     !nodes.some((o) => o !== n && touch(box, planetBox(o)));
 
   for (const n of [...nodes].sort((a, b) => b.rank - a.rank)) {

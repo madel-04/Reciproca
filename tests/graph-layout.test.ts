@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  CARD_GAP,
   CONTACT_RADIUS,
   MATCH_RADIUS_MAX,
   MATCH_RADIUS_MIN,
   UNSCORED_RADIUS,
+  fitView,
   matchPercent,
   matchRadius,
+  placeCard,
   placeLabels,
   planetBox,
   polar,
   touch,
+  type Box,
   type ToLabel,
 } from "@/lib/graph-layout";
 import { matchStrengths, type Candidate } from "@/lib/match";
@@ -114,5 +118,82 @@ describe("placeLabels", () => {
     const after = placeLabels(crowd, panel, [hidden.id]);
     expect(after.has(hidden.id)).toBe(true);
     for (const [id, label] of after) if (id !== hidden.id) expect(label).toEqual(before.get(id));
+  });
+
+  it("keeps labels out from under whatever lies over the graph", () => {
+    const below: Box = { l: -40, r: 40, t: 12, b: 60 };
+    const label = placeLabels([node("a", 0, 0)], panel, [], [below]).get("a")!;
+    expect(label.side).not.toBe("below");
+    expect(touch(label.box, below)).toBe(false);
+  });
+});
+
+describe("fitView", () => {
+  const area: Box = { l: 0, r: 1280, t: 76, b: 720 };
+  const room: Box = { l: 64, r: 64, t: 30, b: 64 };
+  const ring = Array.from({ length: 11 }, (_, i) => {
+    const { fx, fy } = polar(i, 11, 340);
+    return { x: fx, y: fy, room };
+  });
+  const boxes = ({ k, x, y }: { k: number; x: number; y: number }) =>
+    ring.map((p) => ({ l: x + p.x * k - 64, r: x + p.x * k + 64, t: y + p.y * k - 30, b: y + p.y * k + 64 }));
+
+  it("shows everyone inside the area, with You in the middle from left to right", () => {
+    const view = fitView(ring, { area, overlays: [] }, 2);
+    expect(view.x).toBe(640);
+    for (const b of boxes(view)) expect(b.l >= 0 && b.r <= 1280 && b.t >= 76 && b.b <= 720).toBe(true);
+  });
+
+  it("makes the graph smaller only when an overlay is in the way", () => {
+    const free = fitView(ring, { area, overlays: [] }, 2);
+    const corner: Box = { l: 24, r: 300, t: 610, b: 700 };
+    expect(fitView(ring, { area, overlays: [corner] }, 2)).toEqual(free);
+    const bar: Box = { l: 300, r: 1256, t: 88, b: 126 };
+    const under = fitView(ring, { area, overlays: [corner, bar] }, 2);
+    expect(under.k).toBeLessThan(free.k);
+    for (const b of boxes(under)) expect(touch(b, bar) || touch(b, corner)).toBe(false);
+  });
+
+  it("goes no larger than asked, and still answers when nothing fits", () => {
+    expect(fitView([], { area, overlays: [] }, 1.5).k).toBe(1.5);
+    expect(fitView(ring, { area: { l: 0, r: 50, t: 0, b: 50 }, overlays: [] }, 1).k).toBeGreaterThan(0);
+  });
+});
+
+describe("placeCard", () => {
+  const area: Box = { l: 12, r: 1268, t: 134, b: 708 };
+  const card = { w: 352, h: 400 };
+  const at = (x: number, y: number) => ({ x, y, r: 19 });
+  const boxOf = ({ x, y }: { x: number; y: number }): Box => ({ l: x, r: x + card.w, t: y, b: y + card.h });
+
+  it("drops down from the planet when there is room", () => {
+    expect(placeCard(at(640, 180), card, area)).toEqual({ side: "below", x: 640 - 176, y: 180 + 19 + CARD_GAP });
+  });
+
+  it("opens upwards near the bottom, and sideways in between", () => {
+    expect(placeCard(at(640, 680), card, area).side).toBe("above");
+    expect(placeCard(at(500, 420), card, area).side).toBe("left");
+    expect(placeCard(at(860, 420), card, area).side).toBe("right");
+    expect(placeCard(at(100, 420), card, area).side).toBe("right"); // no room outwards
+  });
+
+  it("is never cut off and never covers its planet, wherever that is", () => {
+    for (let x = 0; x <= 1280; x += 20)
+      for (let y = 76; y <= 720; y += 14) {
+        const box = boxOf(placeCard(at(x, y), card, area));
+        expect(box.l >= area.l && box.r <= area.r && box.t >= area.t && box.b <= area.b).toBe(true);
+        expect(touch(box, planetBox(at(x, y)))).toBe(false);
+      }
+  });
+
+  it("leaves the overlays uncovered when another side fits", () => {
+    const doors: Box = { l: 24, r: 300, t: 400, b: 700 };
+    expect(placeCard(at(440, 400), card, area).side).toBe("left");
+    expect(placeCard(at(440, 400), card, area, [doors]).side).toBe("right");
+  });
+
+  it("stays on its side while the planet moves, for as long as it fits", () => {
+    expect(placeCard(at(640, 180), card, area, [], "right").side).toBe("right");
+    expect(placeCard(at(1100, 180), card, area, [], "right").side).toBe("below");
   });
 });
