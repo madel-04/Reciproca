@@ -149,7 +149,10 @@ export type MatchesResponse = {
   me: { id: string | null; name: string };
   contacts: Contact[];
   matches: Match[];
+  /** First of `wildcards`, kept for older code and demo bundles. */
   wildcard: Match | null;
+  /** Up to 3 people from outside the dataset (Nova) related to the goal, most related first. */
+  wildcards?: Match[];
   doors: CompanyDoor[];
 };
 

@@ -33,13 +33,41 @@ export function getNovaProfile(id: string) {
   return MOCKS.find((m) => m.id === id);
 }
 
-/** Pick a wildcard deterministically from the goal so the demo is stable. */
-export async function findWildcard(input: { goal: string; gaps: Gap[]; personaId?: string | null }): Promise<Match> {
-  const text = `${input.goal} ${input.gaps.map((g) => g.title).join(" ")}`.toLowerCase();
-  const pick =
-    /teach|docen|train|nurse|enfermer/.test(text) ? MOCKS[2] :
-    /hotel|architect|arquitect|touris|turism/.test(text) ? MOCKS[0] :
-    MOCKS[1];
+/** Most wildcards shown at once. */
+export const WILDCARD_LIMIT = 3;
+
+/**
+ * What links each profile to a goal. A profile is "related" when at least one of its
+ * patterns appears in the goal or gap titles; more distinct hits rank it higher.
+ * Text is lowercased with accents removed, so "turismo" and "Turísmo" both hit.
+ */
+const RELATED: Record<string, RegExp[]> = {
+  "NOVA-001": [/hotel/, /touris|turism/, /architect|arquitect/, /expansion/],
+  "NOVA-002": [/\blocal\b/, /communit|comunidad/, /relocat|mudar|new city|nueva ciudad/, /conocer gente|meet people/, /from zero|desde cero/],
+  "NOVA-003": [/teach|docen|ensen/, /train|formacion/, /nurse|enfermer/, /hospital|clinic/, /health|salud/, /academ|\bfp\b/],
+};
+
+/** Shown when nothing is related, so the wildcard slot is never empty (as before). */
+const FALLBACK_ID = "NOVA-002";
+
+const plain = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/**
+ * Up to WILDCARD_LIMIT wildcards related to the goal, most related first. Deterministic,
+ * so the demo is stable. When nothing is related, the one default wildcard.
+ */
+export async function findWildcards(input: { goal: string; gaps: Gap[]; personaId?: string | null }): Promise<Match[]> {
+  const text = plain(`${input.goal} ${input.gaps.map((g) => g.title).join(" ")}`);
+  const related = MOCKS.map((m, order) => ({ m, order, hits: (RELATED[m.id] ?? []).filter((re) => re.test(text)).length }))
+    .filter((r) => r.hits > 0)
+    .sort((a, b) => b.hits - a.hits || a.order - b.order)
+    .slice(0, WILDCARD_LIMIT)
+    .map((r) => r.m);
+  const picks = related.length ? related : MOCKS.filter((m) => m.id === FALLBACK_ID);
+  return picks.map(toMatch);
+}
+
+function toMatch(pick: (typeof MOCKS)[number]): Match {
   return {
     id: pick.id,
     name: pick.name,

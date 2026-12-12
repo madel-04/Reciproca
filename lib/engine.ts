@@ -5,7 +5,7 @@ import { getPersona, getProfile, personaContext } from "./data";
 import { giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
-import { findWildcard, getNovaProfile } from "./nova";
+import { findWildcards, getNovaProfile } from "./nova";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
 
 // ---------- Gaps ----------
@@ -153,12 +153,14 @@ Write each "why" to the user, in second person, naming the shared problem concre
     };
   });
 
+  const wildcards = await findWildcards({ goal: input.goal, gaps: input.gaps, personaId });
   return {
     lens,
     me: { id: personaId ?? null, name: me?.name ?? "You" },
     contacts: personaId ? contactsOf(personaId) : [],
     matches,
-    wildcard: await findWildcard({ goal: input.goal, gaps: input.gaps, personaId }),
+    wildcard: wildcards[0] ?? null,
+    wildcards,
     doors: personaId && me ? doorsToCompanies(personaId, me.target_companies.map((c) => c.id)).slice(0, 5) : [],
   };
 }
