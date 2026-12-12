@@ -305,7 +305,7 @@ export default function UniverseGraph(props: {
             // Sprites are lit from the left, so turn each one to face the centre.
             ctx.rotate(Math.atan2(y, x));
             ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(planetSprite(n.id.replace(/^m:/, ""), n.color, n.ringed), -half, -half, half * 2, half * 2);
+            ctx.drawImage(planetSprite(n.color, n.ringed), -half, -half, half * 2, half * 2);
             ctx.restore();
           }
 

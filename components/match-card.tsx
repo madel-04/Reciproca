@@ -67,7 +67,7 @@ export function MatchCard(props: {
           onClick={props.onOpen}
           className="flex w-full items-center gap-3.5 rounded-[1.25rem] px-3.5 py-2 text-left -outline-offset-2"
         >
-          <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
+          <Planet color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
               <span className="type-card truncate">{m.name}</span>

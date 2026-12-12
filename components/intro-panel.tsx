@@ -38,7 +38,7 @@ function WhyThem({ match: m, named }: { match: Match; named: boolean }) {
     >
       <div className="flex items-start gap-3.5">
         {/* Writing straight to them, the header already shows their planet and name. */}
-        {named && <Planet id={m.id} color={color} ringed={m.lens === "wildcard"} size={30} className="mt-1" />}
+        {named && <Planet color={color} ringed={m.lens === "wildcard"} size={30} className="mt-1" />}
         <div className="min-w-0 flex-1">
           {named && <p className="type-card">{m.name}</p>}
           <p className={named ? "type-caption text-muted-foreground" : "type-body font-medium"}>{m.role}</p>
@@ -78,7 +78,6 @@ export function IntroPanel(props: {
             {/* Reads like the top of a chat: who you're writing to, and why them. */}
             <SheetHeader className="flex-row items-center gap-3.5 border-b border-border p-5 pr-14 shorter:py-3">
               <Planet
-                id={via?.id ?? s.match.id}
                 color={via ? CONTACT_COLOR : lensMeta(s.match).color}
                 ringed={!via && s.match.lens === "wildcard"}
                 size={40}
