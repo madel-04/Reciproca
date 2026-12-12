@@ -16,6 +16,7 @@ import {
   type Box,
   type Label,
 } from "@/lib/graph-layout";
+import { flightAt, flightsEnd, planFlights, type Flight } from "@/lib/graph-motion";
 import { PLANET_SCALE, planetSprite } from "@/lib/planet";
 import { CONTACT_COLOR, LENSES, WILDCARD_COLOR, type Contact, type Match } from "@/lib/types";
 
@@ -24,15 +25,26 @@ type GNode = {
   name: string;
   kind: "me" | "contact" | "match";
   color: string;
+  group: string; // who they fly in with: your contacts, or their lens
   r: number; // screen pixels, whatever the zoom
-  fx: number;
+  home: { x: number; y: number }; // their place on the graph
+  fx: number; // where they are this frame, on their way there (lib/graph-motion.ts)
   fy: number;
   ringed?: boolean;
   top?: boolean; // one of the strongest matches: larger, with a glow
   matchId?: string;
   pct?: string | null; // "82%" for matches with a score
 };
-type GLink = { source: string; target: string; color: string; width: number; dashed: boolean; matchId?: string };
+type GLink = {
+  // The nodes themselves: with ids, links would vanish for a frame each time the data changes.
+  source: GNode;
+  target: GNode;
+  color: string;
+  alpha: number;
+  width: number;
+  dashed: boolean;
+  matchId?: string;
+};
 
 const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Record<string, string>;
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
@@ -51,6 +63,9 @@ function hexA(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
+
+/** A node that starts at the centre and flies to the given place. */
+const fliesTo = ({ fx, fy }: { fx: number; fy: number }) => ({ home: { x: fx, y: fy }, fx: 0, fy: 0 });
 
 export default function UniverseGraph(props: {
   meName: string;
@@ -81,14 +96,17 @@ export default function UniverseGraph(props: {
   const compact = size.w < 480;
   const planet = compact ? 0.7 : size.h < 400 ? 0.8 : 1;
   const data = useMemo(() => {
-    const nodes: GNode[] = [{ id: "me", name: props.meName, kind: "me", color: "#7FD4FF", r: 10 * planet, fx: 0, fy: 0 }];
+    const me: GNode = { id: "me", name: props.meName, kind: "me", group: "me", color: "#7FD4FF", r: 10 * planet, ...fliesTo({ fx: 0, fy: 0 }) };
+    const nodes: GNode[] = [me];
     const links: GLink[] = [];
-    const contactIds = new Set(props.contacts.map((c) => c.id));
+    const contacts = new Map<string, GNode>();
 
     props.contacts.forEach((c, i) => {
-      nodes.push({ id: c.id, name: c.name, kind: "contact", color: CONTACT_COLOR, r: 7 * planet, ...polar(i, props.contacts.length, CONTACT_RADIUS) });
+      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 7 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
+      nodes.push(node);
+      contacts.set(c.id, node);
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
-      links.push({ source: "me", target: c.id, color: hexA("#F4F8FF", strong ? 0.5 : 0.28), width: strong ? 1.5 : 0.8, dashed: false });
+      links.push({ source: me, target: node, color: "#F4F8FF", alpha: strong ? 0.5 : 0.28, width: strong ? 1.5 : 0.8, dashed: false });
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
@@ -104,29 +122,32 @@ export default function UniverseGraph(props: {
     props.matches.forEach((m, i) => {
       const color = colorOf(m);
       const top = props.top.has(m.id);
-      nodes.push({
+      const node: GNode = {
         id: `m:${m.id}`,
         name: m.name,
         kind: "match",
+        group: m.lens,
         color,
         r: (top ? 19 : m.lens === "wildcard" ? 15 : 13) * planet,
         top,
         ringed: m.lens === "wildcard",
         matchId: m.id,
         pct: matchPercent(m.score),
-        ...polar(i, n, matchRadius(m.score), offset),
-      });
+        ...fliesTo(polar(i, n, matchRadius(m.score), offset)),
+      };
+      nodes.push(node);
       const hops = m.warmPath?.hops ?? [];
-      if (hops.length === 3 && contactIds.has(hops[1].id)) {
-        links.push({ source: hops[1].id, target: `m:${m.id}`, color: hexA(color, 0.85), width: 1.8, dashed: false, matchId: m.id });
+      const via = hops.length === 3 ? contacts.get(hops[1].id) : undefined;
+      if (via) {
+        links.push({ source: via, target: node, color, alpha: 0.85, width: 1.8, dashed: false, matchId: m.id });
       } else if (hops.length === 2) {
-        links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.85), width: 1.8, dashed: false, matchId: m.id });
+        links.push({ source: me, target: node, color, alpha: 0.85, width: 1.8, dashed: false, matchId: m.id });
       } else if (m.source !== "nova") {
-        links.push({ source: "me", target: `m:${m.id}`, color: hexA("#F4F8FF", 0.24), width: 1, dashed: true, matchId: m.id });
+        links.push({ source: me, target: node, color: "#F4F8FF", alpha: 0.24, width: 1, dashed: true, matchId: m.id });
       }
       // Nova people get no line at all: nobody in your network leads to them (#46).
     });
-    const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source));
+    const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source.id));
     // Ring labels run between the last match and the first, so they never land on a node.
     return { nodes, links, onPath, guideAngle: offset - step / 2 };
   }, [props.meName, props.contacts, props.matches, props.top, planet]);
@@ -135,17 +156,50 @@ export default function UniverseGraph(props: {
     // Fit every node. "You" stays in the middle from left to right, and moves up or down to
     // where there is room for the farthest people above and below: height is what runs out first.
     const reach = (of: (n: GNode) => number) => Math.max(MATCH_RADIUS_MIN, ...data.nodes.map(of));
-    const up = reach((n) => -n.fy);
-    const down = reach((n) => n.fy);
-    const kx = (size.w / 2 - (compact ? 40 : PAD.x)) / reach((n) => Math.abs(n.fx));
+    const up = reach((n) => -n.home.y);
+    const down = reach((n) => n.home.y);
+    const kx = (size.w / 2 - (compact ? 40 : PAD.x)) / reach((n) => Math.abs(n.home.x));
     const k = Math.max(0.2, Math.min(kx, (size.h - PAD.top - PAD.bottom) / (up + down)));
     const middle = (down - up) / 2 + (PAD.bottom - PAD.top) / 2 / k;
-    const t = setTimeout(() => {
-      fgRef.current?.centerAt(0, middle, 400);
-      fgRef.current?.zoom(k, 400);
-    }, 60);
+    const fit = (ms: number) => {
+      fgRef.current?.centerAt(0, middle, ms);
+      fgRef.current?.zoom(k, ms);
+    };
+    // Alone at the start, be in place at once: otherwise the library opens on its own close-up of "You".
+    if (data.nodes.length === 1) return fit(0);
+    const t = setTimeout(() => fit(400), 60);
     return () => clearTimeout(t);
   }, [data, size.w, size.h, compact]);
+
+  const motion = useRef<{ data: typeof data | null; flights: Map<string, Flight>; end: number; still: boolean }>({
+    data: null,
+    flights: new Map(),
+    end: 0,
+    still: false,
+  });
+  /** How far along someone is this frame. "You" never move. */
+  const progress = (id: string) => {
+    const { flights, still } = motion.current;
+    const flight = flights.get(id);
+    return flight ? flightAt(flight, still ? Infinity : performance.now()) : { x: 0, y: 0, out: 1, landed: 1 };
+  };
+  /** Puts everyone where they are this frame, and keeps the graph drawing until they have all landed. */
+  const moveEveryone = () => {
+    const now = performance.now();
+    const m = motion.current;
+    if (m.data !== data) {
+      m.data = data;
+      m.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      m.flights = planFlights(m.flights, data.nodes.filter((n) => n.kind !== "me"), now);
+      m.end = m.still ? 0 : flightsEnd(m.flights);
+    }
+    for (const n of data.nodes as NodeObject<GNode>[]) {
+      const { x, y } = progress(n.id);
+      Object.assign(n, { x, y, fx: x, fy: y });
+    }
+    // The library stops drawing shortly after its layout engine does, so don't let it stop yet.
+    if (now < m.end) fgRef.current?.d3ReheatSimulation();
+  };
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
@@ -162,19 +216,25 @@ export default function UniverseGraph(props: {
         backgroundColor="rgba(0,0,0,0)"
         cooldownTicks={30}
         enableNodeDrag={false}
-        linkColor={(l) => (!hl || !l.matchId ? l.color : l.matchId === hl ? hexA("#F4F8FF", 0.75) : hexA("#F4F8FF", 0.1))}
+        linkColor={(l) => {
+          const { landed } = progress(l.target.id);
+          if (!hl || !l.matchId) return hexA(l.color, l.alpha * landed);
+          return hexA("#F4F8FF", (l.matchId === hl ? 0.75 : 0.1) * landed);
+        }}
         linkWidth={(l) => (hl && l.matchId === hl ? l.width * 1.6 : l.width)}
         linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
         onBackgroundClick={() => props.onSelect(null)}
         onNodeClick={(n) => n.matchId && props.onSelect(n.matchId)}
         onRenderFramePre={(ctx, scale) => {
+          moveEveryone();
+          // Labels are placed for where everyone will land, so they don't switch sides on the way.
           const onScreen = data.nodes.map((n) => {
             const { weight, px } = labelStyle(n.kind);
             ctx.font = `${weight} ${px}px ${font}`;
             return {
               id: n.id,
-              x: n.fx * scale,
-              y: n.fy * scale,
+              x: n.home.x * scale,
+              y: n.home.y * scale,
               r: n.r,
               w: ctx.measureText(labelText(n)).width + 6,
               h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
@@ -193,6 +253,7 @@ export default function UniverseGraph(props: {
         }}
         nodeLabel={() => ""}
         nodePointerAreaPaint={(n, color, ctx, scale) => {
+          if (progress(n.id).out === 0) return;
           ctx.fillStyle = color;
           ctx.beginPath();
           ctx.arc(n.x ?? 0, n.y ?? 0, (n.r + 6) / scale, 0, 2 * Math.PI);
@@ -201,7 +262,9 @@ export default function UniverseGraph(props: {
         nodeCanvasObject={(n, ctx, scale) => {
           const x = n.x ?? 0;
           const y = n.y ?? 0;
-          const r = n.r / scale;
+          const { out, landed } = progress(n.id);
+          if (out === 0) return; // still waiting for their turn
+          const r = (n.r * out) / scale;
           const dim = hl && n.kind === "match" && n.matchId !== hl;
           const focus = (hl && n.matchId === hl) || (hlContact && n.id === hlContact);
 
@@ -247,18 +310,21 @@ export default function UniverseGraph(props: {
           }
 
           const spot = labelled.current.get(n.id);
-          if (!spot) return;
+          if (!spot || landed === 0) return;
           const { side, box } = spot;
-          const at = side === "right" ? box.l + 3 : side === "left" ? box.r - 3 : (box.l + box.r) / 2;
+          const at = (side === "right" ? box.l + 3 : side === "left" ? box.r - 3 : (box.l + box.r) / 2) + (x - n.home.x) * scale;
+          const boxTop = box.t + (y - n.home.y) * scale;
+          ctx.save();
+          ctx.globalAlpha = landed;
           // Labels keep one size on screen and a dark outline, so links never cut through them.
           const label = (text: string, weight: number, px: number, top: number, color: string) => {
             ctx.font = `${weight} ${px / scale}px ${font}`;
             ctx.lineWidth = 4 / scale;
             ctx.lineJoin = "round";
             ctx.strokeStyle = SPACE;
-            ctx.strokeText(text, at / scale, (box.t + top) / scale);
+            ctx.strokeText(text, at / scale, (boxTop + top) / scale);
             ctx.fillStyle = color;
-            ctx.fillText(text, at / scale, (box.t + top) / scale);
+            ctx.fillText(text, at / scale, (boxTop + top) / scale);
           };
           ctx.textAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
           ctx.textBaseline = "top";
@@ -266,6 +332,7 @@ export default function UniverseGraph(props: {
           const { weight, px } = labelStyle(n.kind);
           label(labelText(n), weight, px, 1, ink);
           if (n.kind === "match") label(n.pct ?? "Wildcard", 600, 13, 18, dim ? hexA(n.color, 0.62) : n.color);
+          ctx.restore();
         }}
       />
     </div>
