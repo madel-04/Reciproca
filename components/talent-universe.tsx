@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { exampleFor, type Example } from "@/lib/examples";
+import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
 import type { DemoBundle, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
 import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
@@ -31,6 +32,7 @@ export function TalentUniverse() {
   const [gapsLoading, setGapsLoading] = useState(false);
   const [gapsError, setGapsError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [gapEdits, setGapEdits] = useState<GapEdits>({});
 
   // Step 3
   const [lensesOn, setLensesOn] = useState<Set<Lens>>(new Set(ALL_LENSES));
@@ -56,6 +58,7 @@ export function TalentUniverse() {
     runId.current++;
     setGaps(null);
     setSelected(new Set());
+    setGapEdits({});
     setResults({});
     setLensErrors({});
     setLensLoading(new Set());
@@ -113,13 +116,16 @@ export function TalentUniverse() {
       setLensErrors((e) => ({ ...e, [lens]: undefined }));
       try {
         let data: MatchesResponse;
-        if (demo?.matches[lens]) {
+        const chosen = applyGapEdits(gaps.gaps, gapEdits).filter((g) => selected.has(g.id) && g.title);
+        // The demo's matches were computed for its own gaps: with a reworded or added one, search for real.
+        const asFound = chosen.every((g) => gaps.gaps.includes(g));
+        if (demo?.matches[lens] && asFound) {
           await wait(350 + Math.random() * 400);
           data = demo.matches[lens];
         } else {
           data = await api.matches({
             goal,
-            gaps: gaps.gaps.filter((g) => selected.has(g.id)),
+            gaps: chosen,
             lens,
             personaId: persona?.id ?? null,
           });
@@ -136,8 +142,18 @@ export function TalentUniverse() {
           });
       }
     },
-    [gaps, results, demo, goal, selected, persona],
+    [gaps, gapEdits, results, demo, goal, selected, persona],
   );
+
+  /** Reword a gap or add one (a new own-gap id); null forgets the change, and with it an added gap. */
+  const editGap = (id: string, title: string | null) => {
+    setGapEdits((edits) => {
+      const n = { ...edits };
+      if (title === null) delete n[id];
+      else n[id] = title;
+      return n;
+    });
+  };
 
   const exploreUniverses = () => {
     runId.current++;
@@ -238,6 +254,8 @@ export function TalentUniverse() {
             goal={goal}
             data={gaps}
             loading={gapsLoading}
+            edits={gapEdits}
+            onEdit={editGap}
             selected={selected}
             onToggle={(id) =>
               setSelected((s) => {
