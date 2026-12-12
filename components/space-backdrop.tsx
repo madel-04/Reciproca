@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FromGalaxy, ToGalaxy } from "@/lib/galaxy.worker";
+import { galaxyStage } from "@/lib/galaxy-stage";
 import { cn } from "@/lib/utils";
 import type { Step } from "./header";
 
@@ -15,6 +16,9 @@ export function SpaceBackdrop({ step }: { step: Step }) {
   const stepRef = useRef(step);
   // Nothing at first: the galaxy makes an entrance, and a picture of it would give it away.
   const [galaxy, setGalaxy] = useState<"waiting" | "live" | "still">("waiting");
+  /** In Universe the galaxy turns into the graph, which fades it out bit by bit (lib/galaxy-stage.ts). */
+  const [directed, setDirected] = useState(false);
+  const [dark, setDark] = useState(false);
 
   // Started once and kept for the whole visit, so moving between screens costs nothing extra.
   useEffect(() => {
@@ -31,9 +35,15 @@ export function SpaceBackdrop({ step }: { step: Step }) {
     const send = (message: ToGalaxy, transfer: Transferable[] = []) => worker.postMessage(message, transfer);
     const size = () => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio });
 
-    worker.onmessage = ({ data }: MessageEvent<FromGalaxy>) => setGalaxy(data.live ? "live" : "still");
-    const offscreen = canvas.transferControlToOffscreen();
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    worker.onmessage = ({ data }: MessageEvent<FromGalaxy>) => {
+      if (data.type === "dark") return setDark(data.dark);
+      setGalaxy(data.live ? "live" : "still");
+      setDirected(data.live && !still);
+      galaxyStage.setClock(data.live && !still ? data.zeroAt : null);
+    };
+    const disconnect = galaxyStage.connect(send);
+    const offscreen = canvas.transferControlToOffscreen();
     send({ type: "start", canvas: offscreen, stillAt, still, shot: stepRef.current, ...size() }, [offscreen]);
 
     const onResize = () => send({ type: "resize", ...size() });
@@ -41,10 +51,13 @@ export function SpaceBackdrop({ step }: { step: Step }) {
     return () => {
       clearTimeout(patience);
       removeEventListener("resize", onResize);
+      disconnect();
       worker.terminate();
       workerRef.current = null;
       canvas.remove();
       setGalaxy("waiting");
+      setDirected(false);
+      setDark(false);
     };
   }, []);
 
@@ -62,7 +75,7 @@ export function SpaceBackdrop({ step }: { step: Step }) {
       <div
         className={cn(
           "absolute inset-0 transition-[opacity,visibility] duration-900 ease-(--ease-camera)",
-          step === "universe" && "invisible opacity-0",
+          step === "universe" && (!directed || dark) && "invisible opacity-0",
         )}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
