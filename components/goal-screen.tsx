@@ -101,7 +101,7 @@ export function GoalScreen(props: {
       <div
         role="group"
         aria-labelledby="examples-label"
-        className="glass relative grid items-center gap-1 p-2 lg:grid-cols-[auto_repeat(3,1fr)]"
+        className="glass relative grid items-center gap-1 p-2 lg:grid-flow-col"
       >
         <p id="examples-label" className="type-caption px-4 text-foreground/70 max-lg:pt-2 max-lg:pb-1 lg:pr-6">
           Or start as a real person
