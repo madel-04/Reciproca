@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { askJSON, askText, hasApiKey } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
+import { giveBackFor } from "./give-back";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcard, getNovaProfile } from "./nova";
@@ -70,7 +71,7 @@ export async function getGaps(input: { goal: string; have: string; personaId?: s
 
 /** Matches returned per lens. The UI shows 3 per lens and uses the rest to replace people already shown under another lens. */
 export const PICKS_PER_LENS = 5;
-const POOL_SIZE = 40;
+export const POOL_SIZE = 40;
 
 const RerankSchema = z.object({
   picks: z
@@ -93,6 +94,9 @@ export async function getMatches(input: {
   const { personaId, lens } = input;
   const me = personaId ? getProfile(personaId) : undefined;
   const candidates = shortlist({ lens, goal: input.goal, gaps: input.gaps, personaId, limit: POOL_SIZE });
+  // What the user can offer each candidate, decided in code from their survey answers (null when nothing fits).
+  const meRaw = personaId ? getPersona(personaId) : undefined;
+  const giveBackOf = (id: string) => giveBackFor(meRaw, getPersona(id));
 
   let picks: { id: string; why: string }[] = [];
   if (hasApiKey() && candidates.length) {
@@ -103,14 +107,15 @@ export async function getMatches(input: {
           {
             const path = personaId ? warmPath(personaId, p.id) : null;
             const reach = path ? `reachable via ${path.hops.slice(1, -1).map((h) => h.name).join(" → ") || "direct"} (${path.strength})` : "no mutual contact";
-            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach}`;
+            const offer = giveBackOf(p.id)?.text ?? "nothing specific";
+            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach} | the user can offer: ${offer}`;
           },
         )
         .join("\n");
       const out = await askJSON(RerankSchema, {
         system: `You pick the best people for a networking intro, ranked. Lens: ${LENS_BRIEF[lens]}.
 Only pick someone if talking to them would clearly help close one of the user's gaps; a shared generic theme (e.g. "also freelance") is not enough. Skip anyone the user would have to apologise for contacting.
-When two candidates are about equally good, prefer the one reachable through a mutual contact.
+When two candidates are about equally good, prefer the one reachable through a mutual contact, then the one the user can offer something to ("the user can offer").
 Write each "why" to the user, in second person, naming the shared problem concretely.`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
           .map((g) => `- [${g.type}] ${g.title}: ${g.why}`)
@@ -144,6 +149,7 @@ Write each "why" to the user, in second person, naming the shared problem concre
       warmPath: personaId ? warmPath(personaId, id) : null,
       source: "dataset",
       score: strength.get(id) ?? null,
+      giveBack: giveBackOf(id)?.text ?? null,
     };
   });
 

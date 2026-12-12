@@ -65,7 +65,8 @@
           "why": "She's a Sevilla museologist who takes public-sector projects from tender to opening and has handled a shrinking pipeline, so she can explain who awards and staffs design work locally.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.63
+          "score": 0.63,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         },
         {
           "id": "R011",
@@ -77,7 +78,8 @@
           "why": "He got interviews at target companies by messaging strangers with questions instead of asking for jobs, which is the approach you need for a cold first message to Marenta or Viventa.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.73
+          "score": 0.73,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         },
         {
           "id": "R048",
@@ -89,7 +91,8 @@
           "why": "She came back to her home city after working elsewhere and rebuilt a local network through association events, the same invisibility problem you face in Sevilla.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.52
+          "score": 0.52,
+          "giveBack": "Introduce them to people in your network: they want to find clients."
         },
         {
           "id": "R066",
@@ -101,7 +104,8 @@
           "why": "He gets referrals by meeting local professionals in person without feeling like a salesperson, which fits your need to build local contacts without cold pitching.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.34
+          "score": 0.34,
+          "giveBack": "Introduce them to people in your network: they want to find clients."
         },
         {
           "id": "R063",
@@ -113,7 +117,8 @@
           "why": "He's a Sevilla quantity surveyor turned teacher who moved to project management after the construction crash, so he knows the local building scene and can introduce you to people.",
           "warmPath": null,
           "source": "dataset",
-          "score": 1
+          "score": 1,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         }
       ],
       "wildcard": {
@@ -126,7 +131,8 @@
         "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
         "warmPath": null,
         "source": "nova",
-        "score": null
+        "score": null,
+        "giveBack": null
       },
       "doors": [
         {
@@ -191,7 +197,8 @@
           "why": "You're both senior architects working remotely for a foreign studio from your home city with no local sector network, so she can tell you what has worked to build one.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.7
+          "score": 0.7,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         },
         {
           "id": "R002",
@@ -203,7 +210,8 @@
           "why": "She's a Sevilla architect with 25 years in the local market and has her own network to share, so she can tell you who actually hires and refer you to local architects.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.82
+          "score": 0.82,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         },
         {
           "id": "R003",
@@ -215,7 +223,8 @@
           "why": "She's a Sevilla architect who sent many unsolicited applications with few replies, so she can tell you how local studios really hire and give you a peer to start your local network.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.72
+          "score": 0.72,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         }
       ],
       "wildcard": {
@@ -228,7 +237,8 @@
         "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
         "warmPath": null,
         "source": "nova",
-        "score": null
+        "score": null,
+        "giveBack": null
       },
       "doors": [
         {
@@ -293,7 +303,8 @@
           "why": "She runs residential builds on the Costa del Sol after a non-Spanish route into Andalusian construction, and offers introductions. She could point you to local developers and PMs who hire architects.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.65
+          "score": 0.65,
+          "giveBack": "Introduce them to people in your network: they want to find clients."
         },
         {
           "id": "R160",
@@ -305,7 +316,8 @@
           "why": "He works for a Costa del Sol developer group and offers introductions, so he can tell you which Andalusian developers and hotel or tourism promoters actually bring in architects and how they hire.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.66
+          "score": 0.66,
+          "giveBack": "Introduce them to people in your network: they want to find suppliers or partners."
         },
         {
           "id": "R038",
@@ -317,7 +329,8 @@
           "why": "He left architecture for real estate investment, so he sees how developers and hotel projects staff up. He could explain how to turn your US hotel work into visibility with Spanish developers.",
           "warmPath": null,
           "source": "dataset",
-          "score": 0.67
+          "score": 0.67,
+          "giveBack": "Review their CV, portfolio or profile: they want to change jobs."
         }
       ],
       "wildcard": {
@@ -330,7 +343,8 @@
         "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
         "warmPath": null,
         "source": "nova",
-        "score": null
+        "score": null,
+        "giveBack": null
       },
       "doors": [
         {

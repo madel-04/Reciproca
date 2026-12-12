@@ -1,5 +1,6 @@
 // Candidate shortlisting per lens: simple keyword overlap, no embeddings.
 import { loadData } from "./data";
+import { giveBackFor, MUTUAL_BENEFIT_BONUS } from "./give-back";
 import { neighbours, warmPath } from "./graph";
 import type { Gap, Lens, Profile } from "./types";
 
@@ -95,6 +96,13 @@ function scoreLens(opts: ShortlistOpts): Candidate[] {
         score += 0.3 + path.score;
         reasons.push(`warm path (${path.strength})`);
       }
+    }
+    // Mutual benefit: a nudge for people the user can genuinely help (lib/give-back.ts).
+    // Multiplicative, so it never turns a zero-fit candidate into a match.
+    const giveBack = giveBackFor(meRaw, raw);
+    if (giveBack && score > 0) {
+      score *= MUTUAL_BENEFIT_BONUS;
+      reasons.push("you can offer something");
     }
     if (p.is_recruiter) score *= 0.5; // recruiters are a different product
     if (score > 0) out.push({ profile: p, score, reasons });
