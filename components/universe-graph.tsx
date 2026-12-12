@@ -1,20 +1,24 @@
 "use client";
 
 // Rendered client-only (see universe-screen.tsx: dynamic import with ssr:false).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
 import {
   CONTACT_RADIUS,
   GUIDE_PERCENTS,
   MATCH_RADIUS_MIN,
+  fitView,
   matchPercent,
   matchRadius,
+  placeCard,
   placeLabels,
   planetBox,
   polar,
   touch,
   type Box,
   type Label,
+  type Side,
+  type View,
 } from "@/lib/graph-layout";
 import { flightAt, flightsEnd, planFlights, type Flight } from "@/lib/graph-motion";
 import { PLANET_SCALE, planetSprite } from "@/lib/planet";
@@ -56,8 +60,12 @@ const GLOW = 2.5;
 const WILDCARD_ANGLE = -Math.PI / 6;
 /** Room kept around the outermost nodes, in screen pixels: their labels usually go below. */
 const PAD = { x: 64, top: 30, bottom: 64 };
-/** The panel fades out along its top and bottom (universe-screen.tsx), so no label goes there. */
-const EDGE = 10;
+/** No label goes closer than this to the edge. */
+const EDGE = 4;
+/** Narrower than this there is no room next to a planet, so the card is a sheet at the bottom. */
+const SHEET_BELOW = 800;
+/** What the sheet leaves free at least, for the planet it is about. */
+const ABOVE_SHEET = 76;
 
 function hexA(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -72,7 +80,10 @@ export default function UniverseGraph(props: {
   contacts: Contact[];
   matches: Match[]; // includes the wildcards last, when they are switched on
   top: Set<string>; // the strongest of them (lib/visible-matches.ts)
-  highlight: string | null;
+  highlight: string | null; // pointed at in the list
+  view: View; // what lies over the graph
+  open: string | null; // whose card is open
+  card: React.ReactNode;
   onSelect: (matchId: string | null) => void; // null: clicked empty space
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -94,6 +105,7 @@ export default function UniverseGraph(props: {
 
   // On a phone, or a projector at 125% zoom, the orbits are closer together, so the planets are smaller too.
   const compact = size.w < 480;
+  const sheet = size.w < SHEET_BELOW;
   const planet = compact ? 0.7 : size.h < 400 ? 0.8 : 1;
   const data = useMemo(() => {
     const me: GNode = { id: "me", name: props.meName, kind: "me", group: "me", color: "#7FD4FF", r: 10 * planet, ...fliesTo({ fx: 0, fy: 0 }) };
@@ -152,24 +164,29 @@ export default function UniverseGraph(props: {
     return { nodes, links, onPath, guideAngle: offset - step / 2 };
   }, [props.meName, props.contacts, props.matches, props.top, planet]);
 
+  /** How far the camera moved down to keep the open person above the sheet, to undo it later. */
+  const lowered = useRef(0);
+  const { area, overlays, card: cardArea } = props.view;
+
   useEffect(() => {
-    // Fit every node. "You" stays in the middle from left to right, and moves up or down to
-    // where there is room for the farthest people above and below: height is what runs out first.
-    const reach = (of: (n: GNode) => number) => Math.max(MATCH_RADIUS_MIN, ...data.nodes.map(of));
-    const up = reach((n) => -n.home.y);
-    const down = reach((n) => n.home.y);
-    const kx = (size.w / 2 - (compact ? 40 : PAD.x)) / reach((n) => Math.abs(n.home.x));
-    const k = Math.max(0.2, Math.min(kx, (size.h - PAD.top - PAD.bottom) / (up + down)));
-    const middle = (down - up) / 2 + (PAD.bottom - PAD.top) / 2 / k;
+    // Everyone fits between the overlays, with their labels.
+    const side = compact ? 40 : PAD.x;
+    const people = data.nodes
+      .filter((n) => n.kind === "match")
+      .map((n) => ({ ...n.home, room: { l: side, r: side, t: PAD.top, b: PAD.bottom } }));
+    const widest = (area.r - area.l) / 2 - side;
+    const tallest = (area.b - area.t - PAD.top - PAD.bottom) / 2;
+    const { k, x, y } = fitView(people, { area, overlays }, Math.max(0.2, Math.min(widest, tallest) / MATCH_RADIUS_MIN));
     const fit = (ms: number) => {
-      fgRef.current?.centerAt(0, middle, ms);
+      lowered.current = 0;
+      fgRef.current?.centerAt((size.w / 2 - x) / k, (size.h / 2 - y) / k, ms);
       fgRef.current?.zoom(k, ms);
     };
     // Alone at the start, be in place at once: otherwise the library opens on its own close-up of "You".
     if (data.nodes.length === 1) return fit(0);
     const t = setTimeout(() => fit(400), 60);
     return () => clearTimeout(t);
-  }, [data, size.w, size.h, compact]);
+  }, [data, size.w, size.h, compact, area, overlays]);
 
   const motion = useRef<{ data: typeof data | null; flights: Map<string, Flight>; end: number; still: boolean }>({
     data: null,
@@ -201,9 +218,70 @@ export default function UniverseGraph(props: {
     if (now < m.end) fgRef.current?.d3ReheatSimulation();
   };
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  const cardSide = useRef<{ id: string; side: Side } | null>(null);
+  const openNode: NodeObject<GNode> | undefined = props.open ? data.nodes.find((n) => n.matchId === props.open) : undefined;
+  /** Keeps the open card next to its planet, wherever the camera goes. */
+  const moveCard = () => {
+    const el = cardRef.current;
+    if (!el || !openNode || !fgRef.current) return;
+    if (sheet) {
+      el.style.translate = "none"; // its place is in its classes
+      return;
+    }
+    const at = fgRef.current.graph2ScreenCoords(openNode.x ?? openNode.home.x, openNode.y ?? openNode.home.y);
+    const before = cardSide.current?.id === openNode.id ? cardSide.current.side : undefined;
+    const { x, y, side } = placeCard({ ...at, r: openNode.r }, { w: el.offsetWidth, h: el.offsetHeight }, cardArea, overlays, before);
+    cardSide.current = { id: openNode.id, side };
+    el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+  };
+  // The graph only draws when something moves, so a card that has just opened is placed here.
+  useLayoutEffect(() => {
+    if (!openNode) cardSide.current = null;
+    moveCard();
+  });
+
+  // On a phone the sheet covers the lower half, so bring whoever it is about into what's left.
+  useEffect(() => {
+    const fg = fgRef.current;
+    const el = cardRef.current;
+    if (!fg) return;
+    const centre = fg.centerAt();
+    const k = fg.zoom();
+    let lower = 0;
+    if (openNode && sheet && el) {
+      const y = size.h / 2 + (openNode.home.y - (centre.y - lowered.current)) * k;
+      const free = { t: cardArea.t + PAD.top, b: size.h - el.offsetHeight - PAD.bottom };
+      if (y < free.t || y > free.b) lower = (y - (free.t + free.b) / 2) / k;
+    }
+    if (lower === lowered.current) return;
+    fg.centerAt(centre.x, centre.y - lowered.current + lower, 300);
+    lowered.current = lower;
+  }, [openNode, sheet, size.h, cardArea.t]);
+
+  /** How far from a planet a click still counts: a finger is less precise. */
+  const reach = compact ? 12 : 6;
+  /**
+   * Whose planet was clicked. The library checks clicks against a picture it repaints every
+   * 0.8 s at most, so one right after the camera moves would miss.
+   */
+  const personAt = (e: MouseEvent): string | null => {
+    const fg = fgRef.current;
+    const box = wrapRef.current?.getBoundingClientRect();
+    if (!fg || !box) return null;
+    let nearest: { id: string; away: number } | null = null;
+    for (const n of data.nodes as NodeObject<GNode>[]) {
+      if (!n.matchId || progress(n.id).out === 0) continue;
+      const at = fg.graph2ScreenCoords(n.x ?? 0, n.y ?? 0);
+      const away = Math.hypot(at.x - (e.clientX - box.left), at.y - (e.clientY - box.top));
+      if (away <= n.r + reach && (!nearest || away < nearest.away)) nearest = { id: n.matchId, away };
+    }
+    return nearest?.id ?? null;
+  };
+
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
-  const hl = props.highlight;
+  const hl = props.highlight ?? props.open;
   const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
 
   return (
@@ -223,8 +301,11 @@ export default function UniverseGraph(props: {
         }}
         linkWidth={(l) => (hl && l.matchId === hl ? l.width * 1.6 : l.width)}
         linkLineDash={(l) => (l.dashed ? [4, 4] : null)}
-        onBackgroundClick={() => props.onSelect(null)}
-        onNodeClick={(n) => n.matchId && props.onSelect(n.matchId)}
+        onBackgroundClick={(e) => props.onSelect(personAt(e))}
+        onNodeClick={(n, e) => {
+          const id = personAt(e);
+          if (id || n.matchId) props.onSelect(id); // your contacts have no card, and don't close one
+        }}
         onRenderFramePre={(ctx, scale) => {
           moveEveryone();
           // Labels are placed for where everyone will land, so they don't switch sides on the way.
@@ -239,24 +320,26 @@ export default function UniverseGraph(props: {
               w: ctx.measureText(labelText(n)).width + 6,
               h: n.kind === "match" ? MATCH_LABEL_HEIGHT : px + 3,
               // You, then the matches from strongest to weakest, then your contacts, with those
-              // who lead to a match first. The list beside the graph names any match left out.
+              // who lead to a match first. The list and the cards name any match left out.
               rank: n.kind === "me" ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : data.onPath.has(n.id) ? 0.5 : 0,
             };
           });
           const centre = fgRef.current?.centerAt() ?? { x: 0, y: 0 };
           const left = centre.x * scale - size.w / 2;
           const top = centre.y * scale - size.h / 2;
-          const panel = { l: left, r: left + size.w, t: top + EDGE, b: top + size.h - EDGE };
-          labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""]);
+          const panel = { l: left + area.l + EDGE, r: left + area.r - EDGE, t: top + area.t, b: top + area.b - EDGE };
+          const covered = overlays.map((o) => ({ l: left + o.l, r: left + o.r, t: top + o.t, b: top + o.b }));
+          labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""], covered);
           const taken = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
           drawGuides(ctx, scale, font, data.guideAngle, taken);
         }}
+        onRenderFramePost={moveCard}
         nodeLabel={() => ""}
         nodePointerAreaPaint={(n, color, ctx, scale) => {
           if (progress(n.id).out === 0) return;
           ctx.fillStyle = color;
           ctx.beginPath();
-          ctx.arc(n.x ?? 0, n.y ?? 0, (n.r + 6) / scale, 0, 2 * Math.PI);
+          ctx.arc(n.x ?? 0, n.y ?? 0, (n.r + reach) / scale, 0, 2 * Math.PI);
           ctx.fill();
         }}
         nodeCanvasObject={(n, ctx, scale) => {
@@ -335,6 +418,19 @@ export default function UniverseGraph(props: {
           ctx.restore();
         }}
       />
+
+      {/* No blur behind it: it would slow the camera move. */}
+      {props.open && (
+        <div
+          key={props.open}
+          ref={cardRef}
+          data-sheet={sheet || undefined}
+          className="glass absolute top-0 left-0 z-10 flex w-[22rem] animate-drop flex-col rounded-3xl! shorter:lg:w-[29rem] [--fill:97%] backdrop-filter-none! data-sheet:fixed data-sheet:inset-x-0 data-sheet:top-auto data-sheet:bottom-0 data-sheet:z-40 data-sheet:w-auto data-sheet:rounded-b-none! data-sheet:pb-[env(safe-area-inset-bottom)]"
+          style={{ maxHeight: sheet ? size.h - cardArea.t - ABOVE_SHEET : cardArea.b - cardArea.t }}
+        >
+          {props.card}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Gift, Star } from "lucide-react";
+import { ArrowRight, Gift, Star, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -25,104 +26,117 @@ export function fitTitle(m: Match): string | undefined {
     : "Match strength computed in code, relative to the best match in this lens";
 }
 
-/** One person in the list: a single line that opens to show why they matter and how to reach them. */
-export function MatchCard(props: {
+/** One person in the list, on a single line. Choosing them opens their card next to their planet. */
+export function MatchRow(props: {
   match: Match;
-  open: boolean;
   /** One of the strongest matches, the ones that glow in the graph. */
   top: boolean;
-  /** Hovered here or in the graph. */
-  active: boolean;
+  /** Their card is the one that's open. */
+  open: boolean;
   /** Position in the list, for the staggered entrance. */
   index: number;
   onOpen: () => void;
   onHover: (id: string | null) => void;
-  onIntro: () => void;
 }) {
   const m = props.match;
-  const meta = lensMeta(m);
+  return (
+    <li style={{ "--tone": lensMeta(m).color, "--i": props.index } as React.CSSProperties} className="animate-rise">
+      <button
+        type="button"
+        data-match={m.id}
+        aria-haspopup="dialog"
+        aria-expanded={props.open}
+        onClick={props.onOpen}
+        onMouseEnter={() => props.onHover(m.id)}
+        onMouseLeave={() => props.onHover(null)}
+        onFocus={() => props.onHover(m.id)}
+        onBlur={() => props.onHover(null)}
+        className="flex w-full items-center gap-3.5 rounded-[1.25rem] px-3.5 py-2 text-left -outline-offset-2 transition-colors duration-200 hover:bg-foreground/5 aria-expanded:bg-foreground/9"
+      >
+        <Who match={m} top={props.top} truncate />
+      </button>
+    </li>
+  );
+}
+
+/** Everything about one person: why they matter, what to offer them and how to reach them. */
+export function MatchCard(props: { match: Match; top: boolean; onClose: () => void; onIntro: () => void }) {
+  const m = props.match;
   const hops = m.warmPath?.hops ?? [];
-  const pct = matchPercent(m.score);
-  const bodyId = `match-${m.lens}-${m.id}`;
+  const titleId = `match-${m.id}`;
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The graph can't hold the keyboard's focus, so the card takes it as it opens.
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
 
   return (
-    <article
-      data-match={m.id}
-      data-open={props.open}
-      onMouseEnter={() => props.onHover(m.id)}
-      onMouseLeave={() => props.onHover(null)}
-      onFocus={() => props.onHover(m.id)}
-      onBlur={() => props.onHover(null)}
-      style={{ "--tone": meta.color, "--i": props.index } as React.CSSProperties}
-      className={cn(
-        "animate-rise scroll-mb-8 rounded-[1.25rem] transition-colors duration-200",
-        props.open ? "bg-foreground/9" : props.active && "bg-foreground/5",
-      )}
+    <div
+      ref={ref}
+      role="dialog"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      style={{ "--tone": lensMeta(m).color } as React.CSSProperties}
+      className="flex min-h-0 flex-col rounded-[inherit] outline-none"
     >
-      <h3>
-        <button
-          type="button"
-          aria-expanded={props.open}
-          aria-controls={bodyId}
-          onClick={props.onOpen}
-          className="flex w-full items-center gap-3.5 rounded-[1.25rem] px-3.5 py-2 text-left -outline-offset-2"
-        >
-          <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
-              <span className="type-card truncate">{m.name}</span>
-              {props.top && (
-                <span className="type-caption flex shrink-0 items-center gap-1 rounded-full bg-foreground/14 px-2 leading-5 font-semibold">
-                  <Star aria-hidden className="size-3 fill-current" /> Top match
-                </span>
-              )}
-              {m.source === "nova" && (
-                <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
-              )}
-            </span>
-            <span className={cn("type-caption block font-normal text-muted-foreground", !props.open && "truncate")}>{m.role}</span>
-          </span>
-          <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m)}>
-            {pct ?? "Wildcard"}
-          </span>
-        </button>
-      </h3>
-
-      <div
-        id={bodyId}
-        inert={!props.open}
-        className={cn(
-          "grid transition-[grid-template-rows,opacity] duration-300 ease-(--ease-out-soft)",
-          props.open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
-        )}
-      >
-        <div className="overflow-hidden">
-          <div className="space-y-3.5 px-4 pt-1 pb-4">
-            <p className="type-body text-foreground/90">{m.why}</p>
-            {m.giveBack && <GiveBack text={m.giveBack} />}
-            <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
-              <Fact label="City">{m.city}</Fact>
-              <Fact label="Path">
-                {hops.length
-                  ? `You → ${hops
-                      .slice(1)
-                      .map((h) => {
-                        const detail = hopCaption(h);
-                        return detail ? `${h.name} (${detail})` : h.name;
-                      })
-                      .join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
-                  : m.source === "nova"
-                    ? "Via Nova Recruiter"
-                    : "None yet, write directly"}
-              </Fact>
-            </dl>
-            <Button className="h-10 px-5" onClick={props.onIntro}>
-              Draft intro <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
-            </Button>
-          </div>
-        </div>
+      <div className="flex items-start gap-3.5 p-4 pr-13 pb-0 shorter:pt-3">
+        <Who match={m} top={props.top} titleId={titleId} />
       </div>
-    </article>
+      <Button variant="ghost" size="icon" className="absolute top-3 right-3 z-1" aria-label="Close" onClick={props.onClose}>
+        <X />
+      </Button>
+      {/* If it doesn't all fit, this part scrolls; their name and the button always show. */}
+      <div className="min-h-0 space-y-3.5 overflow-y-auto p-4 max-md:space-y-2.5 max-md:py-3 shorter:space-y-2.5 shorter:py-2.5">
+        <p className="type-body text-foreground/90">{m.why}</p>
+        {m.giveBack && <GiveBack text={m.giveBack} />}
+        <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
+          <Fact label="City">{m.city}</Fact>
+          <Fact label="Path">
+            {hops.length
+              ? `You → ${hops
+                  .slice(1)
+                  .map((h) => {
+                    const detail = hopCaption(h);
+                    return detail ? `${h.name} (${detail})` : h.name;
+                  })
+                  .join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
+              : m.source === "nova"
+                ? "Via Nova Recruiter"
+                : "None yet, write directly"}
+          </Fact>
+        </dl>
+      </div>
+      <Button className="mx-4 mb-4 h-10 w-fit px-5 max-md:w-auto shorter:mb-3" onClick={props.onIntro}>
+        Draft intro <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+      </Button>
+    </div>
+  );
+}
+
+/** Their planet, name, role and match strength. The same in the list and on their card. */
+function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean; titleId?: string; truncate?: boolean }) {
+  return (
+    <>
+      <Planet id={m.id} color={lensMeta(m).color} size={truncate ? 22 : 30} ringed={m.lens === "wildcard"} className="mx-0.5" />
+      <span className="min-w-0 flex-1">
+        <span className={cn("flex items-center gap-x-2", !truncate && "flex-wrap")}>
+          <span id={titleId} className={cn("type-card", truncate && "truncate")}>
+            {m.name}
+          </span>
+          {top && (
+            <span className="type-caption flex shrink-0 items-center gap-1 rounded-full bg-foreground/14 px-2 leading-5 font-semibold">
+              <Star aria-hidden className="size-3 fill-current" /> Top match
+            </span>
+          )}
+          {m.source === "nova" && (
+            <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
+          )}
+        </span>
+        <span className={cn("type-caption block font-normal text-muted-foreground", truncate && "truncate")}>{m.role}</span>
+      </span>
+      <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m)}>
+        {matchPercent(m.score) ?? "Wildcard"}
+      </span>
+    </>
   );
 }
 

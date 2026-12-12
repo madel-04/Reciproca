@@ -1,13 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Loader2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { List, Loader2, X } from "lucide-react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import type { Box, View } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { byStrength, topMatchIds, visibleMatches } from "@/lib/visible-matches";
 import { wildcardsOf } from "@/lib/wildcards";
 import { LoadingSteps } from "./loading-steps";
-import { MatchCard, MatchSkeleton } from "./match-card";
+import { MatchCard, MatchRow, MatchSkeleton } from "./match-card";
 import { Notice } from "./notice";
 
 const UniverseGraph = dynamic(() => import("./universe-graph"), { ssr: false });
@@ -27,129 +30,273 @@ export function UniverseScreen(props: {
   onHighlight: (id: string | null) => void;
   onIntro: (m: Match) => void;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  const seeAllRef = useRef<HTMLButtonElement>(null);
+  const view = useView(rootRef);
   const [picked, setPicked] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
-  const first = active.map((l) => props.results[l.id]).find(Boolean) ?? Object.values(props.results).find(Boolean);
-
-  // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
-  const matches = visibleMatches(active.map((l) => l.id), props.results);
-  const wildcards = wildcardsOf(first);
-  const shownWildcards = props.wildcardOn ? wildcards : [];
-  const all = [...matches, ...shownWildcards];
   const anyLoading = active.some((l) => props.loading.has(l.id));
-  // The graph keeps each lens together; the list goes from strongest to weakest. Wildcards stay
-  // last whatever their %: it's Nova's own fit, on a different scale from ours.
-  const listed = [...byStrength(matches), ...shownWildcards];
-  // Lenses arrive in any order, so wait for all of them before calling anyone a top match.
-  const top = topMatchIds(anyLoading ? [] : matches);
+  const { first, contacts, matches, wildcards, all, listed, top } = usePeople(props.lensesOn, props.results, props.wildcardOn, anyLoading);
   const failed = active.filter((l) => props.errors[l.id]);
 
-  // One person is always open: the one picked, or the strongest, once every lens has arrived.
-  const pickedHere = all.some((m) => m.id === picked) ? picked : null;
-  const openId = pickedHere ?? (anyLoading ? null : listed[0]?.id);
+  // Nobody is open until they are asked for, and only one person at a time.
+  const open = all.find((m) => m.id === picked) ?? null;
 
-  const pickFromGraph = (id: string | null) => {
+  const closeCard = () => {
+    // Give the keyboard back to whoever opened the card, unless it has already moved on.
+    const hadFocus = !!document.activeElement?.closest("[role=dialog]");
+    setPicked(null);
+    if (!hadFocus || !picked) return;
+    const row = rootRef.current?.querySelector<HTMLElement>(`button[data-match="${CSS.escape(picked)}"]`);
+    (row ?? seeAllRef.current)?.focus({ preventScroll: true });
+  };
+  const closeList = () => {
+    setListOpen(false);
+    props.onHighlight(null); // the row under the pointer goes without saying so
+    seeAllRef.current?.focus({ preventScroll: true });
+  };
+  const openCard = (id: string) => {
     setPicked(id);
-    if (id)
-      listRef.current
-        ?.querySelector(`[data-match="${CSS.escape(id)}"]`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    // The list stays only where there is room for it, a planet and a card side by side.
+    if (matchMedia("(min-width: 75rem) and (min-height: 38.01rem)").matches) return;
+    setListOpen(false);
+    props.onHighlight(null);
+  };
+  const pickFromGraph = (id: string | null) => (id && id !== picked ? openCard(id) : closeCard());
+  /** Turning a lens off and on again doesn't bring back the card of someone in it. */
+  const toggle = (lens: Match["lens"]) => {
+    if (open?.lens === lens) setPicked(null);
+    if (lens === "wildcard") props.onToggleWildcard();
+    else props.onToggleLens(lens);
   };
 
-  // Someone picked near the end of the list opens below its edge, so once they are open, bring them into view.
-  const showPicked = (e: React.TransitionEvent) => {
-    const card = (e.target as Element).closest<HTMLElement>("[data-match]");
-    if (e.propertyName === "grid-template-rows" && picked && card?.dataset.match === picked)
-      card.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  };
+  const onEscape = useEffectEvent((e: KeyboardEvent) => {
+    // The Demo menu and the draft message, outside this screen, close themselves.
+    const popup = (e.target as Element).closest?.("[role=dialog], [role=menu]");
+    if (e.key !== "Escape" || (popup && !rootRef.current?.contains(popup))) return;
+    if (open) closeCard();
+    else if (listOpen) closeList();
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => onEscape(e);
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
 
   return (
-    // On desktop the screen fits the window: the graph stays put and only the list scrolls.
-    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col gap-4 px-4 pt-4 pb-4 shorter:pt-2.5 lg:h-[calc(100dvh-var(--header-height))] lg:min-h-[25rem] lg:flex-none lg:flex-row lg:px-6 lg:pb-5 lg:shorter:pb-3">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="space-y-1.5 pt-2 shorter:space-y-0.5 shorter:pt-0.5 lg:pl-2">
-          <h1 className="type-screen">People who already solved it.</h1>
-          <p className="type-body text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
-        </div>
-        <div className="relative h-[26rem] min-h-0 [mask-image:linear-gradient(transparent,black_0.75rem,black_calc(100%-0.75rem),transparent)] lg:h-auto lg:flex-1">
-          <UniverseGraph
-            meName={first?.me.name ?? "You"}
-            contacts={first?.contacts ?? []}
-            matches={all}
-            top={top}
-            highlight={props.highlight ?? pickedHere}
-            onSelect={pickFromGraph}
-          />
-        </div>
-        {!!first?.doors.length && <Doors doors={first.doors} />}
-      </div>
+    // The graph fills the window, behind the header too. Everything else lies over it, and only
+    // what can be clicked stops the pointer from reaching the graph.
+    // No blur on this screen: only open sky is behind the glass, and it would slow the camera move.
+    <section ref={rootRef} className="relative -mt-(--header-height) h-dvh min-h-[38rem] overflow-hidden md:min-h-[30rem]">
+      <UniverseGraph
+        meName={first?.me.name ?? "You"}
+        contacts={contacts}
+        matches={all}
+        top={top}
+        highlight={props.highlight}
+        view={view}
+        open={open?.id ?? null}
+        card={open && <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />}
+        onSelect={pickFromGraph}
+      />
 
-      {/* No blur on this screen: only open sky is behind the glass, and it would slow the camera move. */}
-      <div className="glass relative flex min-h-0 flex-col p-2 backdrop-filter-none! lg:w-[25rem] xl:w-[27rem]">
-        <div className="grid shrink-0 grid-cols-2 gap-1 rounded-[1.375rem] bg-foreground/6 p-1" role="group" aria-label="Lenses">
-          {LENSES.map((l) => (
-            <Toggle
-              key={l.id}
-              label={l.label}
-              color={l.color}
-              on={props.lensesOn.has(l.id)}
-              loading={props.loading.has(l.id)}
-              onClick={() => props.onToggleLens(l.id)}
-            />
-          ))}
-          {wildcards.length > 0 && (
-            <Toggle
-              label={wildcards.length > 1 ? `Wildcards (${wildcards.length})` : "Wildcard"}
-              color={WILDCARD_COLOR}
-              on={props.wildcardOn}
-              onClick={props.onToggleWildcard}
-            />
-          )}
-        </div>
+      <div
+        data-view="area"
+        className="pointer-events-none absolute inset-x-0 top-(--header-height) bottom-0 flex flex-col gap-3 px-4 pt-3 pb-4 md:px-6 md:pb-5 shorter:pt-2 shorter:md:pb-3"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          {/* A phone has no room to spare: there the graph speaks for itself. */}
+          <div data-view="overlay" className="min-w-0 flex-1 basis-60 max-md:sr-only md:pt-1 md:pl-2">
+            <h1 className="type-lead">People who already solved it.</h1>
+            <p className="type-caption text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
+          </div>
 
-        <div
-          ref={listRef}
-          onTransitionEnd={showPicked}
-          className="mt-2 min-h-0 flex-1 rounded-[1.25rem] lg:overflow-y-auto lg:pb-6 lg:[mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)]"
-        >
-          <div className="space-y-2 not-empty:pb-2">
-            {active.length === 0 && (
-              <Notice title="All lenses are off">Turn one on above to see the people behind it.</Notice>
+          <div data-view="controls" className="pointer-events-auto flex flex-wrap items-center gap-2 max-md:w-full">
+            <div className="glass relative grid grid-cols-2 gap-1 rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full md:flex" role="group" aria-label="Lenses">
+              {LENSES.map((l) => (
+                <Toggle
+                  key={l.id}
+                  label={l.label}
+                  color={l.color}
+                  on={props.lensesOn.has(l.id)}
+                  loading={props.loading.has(l.id)}
+                  onClick={() => toggle(l.id)}
+                />
+              ))}
+              {wildcards.length > 0 && (
+                <Toggle
+                  label={wildcards.length > 1 ? `Wildcards (${wildcards.length})` : "Wildcard"}
+                  color={WILDCARD_COLOR}
+                  on={props.wildcardOn}
+                  onClick={() => toggle("wildcard")}
+                />
+              )}
+            </div>
+            {(listed.length > 0 || listOpen) && (
+              <Button
+                ref={seeAllRef}
+                variant="outline"
+                className="h-10 min-w-[10.25rem] animate-rise px-4 backdrop-filter-none! [--fill:85%] max-md:w-full"
+                aria-expanded={listOpen}
+                aria-controls="people-list"
+                onClick={() => (listOpen ? closeList() : setListOpen(true))}
+              >
+                <List /> {listOpen ? "Hide the list" : listed.length === 1 ? "See 1 person" : `See all ${listed.length} people`}
+              </Button>
             )}
+          </div>
+        </div>
+
+        <div className="relative flex min-h-0 flex-1 items-end justify-between gap-4 max-md:flex-col max-md:items-stretch max-md:justify-end">
+          {listOpen && (
+            <aside
+              id="people-list"
+              data-view="list"
+              aria-label="Everyone on the graph"
+              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:right-0 md:w-[24rem]"
+            >
+              <div className="flex shrink-0 items-center justify-between py-1 pr-1 pl-3.5">
+                <h2 className="type-card">{listed.length === 1 ? "1 person" : `${listed.length} people`}, strongest first</h2>
+                <Button variant="ghost" size="icon" aria-label="Close the list" onClick={closeList}>
+                  <X />
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-[1.25rem]">
+                <ul>
+                  {listed.map((m, i) => (
+                    <MatchRow
+                      key={`${m.lens}:${m.id}`}
+                      match={m}
+                      index={i}
+                      top={top.has(m.id)}
+                      open={open?.id === m.id}
+                      onOpen={() => openCard(m.id)}
+                      onHover={props.onHighlight}
+                    />
+                  ))}
+                </ul>
+                {anyLoading && Array.from({ length: 3 }).map((_, i) => <MatchSkeleton key={i} />)}
+              </div>
+            </aside>
+          )}
+
+          <div data-view="overlay" className="max-w-full md:max-w-[19rem]">
+            {!!first?.doors.length && <Doors doors={first.doors} />}
+          </div>
+
+          {/* What isn't there yet, or couldn't be: in the middle while there is nobody to see, then in
+              the corner the graph leaves free. */}
+          <div
+            data-view="overlay"
+            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto", listOpen && "md:mr-[25rem]")}
+          >
+            {active.length === 0 && <Message title="All lenses are off">Turn one on above to see the people behind it.</Message>}
             {failed.map((l) => (
-              <Notice
+              <Message
                 key={l.id}
                 tone="error"
                 title={`We couldn't load "${l.label}"`}
                 action={{ label: "Try again", onClick: () => props.onRetryLens(l.id) }}
               >
                 {props.errors[l.id]}
-              </Notice>
+              </Message>
             ))}
             {active.length > 0 && !anyLoading && !failed.length && matches.length === 0 && (
-              <Notice title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Notice>
+              <Message title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Message>
             )}
+            {anyLoading && props.loadingSteps?.length ? (
+              <div className="glass relative flex animate-rise items-center gap-3 px-4 py-3 backdrop-filter-none!">
+                <Loader2 aria-hidden className="size-4 shrink-0 animate-spin text-primary" />
+                <LoadingSteps steps={props.loadingSteps} />
+              </div>
+            ) : null}
           </div>
-          {listed.map((m, i) => (
-            <MatchCard
-              key={`${m.lens}:${m.id}`}
-              match={m}
-              index={i}
-              top={top.has(m.id)}
-              open={openId === m.id}
-              active={props.highlight === m.id}
-              onOpen={() => setPicked(m.id)}
-              onHover={props.onHighlight}
-              onIntro={() => props.onIntro(m)}
-            />
-          ))}
-          {anyLoading && props.loadingSteps?.length ? <LoadingSteps steps={props.loadingSteps} className="px-3.5 pt-2" /> : null}
-          {anyLoading && Array.from({ length: 3 }).map((_, i) => <MatchSkeleton key={i} />)}
         </div>
       </div>
     </section>
   );
+}
+
+/** A notice with a dark back, so the graph never shows through its text. */
+function Message(props: React.ComponentProps<typeof Notice>) {
+  return (
+    <div className="rounded-[1.25rem] bg-background/85">
+      <Notice {...props} />
+    </div>
+  );
+}
+
+/**
+ * Who is on screen. Memoised by hand: the camera goes back to showing everyone whenever these
+ * change, so opening a card must not change them, or it would undo the user's zoom.
+ */
+function usePeople(lensesOn: Set<Lens>, results: Partial<Record<Lens, MatchesResponse>>, wildcardOn: boolean, anyLoading: boolean) {
+  return useMemo(() => {
+    const on = LENSES.map((l) => l.id).filter((id) => lensesOn.has(id));
+    const first = on.map((id) => results[id]).find(Boolean) ?? Object.values(results).find(Boolean);
+    // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
+    const matches = visibleMatches(on, results);
+    const wildcards = wildcardsOf(first);
+    const shown = wildcardOn ? wildcards : [];
+    return {
+      first,
+      contacts: first?.contacts ?? [],
+      matches,
+      wildcards,
+      // The graph keeps each lens together; the list goes from strongest to weakest. Wildcards stay
+      // last whatever their %: it's Nova's own fit, on a different scale from ours.
+      all: [...matches, ...shown],
+      listed: [...byStrength(matches), ...shown],
+      // Lenses arrive in any order, so wait for all of them before calling anyone a top match.
+      top: topMatchIds(anyLoading ? [] : matches),
+    };
+  }, [lensesOn, results, wildcardOn, anyLoading]);
+}
+
+const NO_BOX: Box = { l: 0, r: 0, t: 0, b: 0 };
+
+/** Measures what lies over the graph (the elements with data-view), so that nobody ends up behind it. */
+function useView(rootRef: React.RefObject<HTMLElement | null>): View {
+  const [view, setView] = useState<View>({ area: NO_BOX, card: NO_BOX, overlays: [] });
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const measure = () => {
+      const origin = root.getBoundingClientRect();
+      const boxes = (name: string): Box[] =>
+        [...root.querySelectorAll(`[data-view="${name}"]`)]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .map((r) => ({ l: r.left - origin.left, r: r.right - origin.left, t: r.top - origin.top, b: r.bottom - origin.top }));
+      const [area = NO_BOX] = boxes("area");
+      const [controls = NO_BOX] = boxes("controls");
+      // On a phone the list is a sheet over everything, for a moment; it doesn't move the graph.
+      const right = Math.min(area.r, ...boxes("list").filter((b) => b.l > 0).map((b) => b.l));
+      const next: View = {
+        area: { ...area, r: right },
+        card: { l: area.l + 12, r: right - 12, t: controls.b + 8, b: area.b - 12 },
+        overlays: [controls, ...boxes("overlay")],
+      };
+      setView((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
+    };
+    const sizes = new ResizeObserver(measure);
+    const observe = () => [root, ...root.querySelectorAll("[data-view]")].forEach((el) => sizes.observe(el));
+    observe();
+    // The list comes and goes.
+    const children = new MutationObserver(() => {
+      observe();
+      measure();
+    });
+    children.observe(root, { childList: true, subtree: true });
+    return () => {
+      sizes.disconnect();
+      children.disconnect();
+    };
+  }, [rootRef]);
+
+  return view;
 }
 
 function Toggle(props: { label: string; color: string; on: boolean; loading?: boolean; onClick: () => void }) {
@@ -176,12 +323,12 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
 /** People in your network who can get you into a target company. */
 function Doors({ doors }: { doors: CompanyDoor[] }) {
   return (
-    <div className="glass relative flex animate-rise flex-wrap backdrop-filter-none! items-center gap-x-8 gap-y-2 px-5 py-3 shorter:gap-x-4 shorter:py-2.5">
-      <p className="type-caption max-w-[8rem] shorter:max-w-[5.5rem] shorter:leading-tight text-muted-foreground">Doors into your target companies</p>
-      <ul className="flex flex-1 flex-wrap gap-x-8 gap-y-2 shorter:gap-y-0">
+    <div className="glass pointer-events-auto relative animate-rise rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:py-2.5">
+      <p className="type-caption text-muted-foreground">Doors into your target companies</p>
+      <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">
         {doors.slice(0, 3).map((d) => (
-          <li key={d.companyId + d.insider.id} className="shorter:flex shorter:items-baseline shorter:gap-2">
-            <span className="type-card block shorter:text-[0.8125rem] shorter:whitespace-nowrap">{d.companyName}</span>
+          <li key={d.companyId + d.insider.id}>
+            <span className="type-body block leading-snug font-semibold">{d.companyName}</span>
             <span className="type-caption block text-muted-foreground">
               Through {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
               {d.insider.current ? "" : ", who used to work there"}

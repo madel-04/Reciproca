@@ -318,6 +318,18 @@
   animation: rise 420ms var(--ease-out-soft) calc(var(--i, 0) * 50ms) backwards;
 }
 
+/* A person's card comes out of their planet. */
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.97);
+  }
+}
+@utility animate-drop {
+  transform-origin: top;
+  animation: drop 260ms var(--ease-out-soft) backwards;
+}
+
 @keyframes typing {
   0%, 60%, 100% {
     opacity: 0.3;
