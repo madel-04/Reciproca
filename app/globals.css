@@ -318,18 +318,6 @@
   animation: rise 420ms var(--ease-out-soft) calc(var(--i, 0) * 50ms) backwards;
 }
 
-@keyframes typing {
-  0%, 60%, 100% {
-    opacity: 0.3;
-  }
-  30% {
-    opacity: 1;
-  }
-}
-@utility animate-typing {
-  animation: typing 1.2s ease-in-out calc(var(--i, 0) * 160ms) infinite;
-}
-
 /* The microphone is open: rings leave the button like sound. */
 @keyframes listening {
   from {

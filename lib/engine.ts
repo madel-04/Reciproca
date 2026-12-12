@@ -3,7 +3,7 @@ import { z } from "zod";
 import { askJSON, askText, hasApiKey, streamJSON } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
 import { completedGaps } from "./gap-stream";
-import { giveBackFor, type GiveBack } from "./give-back";
+import { exchangeLine, giveBackFor, type GiveBack } from "./give-back";
 import { contactsOf, doorsToCompanies, isDormantContact, tieBetween, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcards, getNovaProfile } from "./nova";
@@ -26,11 +26,15 @@ const GapsSchema = z.object({
     .describe("One sentence starting with 'You might be overlooking' — a non-obvious angle or asset they already have."),
 });
 
+/** The survey data is in Spanish, and its terms slip into the answers ("you are not yet colegiada"). */
+const ENGLISH_ONLY = `Write in English only. The data is partly in Spanish: translate its terms (e.g. "colegiada" is "registered with the professional association"), and keep only the names of people, companies and places as they are.`;
+
 const GAPS_SYSTEM = `You are a sharp, warm career strategist inside a networking app.
 Given someone's goal and what they already have, name the 3-4 gaps between the two that other people could help close.
 Gap types: people (who they need to know), knowledge (what they need to learn from someone who's done it),
 visibility (who needs to know about them), access (doors into specific companies/rooms), skill (a capability to build).
 Be specific to this person; no generic advice. Plain English, no buzzwords.
+${ENGLISH_ONLY}
 Always address the user directly as "you" (never "she", "he" or "they").
 If their existing network already holds a door they haven't noticed, the "overlooked" line is the place to say so, naming the person.`;
 
@@ -110,12 +114,16 @@ const LENS_BRIEF: Record<Lens, string> = {
   other: "people from OTHER industries who solved the same underlying problem",
   been: "people who have BEEN THERE: lived a situation very similar to the user's",
   unusual: "people with UNUSUAL career paths whose route the user could learn from",
+  comp: "people with COMPLEMENTARY SKILLS: they can close one of the user's gaps (especially skill/knowledge), and the user can offer them something real in return",
 };
 
 /** Tie-break / pick rules after the shared "only if they close a gap" gate. */
 function rerankGuidance(lens: Lens): string {
   if (lens === "other") {
     return `This is the Other industries (Space) lens: prefer people whose industry or role family is clearly different from the user's. Skip "same job, other company." Prefer the same underlying problem in another domain (e.g. engagement, trust, retention, distribution) over shared jargon or a familiar-sounding title. Do not use warm path / mutual contact as a tie-break for who gets picked — reach is shown separately for intros. When two are equally good on problem fit, prefer the one the user can offer something to ("the user can offer").`;
+  }
+  if (lens === "comp") {
+    return `This is the Complementary skills lens: every candidate already has a two-way exchange. Prefer people who fill a named skill or knowledge gap, not generic CV-review or interview-prep alone. Skip anyone who looks like the same role/story as the other lenses — this list should feel like an exchange, not "been there" or "other industries." Name both sides of the trade in the why when you can. Warm path is optional; prefer clearer skill fit over reach.`;
   }
   return `When two candidates are about equally good, prefer the one reachable through a mutual contact, then the one the user can offer something to ("the user can offer").`;
 }
@@ -143,7 +151,8 @@ export async function getMatches(input: {
             const path = personaId ? warmPath(personaId, p.id) : null;
             const reach = path ? `reachable via ${path.hops.slice(1, -1).map((h) => h.name).join(" → ") || "direct"} (${path.strength})` : "no mutual contact";
             const offer = giveBackOf(p.id)?.text ?? "nothing specific";
-            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach} | the user can offer: ${offer}`;
+            const exchange = exchangeLine(meRaw, getPersona(p.id));
+            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach} | the user can offer: ${offer}${exchange ? ` | exchange: ${exchange}` : ""}`;
           },
         )
         .join("\n");
@@ -151,7 +160,8 @@ export async function getMatches(input: {
         system: `You pick the best people for a networking intro, ranked. Lens: ${LENS_BRIEF[lens]}.
 Only pick someone if talking to them would clearly help close one of the user's gaps; a shared generic theme (e.g. "also freelance") is not enough. Skip anyone the user would have to apologise for contacting.
 ${rerankGuidance(lens)}
-Write each "why" to the user, in second person, naming the shared problem concretely.`,
+Write each "why" to the user, in second person, naming the shared problem concretely.
+${ENGLISH_ONLY}`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
           .map((g) => `- [${g.type}] ${g.title}${g.why ? `: ${g.why}` : ""}`)
           .join("\n")}\n\nCandidates:\n${list}`,
@@ -173,6 +183,7 @@ Write each "why" to the user, in second person, naming the shared problem concre
   const strength = matchStrengths(candidates);
   const matches: Match[] = picks.map(({ id, why }) => {
     const p = getProfile(id)!;
+    const exchange = lens === "comp" ? exchangeLine(meRaw, getPersona(id)) : null;
     return {
       id,
       name: p.name,
@@ -184,7 +195,8 @@ Write each "why" to the user, in second person, naming the shared problem concre
       warmPath: personaId ? warmPath(personaId, id) : null,
       source: "dataset",
       score: strength.get(id) ?? null,
-      giveBack: giveBackOf(id)?.text ?? null,
+      // Complementary skills: one line with both sides; other lenses: what you can offer them.
+      giveBack: exchange ?? giveBackOf(id)?.text ?? null,
     };
   });
 
@@ -209,6 +221,9 @@ type IntroInput = {
   matchId: string;
   via?: string | null;
   shorter?: boolean;
+  /** A change to the draft in the sender's own words. Needs `previous`. */
+  instruction?: string;
+  /** The draft on screen, to be rewritten: includes edits made by hand. */
   previous?: string;
   /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). Default "intro". */
   mode?: "intro" | "reconnect";
@@ -220,6 +235,22 @@ export async function getIntro(input: IntroInput): Promise<string> {
   const { system, user } = introPrompt(input);
   return askText({ system, user, maxTokens: 2000 });
 }
+
+/** Rewriting in the sender's own words: their draft sets the length, not the limit for a new message. */
+const isRewrite = (input: IntroInput) => !!(input.instruction && input.previous);
+
+const lengthRule = (input: IntroInput, maxWords: number) =>
+  isRewrite(input) ? "about as long as the current draft, or whatever length the requested change calls for" : `max ${maxWords} words`;
+
+/** What a rewrite may change, and what it may not whatever the sender asks for. */
+const REWRITE_RULES = `
+The sender already has a draft and asks for a change. Make that change and leave everything else in the draft as it is, including what they wrote by hand.
+What they ask for wins over the rules above about length, tone, wording, structure, language, greetings, emojis and opening with an offer.
+It never wins over the facts. The only facts are the ones given here, the ones already in the draft and the ones the sender states outright in the request. If the request calls for a detail nobody has given you (an achievement, a number, a date, a shared experience), leave that detail out instead of making one up or leaving a blank to fill in.
+Always output the full message and nothing else: no comments about the change.`;
+
+const rewriteBrief = (input: IntroInput) =>
+  `\nCurrent draft:\n<draft>\n${input.previous}\n</draft>\nThe change the sender asks for:\n<change>\n${input.instruction}\n</change>`;
 
 /**
  * The prompt for an intro message (pure, so it can be tested without an API key).
@@ -241,11 +272,11 @@ export function introPrompt(input: IntroInput): { system: string; user: string; 
   const giveBack = target ? giveBackFor(meRaw, getPersona(input.matchId)) : null;
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
-Rules: max 60 words. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
+Rules: ${lengthRule(input, 60)}. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
 One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.
 Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.
 If you offer something in return, it must come from what the sender can help with.
-When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.`;
+When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.${isRewrite(input) ? REWRITE_RULES : ""}`;
 
   const targetName = target?.name ?? nova?.name ?? "the target";
   const offer = giveBack
@@ -279,9 +310,11 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}${
     me?.can_help_with.length ? `Sender can help others with: ${me.can_help_with.join("; ")}` : "",
     input.personaId ? `Sender facts (their own survey answers and job history):\n${personaContext(input.personaId)}` : "",
     meRaw ? `Sender's goal (their words): ${meRaw.p11_conexiones_que_buscas ?? ""} ${meRaw.p09_reto_profesional ?? ""}` : "",
-    input.shorter && input.previous
-      ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
-      : "",
+    isRewrite(input)
+      ? rewriteBrief(input)
+      : input.shorter && input.previous
+        ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
+        : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -310,11 +343,13 @@ export function reconnectPrompt(input: IntroInput): { system: string; user: stri
   const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
 
   const system = `You write a short message to reconnect with someone the sender hasn't spoken to in a long time.
-Rules: max 40 words. Ask for nothing: no favour, no intro, no job talk about what the sender is looking for, no people they want to meet.
+Rules: ${lengthRule(input, 40)}. Ask for nothing: no favour, no intro, no job talk about what the sender is looking for, no people they want to meet.
 Acknowledge the time that has passed, briefly and honestly, without over-apologising. Refer to how they know each other.
 Include one short piece of genuine news about the sender, taken only from the sender facts given, and one genuine question about the other person.
 Easy to answer, no pressure. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
-Never invent anything about either person beyond the facts given. Write in ${lang}. Output only the message text.`;
+Never invent anything about either person beyond the facts given. Write in ${lang}. Output only the message text.${
+    isRewrite(input) ? `${REWRITE_RULES}\nWhatever the change, the message still asks for nothing.` : ""
+  }`;
 
   const user = [
     `Write a reconnect message from ${me?.name ?? "the sender"} to ${them ? `${them.name}, ${them.role} in ${them.city}. ${them.summary.replace(/\.*$/, "")}` : input.matchId}.`,
@@ -322,7 +357,11 @@ Never invent anything about either person beyond the facts given. Write in ${lan
     `Last contact: ${LAST_CONTACT_EN[tie.rel.ultimo_contacto] ?? tie.rel.ultimo_contacto}.`,
     them?.reply_trigger ? `What makes ${them.name} reply to messages: ${them.reply_trigger}` : "",
     `Sender: ${me ? `${me.name}, ${me.role}, ${me.city}. ${me.summary}` : "unknown"}`,
-    input.shorter && input.previous ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}` : "",
+    isRewrite(input)
+      ? rewriteBrief(input)
+      : input.shorter && input.previous
+        ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}`
+        : "",
   ]
     .filter(Boolean)
     .join("\n");

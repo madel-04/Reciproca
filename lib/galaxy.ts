@@ -218,9 +218,8 @@ function peopleTheOrbits() {
   const rnd = random(21);
   const turn = 2 * Math.PI;
   const you = rgb(YOU);
-  const [other, been, unusual] = LENSES.map((l) => rgb(l.color));
   // Each lens keeps to its own part of the disc, with strangers mixed in.
-  const around = [other, been, unusual, been, other, rgb(WILDCARD_COLOR)];
+  const around = [...LENSES.map((l) => l.color), WILDCARD_COLOR].map(rgb);
   const people: number[] = [];
   const lines: number[] = [];
   const standOut: { r: number; angle: number; pace: number; color: RGB }[] = [];

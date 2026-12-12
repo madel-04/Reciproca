@@ -43,6 +43,18 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 >
 > People don't lack a network. They can't see it.
 
+> What if the world of work as you know it suddenly came crashing down?
+>
+>In *Avengers: Doomsday*, the universe faces an existential threat. In real life, a career change can feel like its own kind of doomsday.
+>
+>You send CVs into silence. You look for opportunities everywhere.
+>
+>But the person who could open the door may already be someone you know.
+>
+>In the our dataset of 200 professionals, 63 name former colleagues as their most useful channel. LinkedIn: 20.
+
+>**People don't lack a network. They can't see it.**
+
 **Transition:**
 > Let me show you what that looks like for one person.
 
@@ -95,6 +107,8 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 | 6 | Click "Draft intro". | "Claude writes to Adrián, in Spanish, and the message opens with Sergio's offer." | "Ask Adrián L. for an intro"; the message starts "Hola Adrián, soy Sergio. Podría presentarle gente de mi red a Irene C.…" |
 | 7 | Click "Make it shorter", then "Copy message". | "Shorter. Copy. Send." | A shorter version, then "Copied". |
 | 8 | Step back from the laptop. | "Scores, routes and offers are computed in code from real data. Claude reads, picks and writes." | — |
+
+> "This isn't a multiverse of fictional heroes. It's a universe of real people, real experience, and connections Sergio didn't know he could use."
 
 **Transition:**
 > So who pays for this?
@@ -150,12 +164,16 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 > Launch: one paid pilot with one provider.
 >
 > Our immediate priority is the first: real conversations, starting now.
+
 >
-> *[Pause.]*
+>When your professional world feels like it's coming to an end, your next opportunity may already be within your universe.
 >
-> Sergio didn't need a bigger network. He needed to see the one he had, and something to offer first.
+>You don't need a bigger network. You need to see the one you have.
 >
-> Give before you ask. Thank you.
+>**Talent Universe. Give before you ask.**
+>
+>
+>
 
 **Evidence**
 
