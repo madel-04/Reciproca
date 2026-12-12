@@ -1,10 +1,10 @@
-// Browser history for the three flow screens: ?step=gaps|universe (goal is bare "/").
+// Browser history for the flow screens: ?step=have|gaps|universe (goal is bare "/").
 // pushState on forward moves; popstate restores the previous screen so Back stays in the app.
 import type { Step } from "@/components/header";
 
 export type StepHist = { step: Step; intro?: boolean };
 
-const STEPS: Step[] = ["goal", "gaps", "universe"];
+const STEPS: Step[] = ["goal", "have", "gaps", "universe"];
 
 export function isStep(v: unknown): v is Step {
   return typeof v === "string" && (STEPS as string[]).includes(v);
@@ -33,6 +33,8 @@ export function hrefFor(hist: StepHist, currentSearch = ""): string {
 export function writeHistory(hist: StepHist, mode: "push" | "replace" = "push") {
   if (typeof window === "undefined") return;
   const url = hrefFor(hist, window.location.search);
-  if (mode === "replace") window.history.replaceState(hist, "", url);
+  // Next keeps its own notes in the entry, and reloads the page when Back lands on one without
+  // them. It adds them to new entries itself, but not yet when the first screen mounts.
+  if (mode === "replace") window.history.replaceState({ ...window.history.state, intro: false, ...hist }, "", url);
   else window.history.pushState(hist, "", url);
 }

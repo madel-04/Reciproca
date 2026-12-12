@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { ArrowRight, Check, ChevronDown, Loader2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EXAMPLES, type Example } from "@/lib/examples";
@@ -12,7 +12,12 @@ import { Notice } from "./notice";
 import { Planet } from "./planet";
 import { useVoice, VoiceButton, VoiceError } from "./voice-input";
 
+/**
+ * The two questions, one at a time: what they want, then what they already have. A persona
+ * fills in both, so it is offered on the first.
+ */
 export function GoalScreen(props: {
+  question: "goal" | "have";
   goal: string;
   have: string;
   persona: { id: string; label: string } | null;
@@ -22,25 +27,33 @@ export function GoalScreen(props: {
   onHave: (v: string) => void;
   onExample: (ex: Example) => void;
   onClearPersona: () => void;
+  onNext: () => void;
+  onBack: () => void;
   onSubmit: () => void;
   onDemo: () => void;
 }) {
-  const goalRef = useRef<HTMLTextAreaElement>(null);
-  const haveRef = useRef<HTMLTextAreaElement>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
   const voice = useVoice();
-  const t = useT().goal;
+  const m = useT();
+  const t = m.goal;
   const [goalMissing, setGoalMissing] = useState(false);
-  const askForGoal = goalMissing && !props.goal.trim();
+  const first = props.question === "goal";
+  const askForGoal = first && goalMissing && !props.goal.trim();
+  const searching = !first && props.loading;
 
   return (
     <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-between gap-5 px-4 pt-6 pb-5 short:gap-3 short:pt-2.5 short:pb-3 lg:px-6">
       <div className="my-auto flex w-full flex-col gap-6 short:gap-4 lg:pl-2">
         <div className="space-y-3 short:space-y-2">
-          <h1 className={cn("type-hero max-w-[11em] lg:shorter:max-w-none", props.error && "lg:shorter:sr-only")}>{t.hero}</h1>
-          {/* An error takes this space instead (and the title's, on a very short window), so the examples below stay in view. */}
-          {!props.error && (
-            <p className="type-body max-w-[35rem] lg:shorter:hidden text-pretty text-muted-foreground">
-              {t.intro}
+          <h1 id="question" className="type-hero max-w-[11em] lg:shorter:max-w-none">
+            {first ? t.hero : t.haveLabel}
+          </h1>
+          {first ? (
+            <p className="type-body max-w-[35rem] text-pretty text-muted-foreground">{t.intro}</p>
+          ) : (
+            // They wrote this a moment ago: a reminder is enough.
+            <p className="type-body max-w-[38rem] truncate text-muted-foreground" title={props.goal}>
+              {m.gaps.forGoal(props.goal)}
             </p>
           )}
         </div>
@@ -49,91 +62,68 @@ export function GoalScreen(props: {
           className="flex w-full max-w-[38rem] flex-col gap-5 short:gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (props.loading) return;
+            if (searching) return;
             voice.cancel();
+            if (!first) return props.onSubmit();
             // The button is never greyed out: without a goal it takes you to the field instead.
             if (!props.goal.trim()) {
               setGoalMissing(true);
-              goalRef.current?.focus();
+              ref.current?.focus();
               return;
             }
-            props.onSubmit();
+            props.onNext();
           }}
         >
-          <PersonaMenu
-            current={props.persona}
-            onPick={(ex) => {
-              voice.cancel();
-              props.onExample(ex);
-            }}
-          />
-          <div className="relative">
-            {/* The button is a sibling of the label, so it isn't read out as part of the field's name. */}
-            <div className="relative">
-              <label className="block">
-                <span className="type-lead mb-2 block short:mb-1.5">{t.goalLabel}</span>
-                <span className={cn("field", voice.supported && "pr-12")} data-on="sky" data-listening={voice.active?.field === "goal" || undefined}>
-                  <textarea
-                    ref={goalRef}
-                    aria-invalid={askForGoal || undefined}
-                    aria-describedby={askForGoal ? "goal-missing" : undefined}
-                    value={props.goal}
-                    onChange={(e) => {
-                      voice.cancel();
-                      props.onGoal(e.target.value);
-                    }}
-                    placeholder={t.goalPlaceholder}
-                    className={cn("min-h-[2lh]", props.error ? "max-h-[3lh] short:max-h-[2lh]" : "max-h-[4lh] short:max-h-[3lh]")}
-                    autoFocus
-                  />
-                </span>
-              </label>
-              <VoiceButton
-                voice={voice}
-                label={t.speakGoal}
-                field="goal"
-                value={props.goal}
-                onChange={props.onGoal}
-                textarea={goalRef}
-                className="absolute right-2 bottom-2 short:bottom-[5px]"
-              />
-            </div>
-            <VoiceError voice={voice} field="goal" />
-          </div>
+          {first && (
+            <PersonaMenu
+              current={props.persona}
+              onPick={(ex) => {
+                voice.cancel();
+                props.onExample(ex);
+              }}
+            />
+          )}
           <div>
-            <div className="relative">
-              <label className="block">
-                <span className="type-lead mb-2 block short:mb-1.5">{t.haveLabel}</span>
-                <span className={cn("field", voice.supported && "pr-12")} data-on="sky" data-listening={voice.active?.field === "have" || undefined}>
-                  <textarea
-                    ref={haveRef}
-                    value={props.have}
-                    onChange={(e) => {
-                      voice.cancel();
-                      props.onHave(e.target.value);
-                    }}
-                    // It wraps like a paragraph but stays one answer: Enter sends the form.
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-                      e.preventDefault();
-                      e.currentTarget.form?.requestSubmit();
-                    }}
-                    placeholder={t.havePlaceholder}
-                    className={cn("min-h-[1lh] short:max-h-[2lh]", props.error ? "max-h-[3lh] shorter:max-h-[1lh]" : "max-h-[4lh]")}
-                  />
-                </span>
+            {first && (
+              <label htmlFor="answer" className="type-lead mb-2 block w-fit short:mb-1.5">
+                {t.goalLabel}
               </label>
+            )}
+            <div className="relative">
+              <div className={cn("field", voice.supported && "pr-12")} data-on="sky" data-listening={!!voice.active || undefined}>
+                <textarea
+                  id="answer"
+                  ref={ref}
+                  aria-labelledby={first ? undefined : "question"}
+                  aria-invalid={askForGoal || undefined}
+                  aria-describedby={askForGoal ? "goal-missing" : undefined}
+                  value={first ? props.goal : props.have}
+                  onChange={(e) => {
+                    voice.cancel();
+                    (first ? props.onGoal : props.onHave)(e.target.value);
+                  }}
+                  // It wraps like a paragraph but stays one answer: Enter goes on.
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }}
+                  placeholder={first ? t.goalPlaceholder : t.havePlaceholder}
+                  className="max-h-[7lh] min-h-[3lh] short:max-h-[5lh] shorter:max-h-[4lh] shorter:min-h-[2lh]"
+                  autoFocus
+                />
+              </div>
               <VoiceButton
                 voice={voice}
-                label={t.speakHave}
-                field="have"
-                value={props.have}
-                onChange={props.onHave}
-                textarea={haveRef}
+                label={first ? t.speakGoal : t.speakHave}
+                field={props.question}
+                value={first ? props.goal : props.have}
+                onChange={first ? props.onGoal : props.onHave}
+                textarea={ref}
                 className="absolute right-2 bottom-2 short:bottom-[5px]"
               />
             </div>
-            <VoiceError voice={voice} field="have" />
+            <VoiceError voice={voice} field={props.question} />
           </div>
 
           {props.error && (
@@ -143,11 +133,19 @@ export function GoalScreen(props: {
           )}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-            <Button type="submit" size="xl" className="w-full short:h-11 sm:w-fit" disabled={props.loading}>
-              {props.loading ? <Loader2 className="animate-spin" /> : null}
-              {props.loading ? t.looking : t.submit}
-              {!props.loading && <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />}
-            </Button>
+            <div className="flex gap-2.5 max-sm:w-full">
+              {!first && (
+                <Button type="button" variant="outline" size="xl" className="px-5 max-sm:px-4 short:h-11" onClick={props.onBack}>
+                  {/* On a phone the arrow says it: both buttons have to fit on one line. */}
+                  <ArrowLeft /> <span className="max-sm:sr-only">{t.back}</span>
+                </Button>
+              )}
+              <Button type="submit" size="xl" className="max-sm:flex-1 max-sm:px-4 short:h-11" disabled={searching}>
+                {searching && <Loader2 className="animate-spin" />}
+                {first ? t.next : searching ? t.looking : t.submit}
+                {!searching && <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />}
+              </Button>
+            </div>
             {askForGoal && (
               <p id="goal-missing" role="alert" className="type-caption animate-rise text-muted-foreground">
                 {t.goalFirst}
@@ -169,7 +167,6 @@ export function GoalScreen(props: {
           </div>
         </form>
       </div>
-
     </section>
   );
 }

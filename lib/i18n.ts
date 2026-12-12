@@ -6,7 +6,7 @@ import type { SiteLang } from "./site-language";
 
 const en = {
   header: {
-    steps: { goal: "Goal", gaps: "Gaps", universe: "Universe" },
+    steps: { goal: "Goal", have: "Background", gaps: "Gaps", universe: "Universe" },
     home: "Talent Universe, back to your goal",
     stepsLabel: "Steps",
     demo: "Demo",
@@ -41,6 +41,8 @@ const en = {
     tryDemo: "Try the demo instead",
     looking: "Looking for gaps…",
     submit: "Find what I'm missing",
+    next: "Continue",
+    back: "Back",
     goalFirst: "Write your goal first, or pick a person above.",
     using: (name: string) => `Using ${name}'s survey and network`,
     stopUsing: (name: string) => `Stop using ${name}'s data`,
@@ -69,7 +71,7 @@ const en = {
   },
   universe: {
     title: "A universe of possibilities.",
-    subtitle: "The closer they orbit, the stronger the match. Top matches glow.",
+    subtitle: "The closer they orbit, the stronger the match. Lit paths show who can introduce you.",
     lensesLabel: "Lenses",
     showLenses: "Connection types",
     hideLenses: "Hide the connection types",
@@ -91,6 +93,7 @@ const en = {
     usedToWork: ", who used to work there",
     you: "You",
     yourNetwork: "Your network",
+    alreadyKnow: "People you already know",
   },
   match: {
     strength: { strong: "warm", medium: "lukewarm", weak: "cool" },
@@ -170,7 +173,7 @@ export type Messages = typeof en;
 
 const es: Messages = {
   header: {
-    steps: { goal: "Objetivo", gaps: "Carencias", universe: "Universo" },
+    steps: { goal: "Objetivo", have: "Trayectoria", gaps: "Carencias", universe: "Universo" },
     home: "Talent Universe, volver a tu objetivo",
     stepsLabel: "Pasos",
     demo: "Demo",
@@ -205,6 +208,8 @@ const es: Messages = {
     tryDemo: "Prueba la demo",
     looking: "Buscando carencias…",
     submit: "Descubrir qué me falta",
+    next: "Continuar",
+    back: "Atrás",
     goalFirst: "Escribe primero tu objetivo, o elige una persona arriba.",
     using: (name) => `Usando la encuesta y la red de ${name}`,
     stopUsing: (name) => `Dejar de usar los datos de ${name}`,
@@ -233,7 +238,7 @@ const es: Messages = {
   },
   universe: {
     title: "Un universo de posibilidades.",
-    subtitle: "Cuanto más cerca orbitan, más encajan. Los mejores brillan.",
+    subtitle: "Cuanto más cerca orbitan, más encajan. Los caminos iluminados muestran quién te los puede presentar.",
     lensesLabel: "Lentes",
     showLenses: "Tipos de conexión",
     hideLenses: "Ocultar los tipos de conexión",
@@ -255,6 +260,7 @@ const es: Messages = {
     usedToWork: ", que trabajó allí",
     you: "Tú",
     yourNetwork: "Tu red",
+    alreadyKnow: "Personas que ya conoces",
   },
   match: {
     strength: { strong: "cálido", medium: "templado", weak: "frío" },
@@ -332,7 +338,7 @@ const es: Messages = {
 
 const ca: Messages = {
   header: {
-    steps: { goal: "Objectiu", gaps: "Mancances", universe: "Univers" },
+    steps: { goal: "Objectiu", have: "Trajectòria", gaps: "Mancances", universe: "Univers" },
     home: "Talent Universe, tornar al teu objectiu",
     stepsLabel: "Passos",
     demo: "Demo",
@@ -367,6 +373,8 @@ const ca: Messages = {
     tryDemo: "Prova la demo",
     looking: "Buscant mancances…",
     submit: "Descobrir què em falta",
+    next: "Continua",
+    back: "Enrere",
     goalFirst: "Escriu primer el teu objectiu, o tria una persona a dalt.",
     using: (name) => `Fent servir l'enquesta i la xarxa de ${name}`,
     stopUsing: (name) => `Deixar de fer servir les dades de ${name}`,
@@ -395,7 +403,7 @@ const ca: Messages = {
   },
   universe: {
     title: "Un univers de possibilitats.",
-    subtitle: "Com més a prop orbiten, més encaixen. Els millors brillen.",
+    subtitle: "Com més a prop orbiten, més encaixen. Els camins il·luminats mostren qui te'ls pot presentar.",
     lensesLabel: "Lents",
     showLenses: "Tipus de connexió",
     hideLenses: "Amagar els tipus de connexió",
@@ -417,6 +425,7 @@ const ca: Messages = {
     usedToWork: ", que hi treballava",
     you: "Tu",
     yourNetwork: "La teva xarxa",
+    alreadyKnow: "Persones que ja coneixes",
   },
   match: {
     strength: { strong: "càlid", medium: "temperat", weak: "fred" },
@@ -494,7 +503,7 @@ const ca: Messages = {
 
 const it: Messages = {
   header: {
-    steps: { goal: "Obiettivo", gaps: "Lacune", universe: "Universo" },
+    steps: { goal: "Obiettivo", have: "Esperienza", gaps: "Lacune", universe: "Universo" },
     home: "Talent Universe, torna al tuo obiettivo",
     stepsLabel: "Passaggi",
     demo: "Demo",
@@ -529,6 +538,8 @@ const it: Messages = {
     tryDemo: "Prova la demo",
     looking: "Cerco le lacune…",
     submit: "Scopri cosa mi manca",
+    next: "Continua",
+    back: "Indietro",
     goalFirst: "Scrivi prima il tuo obiettivo, oppure scegli una persona qui sopra.",
     using: (name) => `Usando il sondaggio e la rete di ${name}`,
     stopUsing: (name) => `Smetti di usare i dati di ${name}`,
@@ -557,7 +568,7 @@ const it: Messages = {
   },
   universe: {
     title: "Un universo di possibilità.",
-    subtitle: "Più sono vicini in orbita, più sono affini. I migliori brillano.",
+    subtitle: "Più sono vicini in orbita, più sono affini. I percorsi illuminati mostrano chi può presentarteli.",
     lensesLabel: "Lenti",
     showLenses: "Tipi di connessione",
     hideLenses: "Nascondi i tipi di connessione",
@@ -579,6 +590,7 @@ const it: Messages = {
     usedToWork: ", che ci lavorava",
     you: "Tu",
     yourNetwork: "La tua rete",
+    alreadyKnow: "Persone che conosci già",
   },
   match: {
     strength: { strong: "caldo", medium: "tiepido", weak: "freddo" },
@@ -656,7 +668,7 @@ const it: Messages = {
 
 const fr: Messages = {
   header: {
-    steps: { goal: "Objectif", gaps: "Manques", universe: "Univers" },
+    steps: { goal: "Objectif", have: "Parcours", gaps: "Manques", universe: "Univers" },
     home: "Talent Universe, retour à ton objectif",
     stepsLabel: "Étapes",
     demo: "Démo",
@@ -691,6 +703,8 @@ const fr: Messages = {
     tryDemo: "Essaie plutôt la démo",
     looking: "Recherche des manques…",
     submit: "Trouver ce qui me manque",
+    next: "Continuer",
+    back: "Retour",
     goalFirst: "Écris d'abord ton objectif, ou choisis une personne ci-dessus.",
     using: (name) => `Avec l'enquête et le réseau de ${name}`,
     stopUsing: (name) => `Ne plus utiliser les données de ${name}`,
@@ -719,7 +733,7 @@ const fr: Messages = {
   },
   universe: {
     title: "Un univers de possibilités.",
-    subtitle: "Plus leur orbite est proche, plus ils correspondent. Les meilleurs brillent.",
+    subtitle: "Plus leur orbite est proche, plus ils correspondent. Les chemins lumineux montrent qui peut te les présenter.",
     lensesLabel: "Lentilles",
     showLenses: "Types de connexion",
     hideLenses: "Masquer les types de connexion",
@@ -741,6 +755,7 @@ const fr: Messages = {
     usedToWork: ", qui y a travaillé",
     you: "Toi",
     yourNetwork: "Ton réseau",
+    alreadyKnow: "Des personnes que tu connais déjà",
   },
   match: {
     strength: { strong: "chaleureux", medium: "tiède", weak: "froid" },
@@ -818,7 +833,7 @@ const fr: Messages = {
 
 const pt: Messages = {
   header: {
-    steps: { goal: "Objetivo", gaps: "Lacunas", universe: "Universo" },
+    steps: { goal: "Objetivo", have: "Percurso", gaps: "Lacunas", universe: "Universo" },
     home: "Talent Universe, voltar ao teu objetivo",
     stepsLabel: "Passos",
     demo: "Demo",
@@ -853,6 +868,8 @@ const pt: Messages = {
     tryDemo: "Experimenta a demo",
     looking: "À procura de lacunas…",
     submit: "Descobrir o que me falta",
+    next: "Continuar",
+    back: "Voltar",
     goalFirst: "Escreve primeiro o teu objetivo, ou escolhe uma pessoa acima.",
     using: (name) => `A usar o inquérito e a rede de ${name}`,
     stopUsing: (name) => `Deixar de usar os dados de ${name}`,
@@ -881,7 +898,7 @@ const pt: Messages = {
   },
   universe: {
     title: "Um universo de possibilidades.",
-    subtitle: "Quanto mais perto orbitam, maior a afinidade. Os melhores brilham.",
+    subtitle: "Quanto mais perto orbitam, maior a afinidade. Os caminhos iluminados mostram quem tos pode apresentar.",
     lensesLabel: "Lentes",
     showLenses: "Tipos de ligação",
     hideLenses: "Esconder os tipos de ligação",
@@ -903,6 +920,7 @@ const pt: Messages = {
     usedToWork: ", que lá trabalhou",
     you: "Tu",
     yourNetwork: "A tua rede",
+    alreadyKnow: "Pessoas que já conheces",
   },
   match: {
     strength: { strong: "próximo", medium: "morno", weak: "distante" },

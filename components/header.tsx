@@ -9,8 +9,9 @@ import { Wordmark } from "./brand";
 import { useT, useTr } from "./i18n";
 import { LanguageMenu } from "./language-menu";
 
-export type Step = "goal" | "gaps" | "universe";
-const STEPS: Step[] = ["goal", "gaps", "universe"];
+/** Goal and Background are one question each. */
+export type Step = "goal" | "have" | "gaps" | "universe";
+const STEPS: Step[] = ["goal", "have", "gaps", "universe"];
 
 export function Header(props: {
   step: Step;
@@ -43,7 +44,7 @@ export function Header(props: {
 
         <div className="flex items-center justify-end gap-4 justify-self-end">
           {props.demoActive && (
-            <span className="type-caption flex items-center gap-2 whitespace-nowrap text-muted-foreground sm:max-lg:hidden">
+            <span className="type-caption flex items-center gap-2 whitespace-nowrap text-muted-foreground sm:max-xl:hidden">
               <span className="size-1.5 rounded-full bg-[var(--wildcard)]" />
               {current ? t.demoOf(personaName(current)) : t.demoData}
             </span>
@@ -85,7 +86,7 @@ function Steps(props: { step: Step; reachable: Record<Step, boolean>; onStep: (s
               >
                 {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
               </span>
-              {t.steps[s]}
+              <span className={cn(!current && "max-lg:sr-only")}>{t.steps[s]}</span>
             </>
           );
           const look = "flex items-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors";
@@ -94,7 +95,7 @@ function Steps(props: { step: Step; reachable: Record<Step, boolean>; onStep: (s
               {i > 0 && (
                 <span
                   aria-hidden
-                  className={cn("mx-2.5 h-px w-4 transition-colors duration-300 xl:mx-3.5 xl:w-12", i <= at ? "bg-primary/70" : "bg-foreground/30")}
+                  className={cn("mx-2.5 h-px w-4 transition-colors duration-300 xl:mx-3 xl:w-8", i <= at ? "bg-primary/70" : "bg-foreground/30")}
                 />
               )}
               {!current && props.reachable[s] ? (

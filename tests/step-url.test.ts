@@ -7,7 +7,8 @@ describe("stepFromSearch", () => {
     expect(stepFromSearch("?fresh")).toEqual({ step: "goal", intro: false });
   });
 
-  it("reads gaps and universe", () => {
+  it("reads the other steps", () => {
+    expect(stepFromSearch("?step=have")).toEqual({ step: "have", intro: false });
     expect(stepFromSearch("?step=gaps")).toEqual({ step: "gaps", intro: false });
     expect(stepFromSearch("?step=universe")).toEqual({ step: "universe", intro: false });
   });
@@ -30,8 +31,9 @@ describe("hrefFor", () => {
 });
 
 describe("isStep", () => {
-  it("accepts the three screens", () => {
+  it("accepts the steps", () => {
     expect(isStep("goal")).toBe(true);
+    expect(isStep("have")).toBe(true);
     expect(isStep("comp")).toBe(false);
   });
 });
