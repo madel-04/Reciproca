@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Gift } from "lucide-react";
+import { ArrowRight, Gift, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,8 @@ export function fitTitle(m: Match): string | undefined {
 export function MatchCard(props: {
   match: Match;
   open: boolean;
+  /** One of the strongest matches, the ones that glow in the graph. */
+  top: boolean;
   /** Hovered here or in the graph. */
   active: boolean;
   /** Position in the list, for the staggered entrance. */
@@ -69,6 +71,11 @@ export function MatchCard(props: {
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
               <span className="type-card truncate">{m.name}</span>
+              {props.top && (
+                <span className="type-caption flex shrink-0 items-center gap-1 rounded-full bg-foreground/14 px-2 leading-5 font-semibold">
+                  <Star aria-hidden className="size-3 fill-current" /> Top match
+                </span>
+              )}
               {m.source === "nova" && (
                 <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
               )}

@@ -65,6 +65,7 @@ lib/dictation.ts             voice input: the browser's speech recogniser, used 
 lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText
 lib/data.ts                  loads the kit JSON + profiles.json (heuristic fallback profiles if missing)
 lib/graph.ts                 relationship graph, warmPath(from, to), contactsOf, doorsToCompanies
+lib/visible-matches.ts       who the Universe screen shows, and which of them are top matches
 lib/match.ts                 per-lens keyword-overlap scoring
 lib/nova.ts                  Nova Recruiter stub (wildcard)
 scripts/enrich.ts            one Claude call per person → data/profiles.json
@@ -86,6 +87,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Warm path scoring**: edge weight = cercanía (Fuerte 1, Media 0.7, Débil 0.3) × confianza (Sí 1, Quizá 0.7, No 0.2). A 2-hop path is the product of its edges × 0.9. Labels: ≥0.6 warm, ≥0.3 lukewarm, otherwise cool. If no path exists within 2 hops, the card says "direct message" and the intro goes straight to the person.
 - **"Doors"**: people in your network (up to 2 hops) who work or worked at your P26 target companies, shown under the graph.
 - **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
+- **Top matches** are the 3 strongest people on screen, by match %, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their %, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
 - **Intro language** follows the sender's `idioma_respuesta` (Spanish for most personas), since recipients are people in Spain. The UI is in English.
 - **Matches work without an API key**: the heuristic order is used and "why" falls back to the profile summary. Gaps and intros need the key and return a clear 503 otherwise.
 - **Lens pools don't overlap**: each person goes to the lens where they score highest relative to that lens's top score, so the three parallel lens requests never return the same person.
