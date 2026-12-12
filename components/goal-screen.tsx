@@ -33,7 +33,7 @@ export function GoalScreen(props: {
     <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-between gap-5 px-4 pt-6 pb-5 short:gap-3 short:pt-2.5 short:pb-3 lg:px-6">
       <div className="my-auto flex w-full flex-col gap-6 short:gap-4 lg:pl-2">
         <div className="space-y-3 short:space-y-2">
-          <h1 className={cn("type-hero max-w-[11em] lg:shorter:max-w-none", props.error && "lg:shorter:sr-only")}>Someone has already solved this.</h1>
+          <h1 className={cn("type-hero max-w-[11em] lg:shorter:max-w-none", props.error && "lg:shorter:sr-only")}>The connection you need is closer than you think.</h1>
           {/* An error takes this space instead (and the title's, on a very short window), so the examples below stay in view. */}
           {!props.error && (
             <p className="type-body max-w-[35rem] lg:shorter:hidden text-pretty text-muted-foreground">
