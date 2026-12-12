@@ -51,7 +51,7 @@ Lenses:
 
 ```
 app/page.tsx                 → components/talent-universe.tsx (state for the 3-step flow + demo mode)
-components/                  goal-screen, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
+components/                  goal-screen, voice-input, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
                              shared: space-backdrop (the camera move between steps), planet, brand (logo), notice (empty/error states)
 app/globals.css              design tokens: colours, type scale (type-*), glass material, motion
 lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
@@ -60,6 +60,7 @@ scripts/build-galaxy.ts      paints the galaxy's light and dust and the sky → 
 lib/planet.ts                draws a person's planet, the same one in the graph, the list and the intro panel
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
+lib/dictation.ts             voice input: the browser's speech recogniser, used by components/voice-input.tsx
 lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText
 lib/data.ts                  loads the kit JSON + profiles.json (heuristic fallback profiles if missing)
 lib/graph.ts                 relationship graph, warmPath(from, to), contactsOf, doorsToCompanies
@@ -77,6 +78,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Refusal fallback on**: requests go through `client.beta.messages` with `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`). If the model declines, the API retries on a fallback model inside the same call. Remove `FALLBACK()` in `lib/claude.ts` to turn it off.
 - **No streaming** for `/api/gaps`. Structured JSON is short and arrives whole in a few seconds, and the screen shows skeletons meanwhile. Easy to add later with `messages.stream`.
 - **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
+- **Voice input uses the browser's recogniser** (Chrome and Edge; the button is hidden elsewhere): no API key and no backend, but it needs internet, because the browser sends the audio to its maker's speech service. The microphone turns itself off after 15 seconds without a word.
 - **All three lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
 - **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
 - **Warm path scoring**: edge weight = cercanía (Fuerte 1, Media 0.7, Débil 0.3) × confianza (Sí 1, Quizá 0.7, No 0.2). A 2-hop path is the product of its edges × 0.9. Labels: ≥0.6 warm, ≥0.3 lukewarm, otherwise cool. If no path exists within 2 hops, the card says "direct message" and the intro goes straight to the person.

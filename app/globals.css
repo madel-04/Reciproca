@@ -272,7 +272,8 @@
   &:hover {
     border-color: rgb(255 255 255 / 0.5);
   }
-  &:focus-within {
+  &:focus-within,
+  &[data-listening] {
     border-color: var(--primary);
     background: rgb(255 255 255 / 0.14);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
@@ -316,6 +317,19 @@
 }
 @utility animate-typing {
   animation: typing 1.2s ease-in-out calc(var(--i, 0) * 160ms) infinite;
+}
+
+/* The microphone is open: rings leave the button like sound. */
+@keyframes listening {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 60%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 0.75rem transparent;
+  }
+}
+@utility animate-listening {
+  animation: listening 1.5s var(--ease-out-soft) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
