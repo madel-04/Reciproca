@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
-import { DEMO_EXAMPLE, type Example } from "@/lib/examples";
+import { exampleFor, type Example } from "@/lib/examples";
 import type { DemoBundle, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
 import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
@@ -69,15 +69,16 @@ export function TalentUniverse() {
     }
   };
 
-  const startDemo = async () => {
+  /** Load a precomputed demo bundle (default persona when no id is given; #19 can pass one). */
+  const startDemo = async (personaId?: string) => {
     setDemoLoading(true);
     try {
-      const bundle = await api.demo();
+      const bundle = await api.demo(personaId);
       resetDownstream();
       setDemo(bundle);
       setGoal(bundle.goal);
       setHave(bundle.have);
-      setPersona({ id: bundle.personaId, label: DEMO_EXAMPLE.label.split(" · ")[0] });
+      setPersona({ id: bundle.personaId, label: (exampleFor(bundle.personaId)?.label ?? bundle.personaId).split(" · ")[0] });
       setGapsError(null);
       setStep("gaps");
       setGapsLoading(true);
@@ -201,7 +202,7 @@ export function TalentUniverse() {
         step={step}
         reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
         onStep={setStep}
-        onDemo={startDemo}
+        onDemo={() => startDemo()}
         demoActive={!!demo}
         demoLoading={demoLoading}
       />
@@ -219,7 +220,7 @@ export function TalentUniverse() {
             onExample={pickExample}
             onClearPersona={() => setPersona(null)}
             onSubmit={submitGoal}
-            onDemo={startDemo}
+            onDemo={() => startDemo()}
           />
         )}
         {step === "gaps" && (

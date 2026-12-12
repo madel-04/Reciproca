@@ -73,9 +73,11 @@ export const api = {
     post<MatchesResponse>("/api/matches", body),
   intro: (body: { personaId?: string | null; matchId: string; via?: string | null; shorter?: boolean; previous?: string }) =>
     post<{ message: string }>("/api/intro", body),
-  demo: async (): Promise<DemoBundle> => {
-    const res = await fetch("/api/demo");
-    if (!res.ok) throw new Error("Demo data not found (data/demo.json)");
-    return res.json();
+  /** A precomputed demo bundle; the default persona (R001) when no id is given. */
+  demo: async (personaId?: string): Promise<DemoBundle> => {
+    const res = await fetch(personaId ? `/api/demo?persona=${encodeURIComponent(personaId)}` : "/api/demo");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? "Demo data not found (data/demo/)");
+    return data as DemoBundle;
   },
 };
