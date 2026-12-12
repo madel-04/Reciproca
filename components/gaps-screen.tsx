@@ -3,6 +3,7 @@
 import { ArrowRight, Check, DoorOpen, Eye, Lightbulb, Plus, Users, Wrench, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingSteps } from "./loading-steps";
 import { splitOverlooked } from "@/lib/overlooked";
 import { cn } from "@/lib/utils";
 import type { GapType, GapsResponse } from "@/lib/types";
@@ -22,6 +23,8 @@ export function GapsScreen(props: {
   goal: string;
   data: GapsResponse | null;
   loading: boolean;
+  /** What to say while the gaps load (lib/loading-copy.ts). */
+  loadingSteps?: string[];
   selected: Set<string>;
   onToggle: (id: string) => void;
   onNext: () => void;
@@ -39,6 +42,7 @@ export function GapsScreen(props: {
         <p className="type-caption max-w-[46rem] truncate text-muted-foreground" title={props.goal}>
           For your goal: {props.goal}
         </p>
+        {!data && props.loadingSteps?.length ? <LoadingSteps steps={props.loadingSteps} className="text-foreground/80" /> : null}
       </div>
 
       <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">

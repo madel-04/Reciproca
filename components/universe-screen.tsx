@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { visibleMatches } from "@/lib/visible-matches";
 import { wildcardsOf } from "@/lib/wildcards";
+import { LoadingSteps } from "./loading-steps";
 import { MatchCard, MatchSkeleton } from "./match-card";
 import { Notice } from "./notice";
 
@@ -15,6 +16,8 @@ export function UniverseScreen(props: {
   lensesOn: Set<Lens>;
   results: Partial<Record<Lens, MatchesResponse>>;
   loading: Set<Lens>;
+  /** What to say while lenses load (lib/loading-copy.ts). */
+  loadingSteps?: string[];
   errors: Partial<Record<Lens, string>>;
   highlight: string | null;
   onToggleLens: (l: Lens) => void;
@@ -134,6 +137,7 @@ export function UniverseScreen(props: {
               onIntro={() => props.onIntro(m)}
             />
           ))}
+          {anyLoading && props.loadingSteps?.length ? <LoadingSteps steps={props.loadingSteps} className="px-3.5 pt-2" /> : null}
           {anyLoading && Array.from({ length: 3 }).map((_, i) => <MatchSkeleton key={i} />)}
         </div>
       </div>
