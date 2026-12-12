@@ -3,6 +3,7 @@
 // Rendered client-only (see universe-screen.tsx: dynamic import with ssr:false).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
+import { constellationsFor, isClear, looseStarsFor, type Constellation } from "@/lib/constellations";
 import { castStars, peopleTheOrbits, type Cast, type Star } from "@/lib/crowd";
 import { AT_REST } from "@/lib/galaxy";
 import { galaxyStage } from "@/lib/galaxy-stage";
@@ -69,6 +70,8 @@ const LENS_COLOR = Object.fromEntries(LENSES.map((l) => [l.id, l.color])) as Rec
 const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COLOR[m.lens]);
 const YOU_COLOR = "#7FD4FF";
 const INK = "#F4F8FF";
+/** Constellations are paler than anyone on the graph: their stars aren't people. */
+const SKY_COLOR = "#BFDDF5";
 const SPACE = "#03060C"; // --background in app/globals.css
 /** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
 const NETWORK_RADIUS = 140;
@@ -83,6 +86,13 @@ const RISE_MS = 1250;
 const SETTLE_MS = 650;
 /** How long the rings, "You" and the lines take to appear, as the galaxy fades. */
 const REVEAL_MS = 700;
+/** Constellations keep clear of everyone on the graph and their names. */
+const SKY_FROM = MATCH_RADIUS_MAX + 45;
+/** They wait until the galaxy has faded, and then take this long to light up or go dark. */
+const SKY_AFTER_MS = 1300;
+const SKY_MS = 900;
+/** How far out the graph can be zoomed, from where everyone fits: any farther and the planets pile up. */
+const FARTHEST = 0.42;
 const WILDCARD_ANGLE = -Math.PI / 6;
 /** Room kept around the outermost nodes, in screen pixels: their labels usually go below. */
 const PAD = { x: 64, top: 30, bottom: 64 };
@@ -295,15 +305,19 @@ export default function UniverseGraph(props: {
   const lowered = useRef(0);
   const { area, overlays, card: cardArea } = props.view;
 
-  useEffect(() => {
-    // Everyone fits between the overlays, with their labels.
+  /** Where the camera goes so that everyone fits between the overlays, with their labels. */
+  const fitted = useMemo(() => {
     const side = compact ? 40 : PAD.x;
     const people = data.nodes
       .filter((n) => n.kind === "match")
       .map((n) => ({ ...n.home, room: { l: side, r: side, t: PAD.top, b: PAD.bottom } }));
     const widest = (area.r - area.l) / 2 - side;
     const tallest = (area.b - area.t - PAD.top - PAD.bottom) / 2;
-    const { k, x, y } = fitView(people, { area, overlays }, Math.max(0.2, Math.min(widest, tallest) / MATCH_RADIUS_MIN));
+    return fitView(people, { area, overlays }, Math.max(0.2, Math.min(widest, tallest) / MATCH_RADIUS_MIN));
+  }, [data, compact, area, overlays]);
+
+  useEffect(() => {
+    const { k, x, y } = fitted;
     const fit = (ms: number) => {
       lowered.current = 0;
       fgRef.current?.centerAt((size.w / 2 - x) / k, (size.h / 2 - y) / k, ms);
@@ -316,7 +330,7 @@ export default function UniverseGraph(props: {
     if (begin === null || performance.now() < begin) return fit(0);
     const t = setTimeout(() => fit(400), 60);
     return () => clearTimeout(t);
-  }, [data, size.w, size.h, compact, area, overlays]);
+  }, [data, size.w, size.h, fitted]);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const cardSide = useRef<{ id: string; side: Side } | null>(null);
@@ -390,6 +404,50 @@ export default function UniverseGraph(props: {
   const hl = props.highlight ?? hoveredHere ?? props.open;
   const hlContact = hl ? props.matches.find((m) => m.id === hl)?.warmPath?.hops[1]?.id : undefined;
 
+  /** The sky around the graph. The list lies over it, so it doesn't count: it would move them. */
+  const sky = useMemo(() => constellationsFor({ l: 0, r: size.w, t: area.t, b: size.h }), [size.w, size.h, area.t]);
+  const looseStars = useMemo(() => looseStarsFor({ l: 0, r: size.w, t: 0, b: size.h }), [size.w, size.h]);
+  /** How lit each constellation is this frame, on its way to how lit it should be. */
+  const skyNow = useRef<{ lit: number[]; at: number }>({ lit: [], at: 0 });
+  const drawSky = (ctx: CanvasRenderingContext2D, scale: number, centre: { x: number; y: number }) => {
+    const now = performance.now();
+    const { begin } = motion.current;
+    const ready = begin !== null && (still || now > begin + SKY_AFTER_MS);
+    const step = still ? 1 : Math.min(100, now - skyNow.current.at) / SKY_MS;
+    const you = { x: size.w / 2 - centre.x * scale, y: size.h / 2 - centre.y * scale };
+    // Quiet around the graph as it opens, and brighter the smaller it gets and the more there is to fill.
+    const smaller = Math.min(1, Math.max(0, (1 - scale / fitted.k) / 0.4));
+    const strength = (0.7 + 0.3 * smaller) * (hl ? 0.5 : 1);
+    ctx.save();
+    ctx.translate(centre.x - size.w / 2 / scale, centre.y - size.h / 2 / scale);
+    ctx.scale(1 / scale, 1 / scale); // from here on, in screen pixels
+    // They come out little by little as the galaxy goes, and stay dim behind the graph.
+    const out = begin === null ? 0 : still ? 1 : Math.min(1, Math.max(0, (now - begin) / (SKY_AFTER_MS + SKY_MS)));
+    if (out > 0) {
+      for (const { x, y, r, alpha, color, pace } of looseStars) {
+        const behind = Math.hypot(x - you.x, y - you.y) < SKY_FROM * scale ? 0.5 : 1;
+        const twinkle = still ? 1 : 0.8 + 0.2 * Math.sin((now / 1000) * pace + x);
+        ctx.globalAlpha = alpha * twinkle * behind * out * (hl ? 0.6 : 1);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    skyNow.current = {
+      at: now,
+      lit: sky.map((c, i) => {
+        const goal = ready && isClear(c, { ...you, r: SKY_FROM * scale }, overlays) ? 1 : 0;
+        const before = skyNow.current.lit[i] ?? 0;
+        const lit = before + Math.max(-step, Math.min(step, goal - before));
+        if (lit > 0) drawConstellation(ctx, c, lit, strength, still ? 0 : now / 1000);
+        return lit;
+      }),
+    };
+    ctx.restore();
+  };
+
   /** The line to someone this frame: a thread that comes with them, lit up once they land. */
   const drawLink = (l: GLink, ctx: CanvasRenderingContext2D, scale: number) => {
     const { flights } = motion.current;
@@ -455,6 +513,7 @@ export default function UniverseGraph(props: {
         enableNodeDrag={false}
         // The light on the paths never stops, so neither does the drawing, unless nothing moves.
         autoPauseRedraw={still}
+        minZoom={fitted.k * FARTHEST}
         linkCanvasObject={(l, ctx, scale) => drawLink(l, ctx, scale)}
         linkPointerAreaPaint={() => {}} // a click on a line is a click on what's behind it
         onBackgroundClick={(e) => props.onSelect(personAt(e))}
@@ -491,6 +550,7 @@ export default function UniverseGraph(props: {
             labelled.current = placeLabels(onScreen, panel, [hl ? `m:${hl}` : "", hlContact ?? ""], covered);
             taken.current = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
           }
+          drawSky(ctx, scale, centre);
           ctx.save();
           ctx.globalAlpha = revealed();
           drawGuides(ctx, scale, font, data.guideAngle, taken.current, words.yourNetwork);
@@ -674,6 +734,38 @@ function drawSpark(ctx: CanvasRenderingContext2D, scale: number, { x, y }: { x: 
   ctx.beginPath();
   ctx.arc(x, y, r, 0, 2 * Math.PI);
   ctx.fill();
+}
+
+/** A constellation: its stars come out first, and then its lines draw themselves from one to the next. */
+function drawConstellation(ctx: CanvasRenderingContext2D, { stars, lines }: Constellation, lit: number, strength: number, seconds: number) {
+  const drawn = Math.max(0, lit * 1.5 - 0.5) * lines.length;
+  ctx.strokeStyle = hexA(SKY_COLOR, 0.46 * strength);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  lines.slice(0, Math.ceil(drawn)).forEach(([from, to], i) => {
+    const [a, b] = [stars[from], stars[to]];
+    const part = Math.min(1, drawn - i);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part);
+  });
+  ctx.stroke();
+  for (const [i, { x, y, bright }] of stars.entries()) {
+    const twinkle = 1 + 0.22 * Math.sin(seconds * 1.3 + i * 2.1 + x);
+    const r = 0.8 + bright * 0.55;
+    const alpha = Math.min(1, lit * 2) * strength * twinkle;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+    glow.addColorStop(0, hexA(SKY_COLOR, 0.5 * Math.min(1, alpha)));
+    glow.addColorStop(0.4, hexA(SKY_COLOR, 0.12 * Math.min(1, alpha)));
+    glow.addColorStop(1, hexA(SKY_COLOR, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = hexA(INK, Math.min(1, 0.8 * alpha));
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.fill();
+  }
 }
 
 /**
