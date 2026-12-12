@@ -23,7 +23,7 @@ async function main() {
   const file = demoPath(id);
   if (!example || !file) throw new Error(`${id}: add this persona to lib/examples.ts first`);
   const { personaId, goal, have } = example;
-  const lenses: Lens[] = ["other", "been", "unusual"];
+  const lenses: Lens[] = ["other", "been", "unusual", "comp"];
   let gaps: DemoBundle["gaps"];
   let matches: DemoBundle["matches"];
 
