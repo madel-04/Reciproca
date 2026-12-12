@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { List, Loader2, X } from "lucide-react";
+import { ChevronUp, List, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
@@ -36,6 +36,8 @@ export function UniverseScreen(props: {
   const view = useView(rootRef);
   const [picked, setPicked] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  /** The bar of connection types can be folded away, for more sky; "See all" stays. */
+  const [lensBar, setLensBar] = useState(true);
   // Wide enough: the card opens in a panel on the left and the list in one on the right, both at
   // once, and the map fits between them, so neither covers anyone. Narrower, the card is a sheet at
   // the bottom, and it and the list take turns.
@@ -131,7 +133,8 @@ export function UniverseScreen(props: {
             {/* One bar, with nothing drawn around each lens: with all of them on, which is how it
                 starts, five buttons side by side were more noise than the graph. */}
             <div className="glass relative flex flex-wrap items-center rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full">
-              <div className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
+              {lensBar ? (
+              <div id="lens-bar" className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
                 {LENSES.map((l) => (
                   <Toggle
                     key={l.id}
@@ -151,6 +154,17 @@ export function UniverseScreen(props: {
                   />
                 )}
               </div>
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={false}
+                  aria-controls="lens-bar"
+                  onClick={() => setLensBar(true)}
+                  className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground max-md:w-full"
+                >
+                  <SlidersHorizontal aria-hidden className="size-4" /> {t.showLenses}
+                </button>
+              )}
               {(listed.length > 0 || listOpen) && (
                 <>
                   <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 max-md:mx-3 max-md:my-1 max-md:h-px max-md:w-full" />
@@ -165,6 +179,19 @@ export function UniverseScreen(props: {
                     <List aria-hidden className="size-4 text-muted-foreground" /> {listOpen ? t.hideList : t.seeAll(listed.length)}
                   </button>
                 </>
+              )}
+              {lensBar && (
+                <button
+                  type="button"
+                  aria-expanded
+                  aria-controls="lens-bar"
+                  aria-label={t.hideLenses}
+                  title={t.hideLenses}
+                  onClick={() => setLensBar(false)}
+                  className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground"
+                >
+                  <ChevronUp aria-hidden className="size-4" />
+                </button>
               )}
             </div>
           </div>
