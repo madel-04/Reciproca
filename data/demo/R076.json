@@ -761,37 +761,37 @@
   },
   "introLang": "es",
   "intros": {
-    "NOVA-002": {
-      "message": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). Quiero pasar a ficción y vi que montaste una comunidad profesional desde cero en Málaga. ¿Conoces a algún jefe o coordinador de producción de series que esté montando equipo? Si no, sin problema. Yo puedo echar una mano con producción de eventos y teatro con poco presupuesto.",
-      "shorter": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid. Quiero pasar a ficción y vi que montaste tu comunidad desde cero. ¿Conoces a algún jefe de producción de series que esté montando equipo? Si no, sin problema."
+    "R077": {
+      "message": "Hola Adrián, soy Sergio T. ¿Podrías presentarme a Irene C., jefa de producción de documental en Madrid? Llevo producción en una productora pequeña y quiero pasar a ficción, y me vendría bien hablar con alguien del sector. Si no encaja, sin problema. Si le sirve, yo le puedo presentar a gente de mi red en Madrid.",
+      "shorter": "Hola Adrián, soy Sergio T. ¿Me podrías presentar a Irene C., jefa de producción de documental en Madrid? Llevo producción en una productora pequeña y quiero pasar a ficción. Si no encaja, sin problema."
     },
     "R080": {
-      "message": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). A veces tengo encargos y podría pasártelos. Busco entrar en ficción y quería preguntarte si conoces a algún jefe de producción de series que esté montando equipo en Barcelona. Si no, sin problema.",
-      "shorter": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid. A veces tengo encargos y podría pasártelos. Busco entrar en ficción: ¿conoces a algún jefe de producción de series que monte equipo? Si no, sin problema."
+      "message": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos, teatro). Quiero pasar a ficción. ¿Conoces a algún jefe o coordinador de producción de series en Barcelona que esté montando equipo? Con un nombre me sirve. Si no, sin problema. Y si en tu productora surge algún encargo, puedo ofrecerte trabajo.",
+      "shorter": "Hola Mireia, soy Sergio, jefe de producción en una productora pequeña de Madrid. Quiero pasar a ficción: ¿conoces a algún jefe o coordinador de producción de series en Barcelona que esté montando equipo? Con un nombre me basta. Si no, sin problema."
     },
-    "R077": {
-      "message": "Hola Adrián, soy Sergio. Podría presentar a Irene C. a gente de mi red en Madrid, y creo que le vendría bien conocer más gente en la ciudad. Yo llevo producción audiovisual y quiero pasar a ficción, y ella es jefa de producción. ¿Podrías presentarnos? Si no ves el momento, sin problema.",
-      "shorter": "Hola Adrián, soy Sergio. Podría presentar a Irene C. a gente de mi red en Madrid, y ella busca conocer gente en la ciudad. Yo llevo producción audiovisual y es jefa de producción. ¿Nos presentas? Si no ves el momento, sin problema."
+    "NOVA-002": {
+      "message": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos y teatro). Quiero pasar a ficción y veo que tú pasaste de montar comunidad a operaciones. ¿Conoces a alguien en producción de series en Madrid a quien le valga un segundo de confianza? Si no, sin problema. Si te sirve, te cuento cómo producir eventos con poco presupuesto.",
+      "shorter": "Hola Daniel, soy Sergio, jefe de producción en una productora pequeña de Madrid. ¿Conoces a alguien en producción de series en Madrid que busque un segundo de confianza? Quiero pasar a ficción. Si no, sin problema. Si te sirve, te cuento cómo producir eventos con poco presupuesto."
     },
     "R084": {
-      "message": "Hola Adam, soy Sergio, jefe de producción en una productora pequeña de Madrid (vídeo, eventos, teatro). Puedo darte encargos: producimos piezas sonoras y de audio. Quiero entrar en ficción y me vendría bien que me presentaras a algún jefe de producción de series o cine que conozcas en Valencia. Si no encaja, sin problema.",
-      "shorter": "Hola Adam, soy Sergio, jefe de producción en Madrid. Puedo darte encargos de sonido. Busco entrar en ficción: ¿conoces a algún jefe de producción de series en Valencia que me puedas presentar? Si no, sin problema."
-    },
-    "R024": {
-      "message": "Hola Ainhoa, soy Sergio, jefe de producción audiovisual en Madrid. Puedo dar trabajo o encargos de producción, por si te sirve en tu cambio de trabajo. Te escribo porque quiero entrar en series de ficción. ¿Conoces a algún jefe de producción de series que esté montando equipo? Si no, no pasa nada.",
-      "shorter": "Hola Ainhoa, soy Sergio, jefe de producción audiovisual en Madrid. Puedo dar trabajo o encargos de producción. Busco entrar en series de ficción: ¿conoces a algún jefe de producción que esté montando equipo? Si no, sin problema."
-    },
-    "R036": {
-      "message": "Hola Beatriz, soy Sergio, de los encargos en Madrid. Podría ofrecerle trabajo o encargos a Julien P., que busca cambiar de trabajo. ¿Me presentarías? Yo quiero entrar en ficción y estoy disponible ya. Si no te encaja, sin problema.",
-      "shorter": "Hola Beatriz, soy Sergio, de los encargos en Madrid. Podría darle trabajo o encargos a Julien P., que busca cambiar de trabajo. ¿Me lo presentas? Si no te encaja, sin problema."
-    },
-    "R066": {
-      "message": "Hola Beatriz, soy Sergio. Ignacio R. busca clientes y yo podría darle trabajo o encargos. Yo busco entrar en series de ficción y quería preguntarle si conoce a alguien de producción que esté montando equipo. ¿Me lo presentas? Si no te encaja, sin problema.",
-      "shorter": "Beatriz, soy Sergio. Podría darle encargos a Ignacio R., que busca clientes. ¿Me lo presentas? Quiero preguntarle si conoce a alguien de producción de series. Si no te encaja, sin problema."
+      "message": "Hola Adam, soy Sergio T., jefe de producción en una productora pequeña de Madrid. ¿Conoces a algún jefe o coordinador de producción de series que esté montando equipo en Valencia o Madrid? Busco entrar en ficción. Si no te encaja, sin problema. Y si te sirve, puedo darte encargos de sonido en mis proyectos.",
+      "shorter": "Hola Adam, soy Sergio T., jefe de producción en una productora de Madrid. ¿Conoces a algún jefe de producción de series que esté montando equipo? Busco entrar en ficción. Si no, sin problema."
     },
     "R101": {
-      "message": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. No soy del oficio, voy al grano. Doy trabajo y encargos en producción, aunque no de cocina. Quiero entrar en series de ficción y quizá conozcas a alguien del catering de rodajes que pueda presentarme a un jefe de producción. Si no, sin problema.",
-      "shorter": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. Doy trabajo y encargos, aunque no de cocina. ¿Conoces a alguien del catering de rodajes que me presente a un jefe de producción de series? Si no, sin problema."
+      "message": "Hola Koldo, soy Sergio, jefe de producción audiovisual en Madrid. Sé que no soy del oficio, así que voy al grano: quiero entrar en series de ficción. ¿Conoces a alguien de producción o de catering de rodajes en San Sebastián a quien pueda escribir? Si no, sin problema, gracias igualmente.",
+      "shorter": "Hola Koldo, soy Sergio, de producción audiovisual en Madrid. ¿Conoces a alguien de producción de series o de catering de rodajes en San Sebastián a quien pueda escribir? Si no, sin problema."
+    },
+    "R024": {
+      "message": "Hola, Ainhoa. Soy Sergio, jefe de producción audiovisual en Madrid. ¿Conoces a alguien de Bilbao en producción de series de ficción que esté montando equipo? Llevo producción de eventos y teatro y quiero dar el salto a ficción. Un nombre me valdría. Si no te suena nadie, sin problema.",
+      "shorter": "Hola, Ainhoa. Soy Sergio, jefe de producción audiovisual en Madrid. ¿Conoces a alguien en Bilbao de producción de series que esté montando equipo? Quiero dar el salto a ficción y un nombre me valdría. Si no te suena nadie, sin problema."
+    },
+    "R066": {
+      "message": "Hola Beatriz, soy Sergio T., de los encargos en Madrid. ¿Me podrías presentar a Ignacio R., psicólogo sanitario con consulta propia en Madrid? Sé que busca clientes y yo podría darle algún encargo. Si no lo ves claro o no te encaja, sin problema.",
+      "shorter": "Hola Beatriz, soy Sergio T., de los encargos en Madrid. ¿Me presentas a Ignacio R., psicólogo sanitario? Si te encaja, le podría dar algún encargo. Si no, sin problema."
+    },
+    "R036": {
+      "message": "Hola Beatriz, soy Sergio T., nos conocemos de los encargos en Madrid. ¿Me podrías presentar a Julien P., del fondo francés en Madrid? Soy jefe de producción audiovisual y busco entrar en series de ficción. Me gustaría preguntarle cómo se financian. Si no lo ves claro, sin problema.",
+      "shorter": "Hola Beatriz, soy Sergio T., de los encargos en Madrid. ¿Me presentarías a Julien P.? Quiero entrar en ficción y me gustaría preguntarle cómo se financian las series. Si no lo ves, sin problema."
     }
   }
 }

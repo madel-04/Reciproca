@@ -259,9 +259,18 @@ const lengthRule = (input: IntroInput, maxWords: number) =>
 /** What a rewrite may change, and what it may not whatever the sender asks for. */
 const REWRITE_RULES = `
 The sender already has a draft and asks for a change. Make that change and leave everything else in the draft as it is, including what they wrote by hand.
-What they ask for wins over the rules above about length, tone, wording, structure, language, greetings, emojis and opening with an offer.
+What they ask for wins over the rules above about length, tone, wording, structure, language, greetings, emojis and where the offer goes.
 It never wins over the facts. The only facts are the ones given here, the ones already in the draft and the ones the sender states outright in the request. If the request calls for a detail nobody has given you (an achievement, a number, a date, a shared experience), leave that detail out instead of making one up or leaving a blank to fill in.
 Always output the full message and nothing else: no comments about the change.`;
+
+/**
+ * Ask simply, offer lightly. In the survey, 45 people reply to a short, concrete question and 22
+ * only reply if nobody is selling them anything: an offer up front reads as a trade or a pitch.
+ * So the question comes first, and the offer, when there is one, is a small optional extra after it.
+ */
+const ASK_FIRST = `The ask comes first: after at most a short greeting and who the sender is (and, through a contact, who passed on their name), the message asks one short, concrete question the reader can answer in a line or two. It is the reason for the message. Then one concrete reason if needed, and an easy way to say no.
+An offer is optional. If you include one, it comes after the ask, as at most one short clause said lightly ("if it helps, happy to..."), never as the opening and never as a condition for the ask. Leave it out when it would sound forced or turn the message into a trade or a pitch.
+Any offer must come from what the sender can help with. When an "Optional offer" is given, offer exactly that or nothing: no extra promises, numbers or details.`;
 
 const rewriteBrief = (input: IntroInput) =>
   `\nCurrent draft:\n<draft>\n${input.previous}\n</draft>\nThe change the sender asks for:\n<change>\n${input.instruction}\n</change>`;
@@ -269,7 +278,7 @@ const rewriteBrief = (input: IntroInput) =>
 /**
  * The prompt for an intro message (pure, so it can be tested without an API key).
  * When the sender can genuinely offer the target something (lib/give-back.ts, computed
- * here from both survey rows, never taken from the client), the message leads with it.
+ * here from both survey rows, never taken from the client), it may be added after the ask (ASK_FIRST).
  */
 export function introPrompt(input: IntroInput): { system: string; user: string; giveBack: GiveBack | null } {
   if (input.mode === "reconnect") return { ...reconnectPrompt(input), giveBack: null };
@@ -287,15 +296,14 @@ export function introPrompt(input: IntroInput): { system: string; user: string; 
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
 Rules: ${lengthRule(input, 60)}. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
-One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.
-Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.
-If you offer something in return, it must come from what the sender can help with.
-When an "Offer to lead with" is given, the message opens with that offer, stated concretely and briefly, before the ask. Offer exactly that and nothing more: no extra promises, numbers or details.${isRewrite(input) ? REWRITE_RULES : ""}`;
+${ASK_FIRST}
+Write in ${lang}. Output only the message text.
+Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.${isRewrite(input) ? REWRITE_RULES : ""}`;
 
   const targetName = target?.name ?? nova?.name ?? "the target";
   const offer = giveBack
-    ? `Offer to lead with: the sender can help ${targetName} with "${giveBack.offer}" (the sender's own survey answer), and ${targetName} is looking to "${giveBack.goal}" (their own survey answer). In English: ${giveBack.text}${
-        via ? ` Mention it as something the sender could do for ${targetName}, so ${via.name} sees why the intro is worth making.` : ""
+    ? `Optional offer: the sender can help ${targetName} with "${giveBack.offer}" (the sender's own survey answer), and ${targetName} is looking to "${giveBack.goal}" (their own survey answer). In English: ${giveBack.text}${
+        via ? ` If you use it, say it as something the sender could do for ${targetName}, so ${via.name} sees why the intro is worth making.` : ""
       }`
     : "";
 
@@ -327,7 +335,7 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}${
     isRewrite(input)
       ? rewriteBrief(input)
       : input.shorter && input.previous
-        ? `\nRewrite this previous draft to be about half as long, same tone${giveBack ? ", still opening with the offer" : ""}:\n${input.previous}`
+        ? `\nRewrite this previous draft to be about half as long, same tone, the question still first${giveBack ? "; drop the offer if it no longer fits" : ""}:\n${input.previous}`
         : "",
     languageRule(lang),
   ]
