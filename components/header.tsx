@@ -20,9 +20,8 @@ export function Header(props: {
   demoLoading: boolean;
 }) {
   return (
-    // 4.75rem tall with its margin; the Universe screen subtracts that from the window.
-    <div className="sticky top-0 z-30 h-19 shrink-0 px-4 pt-4 lg:px-6">
-      <header className="glass relative mx-auto grid h-15 max-w-[80rem] grid-cols-[1fr_auto] items-center rounded-full! pr-2.5 pl-5 sm:grid-cols-[1fr_auto_1fr]">
+    <div className="sticky top-0 z-30 h-(--header-height) shrink-0 px-4 pt-4 shorter:pt-2.5 lg:px-6">
+      <header className="glass relative mx-auto grid h-15 shorter:h-13 max-w-[80rem] grid-cols-[1fr_auto] items-center rounded-full! pr-2.5 pl-5 sm:grid-cols-[1fr_auto_1fr]">
         <button
           onClick={() => props.onStep("goal")}
           aria-label="Talent Universe, back to your goal"
@@ -41,8 +40,8 @@ export function Header(props: {
                 aria-current={current ? "step" : undefined}
                 onClick={() => props.onStep(s.id)}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:text-foreground/40",
-                  current ? "bg-foreground/12 text-foreground" : "text-foreground/75 enabled:hover:text-foreground",
+                  "rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:text-foreground/55",
+                  current ? "bg-foreground/12 text-foreground" : "text-muted-foreground enabled:hover:text-foreground",
                 )}
               >
                 {s.label}
@@ -53,7 +52,7 @@ export function Header(props: {
 
         <div className="flex items-center justify-end gap-4">
           {props.demoActive && (
-            <span className="type-caption flex items-center gap-2 text-foreground/75">
+            <span className="type-caption flex items-center gap-2 text-muted-foreground">
               <span className="size-1.5 rounded-full bg-[var(--wildcard)]" /> Demo data
             </span>
           )}

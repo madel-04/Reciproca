@@ -49,15 +49,22 @@ export function UniverseScreen(props: {
         ?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
+  // Someone picked near the end of the list opens below its edge, so once they are open, bring them into view.
+  const showPicked = (e: React.TransitionEvent) => {
+    const card = (e.target as Element).closest<HTMLElement>("[data-match]");
+    if (e.propertyName === "grid-template-rows" && picked && card?.dataset.match === picked)
+      card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+
   return (
     // On desktop the screen fits the window: the graph stays put and only the list scrolls.
-    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col gap-4 px-4 pt-4 pb-4 lg:h-[calc(100dvh-4.75rem)] lg:min-h-[30rem] lg:flex-none lg:flex-row lg:px-6 lg:pb-5">
+    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col gap-4 px-4 pt-4 pb-4 shorter:pt-2.5 lg:h-[calc(100dvh-var(--header-height))] lg:min-h-[25rem] lg:flex-none lg:flex-row lg:px-6 lg:pb-5 lg:shorter:pb-3">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="space-y-1.5 pt-2 lg:pl-2">
+        <div className="space-y-1.5 pt-2 shorter:space-y-0.5 shorter:pt-0.5 lg:pl-2">
           <h1 className="type-screen">People who already solved it.</h1>
-          <p className="type-body text-foreground/75">The closer they orbit, the stronger the match.</p>
+          <p className="type-body text-muted-foreground">The closer they orbit, the stronger the match.</p>
         </div>
-        <div className="relative h-[26rem] min-h-0 [mask-image:linear-gradient(transparent,black_6%,black_96%,transparent)] lg:h-auto lg:flex-1">
+        <div className="relative h-[26rem] min-h-0 [mask-image:linear-gradient(transparent,black_0.75rem,black_calc(100%-0.75rem),transparent)] lg:h-auto lg:flex-1">
           <UniverseGraph
             meName={first?.me.name ?? "You"}
             contacts={first?.contacts ?? []}
@@ -94,6 +101,7 @@ export function UniverseScreen(props: {
 
         <div
           ref={listRef}
+          onTransitionEnd={showPicked}
           className="mt-2 min-h-0 flex-1 rounded-[1.25rem] lg:overflow-y-auto lg:pb-6 lg:[mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)]"
         >
           <div className="space-y-2 not-empty:pb-2">
@@ -139,7 +147,7 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
       type="button"
       aria-pressed={props.on}
       onClick={props.onClick}
-      className="type-caption flex items-center justify-center gap-2 rounded-full px-2.5 py-1.5 font-medium whitespace-nowrap text-foreground/60 transition-colors duration-200 hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
+      className="type-caption flex items-center justify-center gap-2 rounded-full px-2.5 py-1.5 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
     >
       {props.loading ? (
         <Loader2 className="size-2.5 animate-spin" style={{ color: props.color }} strokeWidth={4} />
@@ -157,13 +165,13 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
 /** People in your network who can get you into a target company. */
 function Doors({ doors }: { doors: CompanyDoor[] }) {
   return (
-    <div className="glass relative flex animate-rise flex-wrap backdrop-filter-none! items-center gap-x-8 gap-y-2 px-5 py-3">
-      <p className="type-caption max-w-[8rem] text-foreground/70">Doors into your target companies</p>
-      <ul className="flex flex-1 flex-wrap gap-x-8 gap-y-2">
+    <div className="glass relative flex animate-rise flex-wrap backdrop-filter-none! items-center gap-x-8 gap-y-2 px-5 py-3 shorter:gap-x-4 shorter:py-2.5">
+      <p className="type-caption max-w-[8rem] shorter:max-w-[5.5rem] shorter:leading-tight text-muted-foreground">Doors into your target companies</p>
+      <ul className="flex flex-1 flex-wrap gap-x-8 gap-y-2 shorter:gap-y-0">
         {doors.slice(0, 3).map((d) => (
-          <li key={d.companyId + d.insider.id}>
-            <span className="type-card block">{d.companyName}</span>
-            <span className="type-caption block text-foreground/75">
+          <li key={d.companyId + d.insider.id} className="shorter:flex shorter:items-baseline shorter:gap-2">
+            <span className="type-card block shorter:text-[0.8125rem] shorter:whitespace-nowrap">{d.companyName}</span>
+            <span className="type-caption block text-muted-foreground">
               Through {d.path.hops.slice(1).map((h) => h.name).join(" → ")}
               {d.insider.current ? "" : ", who used to work there"}
             </span>

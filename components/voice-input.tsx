@@ -115,7 +115,7 @@ export function VoiceButton(props: {
       onClick={() => (on ? voice.stop() : voice.start({ field, text: value, onText: props.onChange }))}
       className={cn(
         "grid size-9 place-items-center rounded-full transition-colors",
-        listening ? "animate-listening bg-primary text-primary-foreground" : "text-foreground/75 hover:bg-foreground/12 hover:text-foreground",
+        listening ? "animate-listening bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-foreground/12 hover:text-foreground",
         on && !listening && "bg-foreground/14",
         props.className,
       )}
@@ -130,7 +130,7 @@ export function VoiceLanguage({ voice, className }: { voice: Voice; className?: 
   if (!voice.supported) return null;
   return (
     <div role="group" aria-label="Voice input language" className={cn("flex items-center justify-end", className)}>
-      <span aria-hidden className="type-caption mr-1.5 text-foreground/70">
+      <span aria-hidden className="type-caption mr-1.5 text-muted-foreground">
         Speak in
       </span>
       {VOICE_LANGS.map((l) => (
@@ -142,7 +142,7 @@ export function VoiceLanguage({ voice, className }: { voice: Voice; className?: 
           aria-label={l.name}
           aria-pressed={voice.lang === l.code}
           onClick={() => voice.pickLang(l.code)}
-          className="type-caption rounded-full px-2.5 py-1 font-medium text-foreground/70 transition-colors hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
+          className="type-caption rounded-full px-2.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground/14 aria-pressed:text-foreground"
         >
           {l.short}
         </button>
@@ -154,7 +154,7 @@ export function VoiceLanguage({ voice, className }: { voice: Voice; className?: 
 export function VoiceError({ voice, field }: { voice: Voice; field: string }) {
   if (voice.error?.field !== field) return null;
   return (
-    <p role="alert" className="type-caption mt-2 animate-rise text-foreground/75">
+    <p role="alert" className="type-caption mt-2 animate-rise text-muted-foreground">
       {voice.error.message}
     </p>
   );
