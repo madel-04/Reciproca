@@ -37,7 +37,7 @@ Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
 | Step | Screen | API | What happens |
 |---|---|---|---|
 | 1 | Goal | — | Goal + "what you have". Three chips prefill real personas from the kit (R055, R127, R181) and attach their `personaId`. |
-| 2 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. |
+| 2 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
 | 3 | Universe | `POST /api/matches` (once per lens) | `lib/match.ts` scores all 200 profiles and gives each person to exactly one lens. Claude ranks the lens's top 40 (told who is reachable through a mutual contact), returns up to 5 with a one-sentence "why", and may return fewer if the rest are weak. `lib/graph.ts` adds warm paths and the Nova stub adds 1 wildcard. The screen shows 3 per lens. |
 | — | Intro panel | `POST /api/intro` | Message of 60 words or fewer to the middle contact asking for an intro, or straight to the person if there's no path. Uses the target's and the go-between's P25 ("what makes you reply"). "Make it shorter" rewrites the current draft. |
 
@@ -60,10 +60,12 @@ scripts/build-galaxy.ts      paints the galaxy's light and dust and the sky → 
 lib/planet.ts                draws a person's planet, the same one in the graph, the list and the intro panel
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
+lib/gap-edits.ts             the user's reworded and added gaps, applied on top of Claude's
 lib/dictation.ts             voice input: the browser's speech recogniser, used by components/voice-input.tsx
 lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText
 lib/data.ts                  loads the kit JSON + profiles.json (heuristic fallback profiles if missing)
 lib/graph.ts                 relationship graph, warmPath(from, to), contactsOf, doorsToCompanies
+lib/visible-matches.ts       who the Universe screen shows, and which of them are top matches
 lib/match.ts                 per-lens keyword-overlap scoring
 lib/nova.ts                  Nova Recruiter stub (wildcard)
 scripts/enrich.ts            one Claude call per person → data/profiles.json
@@ -79,11 +81,13 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **No streaming** for `/api/gaps`. Structured JSON is short and arrives whole in a few seconds, and the screen shows skeletons meanwhile. Easy to add later with `messages.stream`.
 - **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
 - **Voice input uses the browser's recogniser** (Chrome and Edge; the button is hidden elsewhere): no API key and no backend, but it needs internet, because the browser sends the audio to its maker's speech service. The microphone turns itself off after 15 seconds without a word.
+- **Rewording a gap drops its "why"**, which explained the old title and would still steer the matching. Added gaps are sent as type `people`. In the demo, a reworded or added gap switches the matches from the precomputed bundle to a live search.
 - **All three lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
 - **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
 - **Warm path scoring**: edge weight = cercanía (Fuerte 1, Media 0.7, Débil 0.3) × confianza (Sí 1, Quizá 0.7, No 0.2). A 2-hop path is the product of its edges × 0.9. Labels: ≥0.6 warm, ≥0.3 lukewarm, otherwise cool. If no path exists within 2 hops, the card says "direct message" and the intro goes straight to the person.
 - **"Doors"**: people in your network (up to 2 hops) who work or worked at your P26 target companies, shown under the graph.
 - **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
+- **Top matches** are the 3 strongest people on screen, by match %, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their %, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
 - **Intro language** follows the sender's `idioma_respuesta` (Spanish for most personas), since recipients are people in Spain. The UI is in English.
 - **Matches work without an API key**: the heuristic order is used and "why" falls back to the profile summary. Gaps and intros need the key and return a clear 503 otherwise.
 - **Lens pools don't overlap**: each person goes to the lens where they score highest relative to that lens's top score, so the three parallel lens requests never return the same person.

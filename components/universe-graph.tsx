@@ -28,6 +28,7 @@ type GNode = {
   fx: number;
   fy: number;
   ringed?: boolean;
+  top?: boolean; // one of the strongest matches: larger, with a glow
   matchId?: string;
   pct?: string | null; // "82%" for matches with a score
 };
@@ -38,6 +39,8 @@ const colorOf = (m: Match) => (m.lens === "wildcard" ? WILDCARD_COLOR : LENS_COL
 const SPACE = "#03060C"; // --background in app/globals.css
 /** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
 const NETWORK_RADIUS = 140;
+/** How far a top match glows, in planet radii. */
+const GLOW = 2.5;
 const WILDCARD_ANGLE = -Math.PI / 6;
 /** Room kept around the outermost nodes, in screen pixels: their labels usually go below. */
 const PAD = { x: 64, top: 30, bottom: 64 };
@@ -53,6 +56,7 @@ export default function UniverseGraph(props: {
   meName: string;
   contacts: Contact[];
   matches: Match[]; // includes the wildcards last, when they are switched on
+  top: Set<string>; // the strongest of them (lib/visible-matches.ts)
   highlight: string | null;
   onSelect: (matchId: string | null) => void; // null: clicked empty space
 }) {
@@ -99,12 +103,14 @@ export default function UniverseGraph(props: {
     const offset = wild ? lastWild + step : -Math.PI / 2 + step / 2;
     props.matches.forEach((m, i) => {
       const color = colorOf(m);
+      const top = props.top.has(m.id);
       nodes.push({
         id: `m:${m.id}`,
         name: m.name,
         kind: "match",
         color,
-        r: (m.lens === "wildcard" ? 15 : 14) * planet,
+        r: (top ? 19 : m.lens === "wildcard" ? 15 : 13) * planet,
+        top,
         ringed: m.lens === "wildcard",
         matchId: m.id,
         pct: matchPercent(m.score),
@@ -123,7 +129,7 @@ export default function UniverseGraph(props: {
     const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source));
     // Ring labels run between the last match and the first, so they never land on a node.
     return { nodes, links, onPath, guideAngle: offset - step / 2 };
-  }, [props.meName, props.contacts, props.matches, planet]);
+  }, [props.meName, props.contacts, props.matches, props.top, planet]);
 
   useEffect(() => {
     // Fit every node. "You" stays in the middle from left to right, and moves up or down to
@@ -215,6 +221,17 @@ export default function UniverseGraph(props: {
             const half = (r * PLANET_SCALE) / 2;
             ctx.save();
             ctx.translate(x, y);
+            ctx.globalAlpha = dim ? 0.5 : 1;
+            if (n.top) {
+              const g = ctx.createRadialGradient(0, 0, r * 0.9, 0, 0, r * GLOW);
+              g.addColorStop(0, hexA(n.color, 0.7));
+              g.addColorStop(0.35, hexA(n.color, 0.3));
+              g.addColorStop(1, hexA(n.color, 0));
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * GLOW, 0, 2 * Math.PI);
+              ctx.fill();
+            }
             if (focus) {
               ctx.beginPath();
               ctx.arc(0, 0, r + 6 / scale, 0, 2 * Math.PI);
@@ -224,7 +241,6 @@ export default function UniverseGraph(props: {
             }
             // Sprites are lit from the left, so turn each one to face the centre.
             ctx.rotate(Math.atan2(y, x));
-            ctx.globalAlpha = dim ? 0.5 : 1;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(planetSprite(n.id.replace(/^m:/, ""), n.color, n.ringed), -half, -half, half * 2, half * 2);
             ctx.restore();

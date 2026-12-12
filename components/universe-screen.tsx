@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
-import { visibleMatches } from "@/lib/visible-matches";
+import { byStrength, topMatchIds, visibleMatches } from "@/lib/visible-matches";
 import { wildcardsOf } from "@/lib/wildcards";
 import { LoadingSteps } from "./loading-steps";
 import { MatchCard, MatchSkeleton } from "./match-card";
@@ -35,14 +35,19 @@ export function UniverseScreen(props: {
   // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
   const matches = visibleMatches(active.map((l) => l.id), props.results);
   const wildcards = wildcardsOf(first);
-  const all = props.wildcardOn ? [...matches, ...wildcards] : matches;
+  const shownWildcards = props.wildcardOn ? wildcards : [];
+  const all = [...matches, ...shownWildcards];
   const anyLoading = active.some((l) => props.loading.has(l.id));
+  // The graph keeps each lens together; the list goes from strongest to weakest. Wildcards stay
+  // last whatever their %: it's Nova's own fit, on a different scale from ours.
+  const listed = [...byStrength(matches), ...shownWildcards];
+  // Lenses arrive in any order, so wait for all of them before calling anyone a top match.
+  const top = topMatchIds(anyLoading ? [] : matches);
   const failed = active.filter((l) => props.errors[l.id]);
 
-  // One person is always open: the one picked, or the first in the list. Lenses arrive in any
-  // order, so wait for all of them before settling on a first.
+  // One person is always open: the one picked, or the strongest, once every lens has arrived.
   const pickedHere = all.some((m) => m.id === picked) ? picked : null;
-  const openId = pickedHere ?? (anyLoading ? null : all[0]?.id);
+  const openId = pickedHere ?? (anyLoading ? null : listed[0]?.id);
 
   const pickFromGraph = (id: string | null) => {
     setPicked(id);
@@ -65,13 +70,14 @@ export function UniverseScreen(props: {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="space-y-1.5 pt-2 shorter:space-y-0.5 shorter:pt-0.5 lg:pl-2">
           <h1 className="type-screen">People who already solved it.</h1>
-          <p className="type-body text-muted-foreground">The closer they orbit, the stronger the match.</p>
+          <p className="type-body text-muted-foreground">The closer they orbit, the stronger the match. Top matches glow.</p>
         </div>
         <div className="relative h-[26rem] min-h-0 [mask-image:linear-gradient(transparent,black_0.75rem,black_calc(100%-0.75rem),transparent)] lg:h-auto lg:flex-1">
           <UniverseGraph
             meName={first?.me.name ?? "You"}
             contacts={first?.contacts ?? []}
             matches={all}
+            top={top}
             highlight={props.highlight ?? pickedHere}
             onSelect={pickFromGraph}
           />
@@ -125,11 +131,12 @@ export function UniverseScreen(props: {
               <Notice title="No strong matches here">Turn on another lens, or go back to Gaps and change your selection.</Notice>
             )}
           </div>
-          {all.map((m, i) => (
+          {listed.map((m, i) => (
             <MatchCard
               key={`${m.lens}:${m.id}`}
               match={m}
               index={i}
+              top={top.has(m.id)}
               open={openId === m.id}
               active={props.highlight === m.id}
               onOpen={() => setPicked(m.id)}

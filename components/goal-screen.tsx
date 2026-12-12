@@ -8,7 +8,7 @@ import { CONTACT_COLOR } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Notice } from "./notice";
 import { Planet } from "./planet";
-import { useVoice, VoiceButton, VoiceError, VoiceLanguage } from "./voice-input";
+import { useVoice, VoiceButton, VoiceError, VoiceLanguageMenu } from "./voice-input";
 
 export function GoalScreen(props: {
   goal: string;
@@ -63,7 +63,7 @@ export function GoalScreen(props: {
             <div className="relative">
               <label className="block">
                 <span className="type-lead mb-2 block short:mb-1.5">What are you trying to achieve?</span>
-                <span className={cn("field", voice.supported && "pr-12")} data-listening={voice.active?.field === "goal" || undefined}>
+                <span className={cn("field", voice.supported && "pr-24")} data-listening={voice.active?.field === "goal" || undefined}>
                   <textarea
                     ref={goalRef}
                     aria-invalid={askForGoal || undefined}
@@ -88,15 +88,16 @@ export function GoalScreen(props: {
                 textarea={goalRef}
                 className="absolute right-2 bottom-2 short:bottom-[5px]"
               />
+              {/* One language for both fields: the same control sits beside each microphone. */}
+              <VoiceLanguageMenu voice={voice} className="absolute right-11 bottom-2 short:bottom-[5px]" />
             </div>
-            <VoiceLanguage voice={voice} className="max-sm:mt-2 sm:absolute sm:-top-0.5 sm:right-0 short:sm:-top-1" />
             <VoiceError voice={voice} field="goal" />
           </div>
           <div>
             <div className="relative">
               <label className="block">
                 <span className="type-lead mb-2 block short:mb-1.5">What do you already have?</span>
-                <span className={cn("field", voice.supported && "pr-12")} data-listening={voice.active?.field === "have" || undefined}>
+                <span className={cn("field", voice.supported && "pr-24")} data-listening={voice.active?.field === "have" || undefined}>
                   <textarea
                     ref={haveRef}
                     value={props.have}
@@ -124,6 +125,7 @@ export function GoalScreen(props: {
                 textarea={haveRef}
                 className="absolute right-2 bottom-2 short:bottom-[5px]"
               />
+              <VoiceLanguageMenu voice={voice} className="absolute right-11 bottom-2 short:bottom-[5px]" />
             </div>
             <VoiceError voice={voice} field="have" />
           </div>

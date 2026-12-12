@@ -153,7 +153,7 @@ Only pick someone if talking to them would clearly help close one of the user's 
 ${rerankGuidance(lens)}
 Write each "why" to the user, in second person, naming the shared problem concretely.`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
-          .map((g) => `- [${g.type}] ${g.title}: ${g.why}`)
+          .map((g) => `- [${g.type}] ${g.title}${g.why ? `: ${g.why}` : ""}`)
           .join("\n")}\n\nCandidates:\n${list}`,
       });
       const valid = new Set(candidates.map((c) => c.profile.id));
