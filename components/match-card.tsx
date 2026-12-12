@@ -120,7 +120,7 @@ function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean;
   const tr = useTr();
   return (
     <>
-      <Planet color={lensMeta(m).color} size={truncate ? 22 : 30} ringed={m.lens === "wildcard"} className="mx-0.5" />
+      <Planet id={m.id} color={lensMeta(m).color} size={truncate ? 22 : 30} ringed={m.lens === "wildcard"} className="mx-0.5" />
       <span className="min-w-0 flex-1">
         <span className={cn("flex items-center gap-x-2", !truncate && "flex-wrap")}>
           <span id={titleId} className={cn("type-card", truncate && "truncate")}>

@@ -209,7 +209,7 @@ function PersonaMenu(props: { current: { id: string; label: string } | null; onP
                       onClick={() => props.onPick(ex)}
                       className="grid cursor-default grid-cols-[30px_1fr_1rem] items-center gap-x-3 rounded-xl px-3 py-2 outline-none select-none data-highlighted:bg-foreground/10"
                     >
-                      <Planet color={CONTACT_COLOR} size={30} />
+                      <Planet id={ex.personaId} color={CONTACT_COLOR} size={30} />
                       <span className="min-w-0">
                         <span className="type-card block">{name}</span>
                         <span className="type-caption block text-muted-foreground first-letter:uppercase">{tr(about)}</span>

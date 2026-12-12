@@ -3,6 +3,7 @@
  *   npm run build-demo                        # R001 (default): gaps + matches + intros (~2 min)
  *   npm run build-demo -- R076                # another persona from lib/examples.ts
  *   npm run build-demo -- R076 --intros-only  # keep gaps/matches from the bundle, redo intros
+ *   npm run build-demo -- R076 --missing-only # keep everything saved, add only the lenses and intros it lacks
  * Requires ANTHROPIC_API_KEY. Results vary between runs: read the bundle before committing it.
  * The wildcards stay the mock profiles (team decision): Nova is never called here.
  */
@@ -28,9 +29,19 @@ async function main() {
   let gaps: DemoBundle["gaps"];
   let matches: DemoBundle["matches"];
 
-  if (args.includes("--intros-only")) {
+  const missingOnly = args.includes("--missing-only");
+  const intros: DemoBundle["intros"] = {};
+
+  if (missingOnly || args.includes("--intros-only")) {
     const prev: DemoBundle = JSON.parse(fs.readFileSync(file, "utf8"));
     ({ gaps, matches } = prev);
+    if (missingOnly) {
+      Object.assign(intros, prev.intros);
+      const missing = lenses.filter((l) => !matches[l]);
+      console.log(`missing lenses: ${missing.join(", ") || "none"}`);
+      const results = await Promise.all(missing.map((lens) => getMatches({ goal, gaps: gaps.gaps, lens, personaId })));
+      matches = { ...matches, ...Object.fromEntries(missing.map((l, i) => [l, results[i]])) };
+    }
     console.log(`reusing gaps and matches from ${file}`);
   } else {
     console.log(`${personaId}: gaps…`);
@@ -42,11 +53,10 @@ async function main() {
   const wildcards = wildcardsOf(matches.other);
 
   console.log("intros…");
-  const intros: DemoBundle["intros"] = {};
   // Intros only for the people the Universe screen shows with all lenses on (plus the wildcards).
   const all = [...visibleMatches(lenses, matches), ...wildcards];
   await Promise.all(
-    all.map(async (m) => {
+    all.filter((m) => !intros[m.id]).map(async (m) => {
       const via = m.warmPath && m.warmPath.hops.length === 3 ? m.warmPath.hops[1].id : null;
       const message = await getIntro({ personaId, matchId: m.id, via });
       const shorter = await getIntro({ personaId, matchId: m.id, via, shorter: true, previous: message });

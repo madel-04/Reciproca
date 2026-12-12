@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  bendAround,
+  routeLength,
+  routeThrough,
+  stretch,
   CARD_GAP,
   CONTACT_RADIUS,
   MATCH_RADIUS_MAX,
@@ -195,5 +199,45 @@ describe("placeCard", () => {
   it("stays on its side while the planet moves, for as long as it fits", () => {
     expect(placeCard(at(640, 180), card, area, [], "right").side).toBe("right");
     expect(placeCard(at(1100, 180), card, area, [], "right").side).toBe("below");
+  });
+});
+
+describe("lines between people", () => {
+  const you = { x: 0, y: 0 };
+  const contact = { x: 0, y: -110 };
+
+  it("go through every stop, and measure how far along each point is", () => {
+    const match = { x: 200, y: 50 };
+    const route = routeThrough([you, contact, match], [0.1, 0.2]);
+    expect(route[0]).toEqual({ ...you, at: 0 });
+    expect(route.some((p) => Math.hypot(p.x - contact.x, p.y - contact.y) < 0.001)).toBe(true);
+    expect(route.at(-1)!.x).toBeCloseTo(match.x);
+    expect(route.at(-1)!.y).toBeCloseTo(match.y);
+    expect(routeLength(route)).toBeGreaterThan(110 + Math.hypot(200, 160));
+    expect(routeLength(routeThrough([you, contact], [0]))).toBeCloseTo(110);
+  });
+
+  it("bend around you, more the farther around they go", () => {
+    for (const angle of [-3, -1.5, -0.4, 0.4, 1.5, 3]) {
+      const match = { x: Math.cos(angle - Math.PI / 2) * 250, y: Math.sin(angle - Math.PI / 2) * 250 };
+      const route = routeThrough([contact, match], [bendAround(contact, match)]);
+      const middle = route[Math.floor(route.length / 2)];
+      const straight = { x: (contact.x + match.x) / 2, y: (contact.y + match.y) / 2 };
+      expect(Math.hypot(middle.x, middle.y)).toBeGreaterThan(Math.hypot(straight.x, straight.y));
+    }
+    const bend = (angle: number) => bendAround({ x: 1, y: 0 }, { x: Math.cos(angle), y: Math.sin(angle) });
+    expect(bend(2)).toBeGreaterThan(bend(0.5));
+    expect(bend(-2)).toBeCloseTo(-bend(2));
+  });
+
+  it("can be cut anywhere", () => {
+    const route = routeThrough([you, contact], [0]);
+    const part = stretch(route, 20.5, 61);
+    expect(part[0].y).toBeCloseTo(-20.5);
+    expect(part.at(-1)!.y).toBeCloseTo(-61);
+    expect(stretch(route, -50, 10)[0]).toEqual({ ...you, at: 0 });
+    expect(stretch(route, 100, 500).at(-1)!.y).toBeCloseTo(-110);
+    expect(stretch(route, 200, 300)).toEqual([]);
+    expect(stretch(route, 0, 0)).toEqual([]);
   });
 });
