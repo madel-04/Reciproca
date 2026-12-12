@@ -299,6 +299,9 @@ export default function UniverseGraph(props: {
         backgroundColor="rgba(0,0,0,0)"
         cooldownTicks={30}
         enableNodeDrag={false}
+        // No zooming with the wheel or a pinch: the camera always shows everyone (fitView), at a size
+        // that keeps labels readable, and the page scroll never turns into a zoom by accident.
+        enableZoomInteraction={false}
         linkColor={(l) => {
           const { landed } = progress(l.target.id);
           if (!hl || !l.matchId) return hexA(l.color, l.alpha * landed);

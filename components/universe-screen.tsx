@@ -271,7 +271,7 @@ function Message(props: React.ComponentProps<typeof Notice>) {
 
 /**
  * Who is on screen. Memoised by hand: the camera goes back to showing everyone whenever these
- * change, so opening a card must not change them, or it would undo the user's zoom.
+ * change, so opening a card must not change them, or it would move the camera for nothing.
  */
 function usePeople(lensesOn: Set<Lens>, results: Partial<Record<Lens, MatchesResponse>>, wildcardOn: boolean, anyLoading: boolean) {
   return useMemo(() => {
