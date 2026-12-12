@@ -1,35 +1,66 @@
 // Geometry for the Universe graph. Pure functions, shared by the graph and its tests.
 //
-// "You" sits at the centre and your contacts on a fixed inner ring. A match's distance
-// from you is linear in its match strength: 100% sits on the closest ring, 0% on the
-// farthest, so the length of the line from you reads as the % of the match.
+// "You" sits at the centre and your contacts on a fixed inner ring. A match's distance from
+// you is linear in its match strength, on a scale that runs from the strongest person on
+// screen to the weakest (matchScale), so they always use the whole space. The guide rings and
+// zones are drawn with the same scale, so they always stand for the same %.
+//
+// Orbits are circles on purpose (#68). On ellipses a strong match off to the side can be
+// farther away than a weaker one above, and they didn't make the graph any larger.
 
 /** Your direct contacts. */
 export const CONTACT_RADIUS = 110;
-/** Where a 100% match sits. */
+/** The closest a match gets: where the strongest one on screen sits. */
 export const MATCH_RADIUS_MIN = 170;
-/** Where a 0% match sits. */
+/** The farthest a match gets: where the weakest one on screen sits. */
 export const MATCH_RADIUS_MAX = 400;
+/** Where the last zone has faded out. */
+export const ZONES_END = 425;
 /**
- * Profiles with no score (the mock wildcards) sit on the outer edge of the galaxy, at the
- * 0% ring, and are labelled "Wildcard" rather than given a %. Live Nova people have
- * Nova's fit as their score, so they sit on the rings like everyone else.
+ * Profiles with no score (the mock wildcards) sit outside the zones, off the scale, and are
+ * labelled "Wildcard" rather than given a %. Live Nova people have Nova's fit as their
+ * score, so they sit on the scale like everyone else.
  */
-export const UNSCORED_RADIUS = MATCH_RADIUS_MAX;
-/** Guide rings drawn behind the graph so distances can be read as percentages. */
+export const UNSCORED_RADIUS = 440;
+/** Guide rings drawn behind the graph, so distances can be compared. */
 export const GUIDE_PERCENTS = [100, 75, 50, 25] as const;
+/** Where each lit zone ends, from the inside out: a strong match, a good one, and one worth a try. */
+export const ZONE_PERCENTS = [75, 50, 0] as const;
+
+/** How match strength becomes distance: where 100% and 0% are, even when nobody is that strong or that weak. */
+export type Scale = { at100: number; at0: number };
+/** The scale never covers less than this, so that 43% and 40% don't look worlds apart. */
+export const MIN_SPAN = 0.3;
+
+const hasScore = (score: number | null | undefined): score is number => score != null && !Number.isNaN(score);
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** The scale that spreads these people over the whole space. With nobody to spread, it covers 0–100%. */
+export function matchScale(scores: (number | null | undefined)[]): Scale {
+  const known = scores.filter(hasScore).map(clamp01);
+  let near = known.length ? Math.max(...known) : 1;
+  let far = known.length ? Math.min(...known) : 0;
+  if (near - far < MIN_SPAN) {
+    // Too alike to fill the space: keep them around the middle of it, or as near as 0% and 100% allow.
+    near = Math.min(1, Math.max(MIN_SPAN, (near + far + MIN_SPAN) / 2));
+    far = near - MIN_SPAN;
+  }
+  const perPoint = (MATCH_RADIUS_MAX - MATCH_RADIUS_MIN) / (near - far);
+  return { at100: MATCH_RADIUS_MIN - (1 - near) * perPoint, at0: MATCH_RADIUS_MAX + far * perPoint };
+}
 
 /** Distance from "You" for a match strength in [0, 1] (values outside are clamped). */
-export function matchRadius(score: number | null | undefined): number {
-  if (score == null || Number.isNaN(score)) return UNSCORED_RADIUS;
-  const s = Math.min(1, Math.max(0, score));
-  return MATCH_RADIUS_MIN + (1 - s) * (MATCH_RADIUS_MAX - MATCH_RADIUS_MIN);
+export function matchRadius(score: number | null | undefined, { at100, at0 }: Scale): number {
+  if (!hasScore(score)) return UNSCORED_RADIUS;
+  return at100 + (1 - clamp01(score)) * (at0 - at100);
 }
+
+/** From 1 for someone as close as a match gets to 0 for someone as far: how large and bright they are. */
+export const closeness = (radius: number) => clamp01((MATCH_RADIUS_MAX - radius) / (MATCH_RADIUS_MAX - MATCH_RADIUS_MIN));
 
 /** "82%" for display; null when there is no score. */
 export function matchPercent(score: number | null | undefined): string | null {
-  if (score == null || Number.isNaN(score)) return null;
-  return `${Math.round(Math.min(1, Math.max(0, score)) * 100)}%`;
+  return hasScore(score) ? `${Math.round(clamp01(score) * 100)}%` : null;
 }
 
 /** Point at `radius` on the i-th of n evenly spaced angles (starting at the top). */
@@ -86,9 +117,10 @@ export const CARD_GAP = 14;
 
 /**
  * Where someone's card opens: below their planet, or above it or to the side near an edge.
- * It is always whole, inside `area`, and never covers their planet. It leaves the overlays
- * uncovered when it can, and stays on the side it was on (`before`) while the planet moves,
- * for as long as it fits there.
+ * It is always whole, inside `area`, and never covers their planet. It leaves the overlays and
+ * how far they are from "You" (`distance`) uncovered when it can, the distance first if it can't
+ * do both. It stays on the side it was on (`before`) while the planet moves, for as long as it
+ * fits there.
  */
 export function placeCard(
   planet: { x: number; y: number; r: number },
@@ -96,6 +128,7 @@ export function placeCard(
   area: Box,
   overlays: Box[] = [],
   before?: Side,
+  distance: Box[] = [],
 ): { x: number; y: number; side: Side } {
   const d = planet.r + CARD_GAP;
   const x = (left: number) => Math.max(area.l, Math.min(left, area.r - card.w));
@@ -109,11 +142,16 @@ export function placeCard(
   // To the side, outwards first: most of the paths are in the middle of the graph.
   const outwards: Side[] = planet.x > (area.l + area.r) / 2 ? ["right", "left"] : ["left", "right"];
   const order: Side[] = [...(before ? [before] : []), "below", "above", ...outwards];
-  const free = (side: Side) => {
+  const clearOf = (boxes: Box[]) => (side: Side) => {
     const spot = spots[side];
-    return spot.fits && !overlays.some((o) => touch(o, { l: spot.x, r: spot.x + card.w, t: spot.y, b: spot.y + card.h }));
+    return spot.fits && !boxes.some((o) => touch(o, { l: spot.x, r: spot.x + card.w, t: spot.y, b: spot.y + card.h }));
   };
-  const side = order.find(free) ?? order.find((s) => spots[s].fits) ?? outwards[1]; // inwards is the roomier side
+  const side =
+    order.find(clearOf([...overlays, ...distance])) ??
+    order.find(clearOf(distance)) ??
+    order.find(clearOf(overlays)) ??
+    order.find(clearOf([])) ??
+    outwards[1]; // inwards is the roomier side
   return { x: spots[side].x, y: spots[side].y, side };
 }
 
