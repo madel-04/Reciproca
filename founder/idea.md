@@ -1,0 +1,7 @@
+# Talent Universe
+
+- What it is: a web app that takes a professional goal, names the gaps in the person's network, finds people who already solved the same problem (often in other industries), shows a route to each through people the user already knows, and drafts a first message that opens with something the user can offer.
+- Who it is for: users are professionals making a move (changing jobs or sector, looking for clients or a mentor). The intended paying customer is an organisation that owns a professional community: professional associations, alumni networks and outplacement providers (members free, the organisation pays). This customer segment is a hypothesis; no customer has been spoken to.
+- What it sells, at what price: not priced and not sold. Revenue options under consideration: a licence per community (by active members), an add-on to outplacement programmes, licensing the matching engine to talent platforms such as Nova, and, later, individual freemium.
+- Where and how: online, web app. Built for the Claude x Nova hackathon (networking challenge) on a dataset of 200 anonymised Spanish career profiles. Not deployed; runs on a laptop. No distribution channel exists yet.
+- Budget and constraints: a student/hackathon team with no stated budget. Built with Next.js and the Claude API (paid per call). Data so far is the hackathon kit (real career paths, invented names, simulated survey answers); real use needs a community's own member data and their consent.
