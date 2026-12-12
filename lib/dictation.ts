@@ -1,4 +1,5 @@
 // Speech to text with the browser's own recogniser (no API key, no backend). UI in components/voice-input.tsx.
+import { MESSAGES, type Messages } from "./i18n";
 
 export const VOICE_LANGS = [
   { code: "es-ES", short: "ES", name: "Español" },
@@ -45,20 +46,16 @@ export const QUIET_MS = 15_000;
 /** The language's own name, for messages: "Español", "Français". */
 export const langName = (code: string) => VOICE_LANGS.find((l) => l.code === code)?.name ?? code;
 
+/** What the microphone says when it fails, in the page's language (lib/i18n.ts). */
+export type VoiceMessages = Messages["voice"];
+
 // Nothing heard, or a language the browser can't do: the language may be the problem, so say which one and where to change it.
-export const nothingHeard = (lang: string) =>
-  `We didn't hear anything in ${langName(lang)}. Check your microphone, or switch the language next to it.`;
-const languageNotSupported = (lang: string) =>
-  `This browser can't listen in ${langName(lang)}. Pick another language next to the microphone, or type instead.`;
-const ERRORS: Record<string, string> = {
-  "not-allowed": "Your microphone is blocked. Allow it in the browser's site settings, or type instead.",
-  "service-not-allowed": "This browser doesn't allow voice input here. Type instead.",
-  "audio-capture": "We can't find a microphone. Connect one, or type instead.",
-  network: "We can't reach the speech service. Check your connection, or type instead.",
+export const nothingHeard = (lang: string, m: VoiceMessages = MESSAGES.en.voice) => m.nothingHeard(langName(lang));
+const errorMessage = (error: string, lang: string, m: VoiceMessages) => {
+  if (error === "language-not-supported") return m.notSupported(langName(lang));
+  const known: Record<string, string> = { "not-allowed": m.blocked, "service-not-allowed": m.notAllowed, "audio-capture": m.noMic, network: m.network };
+  return known[error] ?? m.other;
 };
-const OTHER_ERROR = "Voice input stopped working. Try again, or type instead.";
-const errorMessage = (error: string, lang: string) =>
-  error === "language-not-supported" ? languageNotSupported(lang) : (ERRORS[error] ?? OTHER_ERROR);
 
 export interface Dictation {
   /** Finish politely: the last words may still arrive through onText. */
@@ -81,7 +78,10 @@ export function dictate(opts: {
   onListening: () => void;
   /** It has ended, with a message if something went wrong. */
   onEnd: (error: string | null) => void;
+  /** The messages in the page's language. Default: English. */
+  messages?: VoiceMessages;
 }): Dictation {
+  const messages = opts.messages ?? MESSAGES.en.voice;
   const rec = new opts.Recogniser();
   rec.lang = opts.lang;
   rec.continuous = true;
@@ -97,7 +97,7 @@ export function dictate(opts: {
   const waitForWords = () => {
     clearTimeout(quiet);
     quiet = setTimeout(() => {
-      finish(heard ? null : nothingHeard(opts.lang));
+      finish(heard ? null : nothingHeard(opts.lang, messages));
       rec.abort();
     }, QUIET_MS);
   };
@@ -133,12 +133,12 @@ export function dictate(opts: {
   rec.onend = () => {
     if (stopping || error === "aborted") return finish(null);
     const neverOpened = !quiet;
-    if (error || neverOpened) return finish(errorMessage(error ?? "", opts.lang));
+    if (error || neverOpened) return finish(errorMessage(error ?? "", opts.lang, messages));
     base = text;
     try {
       rec.start();
     } catch {
-      finish(OTHER_ERROR);
+      finish(messages.other);
     }
   };
   rec.start();

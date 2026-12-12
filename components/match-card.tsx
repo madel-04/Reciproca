@@ -8,10 +8,11 @@ import { cn } from "@/lib/utils";
 import { hopCaption } from "@/lib/hop-label";
 import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
+import type { Messages } from "@/lib/i18n";
+import { useT, useTr } from "./i18n";
 import { Planet } from "./planet";
 
-const STRENGTH_LABEL = { strong: "warm", medium: "lukewarm", weak: "cool" } as const;
-
+/** The lens's colour (its English label is for code; the screen says it in the page's language). */
 export function lensMeta(m: Match) {
   if (m.lens === "wildcard") return { label: "Wildcard from Nova", color: WILDCARD_COLOR };
   const l = LENSES.find((x) => x.id === m.lens)!;
@@ -19,11 +20,9 @@ export function lensMeta(m: Match) {
 }
 
 /** Where a match's % comes from, for its tooltip. */
-export function fitTitle(m: Match): string | undefined {
+function fitTitle(m: Match, t: Messages["match"]): string | undefined {
   if (m.score == null) return undefined;
-  return m.source === "nova"
-    ? "Nova's own fit for your goal, from its search outside your network"
-    : "Match strength computed in code, relative to the best match in this lens";
+  return m.source === "nova" ? t.fitNova : t.fitOurs;
 }
 
 /** One person in the list, on a single line. Choosing them opens their card next to their planet. */
@@ -65,6 +64,8 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
   const hops = m.warmPath?.hops ?? [];
   const titleId = `match-${m.id}`;
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT().match;
+  const tr = useTr();
 
   // The graph can't hold the keyboard's focus, so the card takes it as it opens.
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
@@ -81,32 +82,32 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
       <div className="flex items-start gap-3.5 p-4 pr-13 pb-0 shorter:pt-3">
         <Who match={m} top={props.top} titleId={titleId} />
       </div>
-      <Button variant="ghost" size="icon" className="absolute top-3 right-3 z-1" aria-label="Close" onClick={props.onClose}>
+      <Button variant="ghost" size="icon" className="absolute top-3 right-3 z-1" aria-label={t.close} onClick={props.onClose}>
         <X />
       </Button>
       {/* If it doesn't all fit, this part scrolls; their name and the button always show. */}
       <div className="min-h-0 space-y-3.5 overflow-y-auto p-4 max-md:space-y-2.5 max-md:py-3 shorter:space-y-2.5 shorter:py-2.5">
-        <p className="type-body text-foreground/90">{m.why}</p>
-        {m.giveBack && <GiveBack text={m.giveBack} />}
+        <p className="type-body text-foreground/90">{tr(m.why)}</p>
+        {m.giveBack && <GiveBack text={tr(m.giveBack)} />}
         <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
-          <Fact label="City">{m.city}</Fact>
-          <Fact label="Path">
+          <Fact label={t.city}>{m.city}</Fact>
+          <Fact label={t.path}>
             {hops.length
-              ? `You → ${hops
+              ? `${t.you} → ${hops
                   .slice(1)
                   .map((h) => {
                     const detail = hopCaption(h);
-                    return detail ? `${h.name} (${detail})` : h.name;
+                    return detail ? `${h.name} (${tr(detail)})` : h.name;
                   })
-                  .join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
+                  .join(" → ")} (${t.strength[m.warmPath!.strength]})`
               : m.source === "nova"
-                ? "Via Nova Recruiter"
-                : "None yet, write directly"}
+                ? t.viaNovaRecruiter
+                : t.writeDirectly}
           </Fact>
         </dl>
       </div>
       <Button className="mx-4 mb-4 h-10 w-fit px-5 max-md:w-auto shorter:mb-3" onClick={props.onIntro}>
-        Draft intro <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+        {t.draft} <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
       </Button>
     </div>
   );
@@ -114,6 +115,8 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
 
 /** Their planet, name, role and match strength. The same in the list and on their card. */
 function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean; titleId?: string; truncate?: boolean }) {
+  const t = useT().match;
+  const tr = useTr();
   return (
     <>
       <Planet color={lensMeta(m).color} size={truncate ? 22 : 30} ringed={m.lens === "wildcard"} className="mx-0.5" />
@@ -124,17 +127,17 @@ function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean;
           </span>
           {top && (
             <span className="type-caption flex shrink-0 items-center gap-1 rounded-full bg-foreground/14 px-2 leading-5 font-semibold">
-              <Star aria-hidden className="size-3 fill-current" /> Top match
+              <Star aria-hidden className="size-3 fill-current" /> {t.top}
             </span>
           )}
           {m.source === "nova" && (
-            <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
+            <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">{t.viaNova}</span>
           )}
         </span>
-        <span className={cn("type-caption block font-normal text-muted-foreground", truncate && "truncate")}>{m.role}</span>
+        <span className={cn("type-caption block font-normal text-muted-foreground", truncate && "truncate")}>{tr(m.role)}</span>
       </span>
-      <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m)}>
-        {matchPercent(m.score) ?? "Wildcard"}
+      <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m, t)}>
+        {matchPercent(m.score) ?? t.wildcard}
       </span>
     </>
   );
@@ -142,11 +145,12 @@ function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean;
 
 /** What the user can offer this person first (give before you ask), set apart from the "why". */
 export function GiveBack({ text, className }: { text: string; className?: string }) {
+  const t = useT().match;
   return (
     <p className={cn("type-body flex gap-2.5 rounded-xl border border-(--tone)/30 bg-(--tone)/8 px-3 py-2", className)}>
       <Gift aria-hidden className="mt-0.5 size-4 shrink-0 text-(--tone)" />
       <span>
-        <span className="type-label block text-(--tone)">What you can offer</span>
+        <span className="type-label block text-(--tone)">{t.offer}</span>
         {text}
       </span>
     </p>
