@@ -101,9 +101,10 @@ export default function UniverseGraph(props: {
         links.push({ source: hops[1].id, target: `m:${m.id}`, color: hexA(color, 0.7), width: 1.6, dashed: false, matchId: m.id });
       } else if (hops.length === 2) {
         links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.7), width: 1.6, dashed: false, matchId: m.id });
-      } else {
+      } else if (m.source !== "nova") {
         links.push({ source: "me", target: `m:${m.id}`, color: hexA("#F4F8FF", 0.1), width: 1, dashed: true, matchId: m.id });
       }
+      // Nova people get no line at all: nobody in your network leads to them (#46).
     });
     // Ring labels run between the last match and the first, so they never land on a node.
     return { nodes, links, guideAngle: offset - step / 2 };

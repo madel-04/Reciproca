@@ -19,7 +19,9 @@ export function lensMeta(m: Match) {
 /** Where a match's % comes from, for its tooltip. */
 export function fitTitle(m: Match): string | undefined {
   if (m.score == null) return undefined;
-  return m.source === "nova" ? "Nova's fit for your goal, from Nova's own search" : "Match strength, computed in code";
+  return m.source === "nova"
+    ? "Nova's own fit for your goal, from its search outside your network"
+    : "Match strength computed in code, relative to the best match in this lens";
 }
 
 /** One person in the list: a single line that opens to show why they matter and how to reach them. */
@@ -64,7 +66,12 @@ export function MatchCard(props: {
         >
           <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
           <span className="min-w-0 flex-1">
-            <span className="type-card block truncate">{m.name}</span>
+            <span className="flex items-center gap-2">
+              <span className="type-card truncate">{m.name}</span>
+              {m.source === "nova" && (
+                <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
+              )}
+            </span>
             <span className={cn("type-caption block font-normal text-foreground/70", !props.open && "truncate")}>{m.role}</span>
           </span>
           <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m)}>
