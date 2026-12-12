@@ -71,7 +71,17 @@ export const api = {
   },
   matches: (body: { goal: string; gaps: Gap[]; lens: Lens; personaId?: string | null }) =>
     post<MatchesResponse>("/api/matches", body),
-  intro: (body: { personaId?: string | null; matchId: string; via?: string | null; shorter?: boolean; previous?: string }) =>
+  intro: (body: {
+    personaId?: string | null;
+    matchId: string;
+    via?: string | null;
+    shorter?: boolean;
+    previous?: string;
+    /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). */
+    mode?: "intro" | "reconnect";
+    /** Intro through a go-between the user has just reconnected with. */
+    afterReconnect?: boolean;
+  }) =>
     post<{ message: string }>("/api/intro", body),
   /** A precomputed demo bundle; the default persona (R001) when no id is given. */
   demo: async (personaId?: string): Promise<DemoBundle> => {
