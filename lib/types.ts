@@ -92,6 +92,8 @@ export const LENSES: { id: Lens; label: string; color: string }[] = [
 ];
 
 export const WILDCARD_COLOR = "#F5A524";
+/** Your direct contacts, who aren't in any lens. */
+export const CONTACT_COLOR = "#A6ACC4";
 
 export type PathHop = {
   id: string;

@@ -8,6 +8,7 @@ import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
 import { IntroPanel, type IntroState } from "./intro-panel";
+import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
 
 const ALL_LENSES: Lens[] = ["other", "been", "unusual"];
@@ -196,6 +197,7 @@ export function TalentUniverse() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SpaceBackdrop step={step} />
       <Header
         step={step}
         reachable={{ goal: true, gaps: !!gaps || gapsLoading, universe: Object.keys(results).length > 0 || lensLoading.size > 0 }}
@@ -204,12 +206,13 @@ export function TalentUniverse() {
         demoActive={!!demo}
         demoLoading={demoLoading}
       />
-      <main className="flex flex-1 flex-col">
+      {/* key: each step remounts, so every screen arrives with the same motion */}
+      <main key={step} className="flex flex-1 animate-rise flex-col">
         {step === "goal" && (
           <GoalScreen
             goal={goal}
             have={have}
-            personaLabel={persona?.label ?? null}
+            persona={persona}
             loading={gapsLoading}
             error={gapsError}
             onGoal={setGoal}
@@ -245,6 +248,7 @@ export function TalentUniverse() {
             errors={lensErrors}
             highlight={highlight}
             onToggleLens={toggleLens}
+            onRetryLens={(l) => loadLens(l, { force: true })}
             wildcardOn={wildcardOn}
             onToggleWildcard={() => setWildcardOn((on) => !on)}
             onHighlight={setHighlight}
@@ -256,6 +260,7 @@ export function TalentUniverse() {
         state={intro}
         onClose={() => setIntro(null)}
         onShorter={shorterIntro}
+        onRetry={() => intro && openIntro(intro.match)}
         onEdit={(text) => setIntro((s) => (s ? { ...s, message: text } : s))}
       />
     </div>

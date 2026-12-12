@@ -1,18 +1,21 @@
 "use client";
 
-import { ArrowRight, BookOpen, Check, DoorOpen, Eye, Lightbulb, Users, Wrench } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { GapType, GapsResponse } from "@/lib/types";
 
-const TYPE_META: Record<GapType, { label: string; icon: React.ElementType }> = {
-  people: { label: "People", icon: Users },
-  knowledge: { label: "Knowledge", icon: BookOpen },
-  visibility: { label: "Visibility", icon: Eye },
-  access: { label: "Access", icon: DoorOpen },
-  skill: { label: "Skill", icon: Wrench },
+const TYPE_LABEL: Record<GapType, string> = {
+  people: "People",
+  knowledge: "Knowledge",
+  visibility: "Visibility",
+  access: "Access",
+  skill: "Skill",
 };
+
+/** Shared by the gaps and their loading state, so nothing jumps when they arrive. */
+const ROW = "glass-cell grid w-full grid-cols-[1fr_auto] items-center gap-x-5 px-5 py-3";
 
 export function GapsScreen(props: {
   goal: string;
@@ -22,65 +25,86 @@ export function GapsScreen(props: {
   onToggle: (id: string) => void;
   onNext: () => void;
 }) {
+  const data = props.loading ? null : props.data;
+  const total = data?.gaps.length ?? 0;
+
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-14">
-      <div className="space-y-3">
-        <p className="text-sm uppercase tracking-[0.2em] text-primary">Step 2 · Your gaps</p>
-        <h1 className="text-3xl font-semibold sm:text-4xl">Here&apos;s what&apos;s missing</h1>
-        <p className="line-clamp-2 max-w-2xl text-muted-foreground">“{props.goal}”</p>
+    <section className="mx-auto flex w-full max-w-[83rem] flex-1 flex-col justify-center gap-5 px-4 py-5 lg:px-6">
+      <div className="space-y-2 lg:pl-2">
+        <h1 className="type-screen">Here&apos;s what&apos;s missing.</h1>
+        <p className="type-body line-clamp-2 max-w-[46rem] text-foreground/75">{props.goal}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {props.loading || !props.data
-          ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)
-          : props.data.gaps.map((g) => {
-              const meta = TYPE_META[g.type] ?? TYPE_META.people;
-              const on = props.selected.has(g.id);
-              return (
-                <button
-                  key={g.id}
-                  onClick={() => props.onToggle(g.id)}
-                  aria-pressed={on}
-                  className={cn(
-                    "group relative flex flex-col gap-3 rounded-xl border bg-card/70 p-5 text-left transition-all",
-                    on ? "border-primary/70 shadow-[0_0_0_1px_var(--primary),0_8px_30px_-12px_var(--primary)]" : "border-border hover:border-primary/40",
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
-                      <meta.icon className="size-3.5" /> {meta.label}
+      <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-2.5">
+          {!data
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className={ROW}>
+                  <div className="space-y-2.5 py-1">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-4 w-3/5" />
+                    <Skeleton className="h-3.5 w-11/12" />
+                  </div>
+                  <Skeleton className="size-8 rounded-full" />
+                </div>
+              ))
+            : data.gaps.map((g, i) => {
+                const on = props.selected.has(g.id);
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => props.onToggle(g.id)}
+                    aria-pressed={on}
+                    style={{ "--i": i } as React.CSSProperties}
+                    className={cn(ROW, "group animate-rise text-left")}
+                  >
+                    <span className={cn("transition-opacity duration-200", !on && "opacity-60")}>
+                      <span className="flex flex-wrap items-baseline gap-x-3">
+                        <span className="type-card">{g.title}</span>
+                        <span className="type-label text-primary">{TYPE_LABEL[g.type] ?? TYPE_LABEL.people}</span>
+                      </span>
+                      <span className="type-body mt-0.5 block text-foreground/75">{g.why}</span>
                     </span>
                     <span
                       className={cn(
-                        "flex size-5 items-center justify-center rounded-full border transition-colors",
-                        on ? "border-primary bg-primary text-primary-foreground" : "border-border",
+                        "flex size-8 items-center justify-center rounded-full border transition-colors duration-200",
+                        on
+                          ? "border-transparent bg-primary text-primary-foreground"
+                          : "border-foreground/30 text-foreground/70 group-hover:border-foreground group-hover:text-foreground",
                       )}
                     >
-                      {on && <Check className="size-3" />}
+                      {on ? <Check className="size-4" strokeWidth={2.75} /> : <Plus className="size-4" />}
                     </span>
-                  </div>
-                  <h3 className="text-lg font-medium leading-snug">{g.title}</h3>
-                  <p className="text-sm text-muted-foreground">{g.why}</p>
-                </button>
-              );
-            })}
-      </div>
-
-      {props.data?.overlooked && !props.loading && (
-        <div className="flex gap-3 rounded-xl border border-[var(--wildcard)]/30 bg-[var(--wildcard)]/5 p-5">
-          <Lightbulb className="mt-0.5 size-5 shrink-0 text-[var(--wildcard)]" />
-          <p className="text-sm leading-relaxed">{props.data.overlooked}</p>
+                  </button>
+                );
+              })}
         </div>
-      )}
 
-      <Button
-        size="lg"
-        className="h-12 w-full text-base sm:w-fit sm:px-8"
-        disabled={props.loading || props.selected.size === 0}
-        onClick={props.onNext}
-      >
-        Explore the universes <ArrowRight />
-      </Button>
+        {/* Everything after "which gaps?": what they may have overlooked, and the way on. */}
+        <div className="glass relative space-y-4 p-5">
+          {data?.overlooked && (
+            <p style={{ "--i": total } as React.CSSProperties} className="type-body animate-rise border-b border-border pb-4">
+              {data.overlooked}
+            </p>
+          )}
+          <p className="flex items-baseline gap-2" aria-live="polite">
+            {data ? (
+              <>
+                <span className="text-4xl font-semibold tracking-[-0.05em] tabular-nums">{props.selected.size}</span>
+                <span className="type-body text-foreground/75">
+                  {props.selected.size === 0 ? "gaps selected. Pick at least one." : `of ${total} gaps to solve`}
+                </span>
+              </>
+            ) : (
+              <span className="type-body text-foreground/75">Comparing your goal with what you have…</span>
+            )}
+          </p>
+          <Button size="xl" className="w-full" disabled={!data || props.selected.size === 0} onClick={props.onNext}>
+            Explore the universes <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+          </Button>
+        </div>
+      </div>
     </section>
   );
 }

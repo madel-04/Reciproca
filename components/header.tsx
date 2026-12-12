@@ -1,8 +1,8 @@
 "use client";
 
-import { Orbit, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Wordmark } from "./brand";
 
 export type Step = "goal" | "gaps" | "universe";
 const STEPS: { id: Step; label: string }[] = [
@@ -20,41 +20,48 @@ export function Header(props: {
   demoLoading: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-6">
-        <button onClick={() => props.onStep("goal")} className="flex items-center gap-2">
-          <Orbit className="size-6 text-primary" />
-          <span className="font-heading text-lg font-semibold tracking-tight">Talent Universe</span>
+    // 4.75rem tall with its margin; the Universe screen subtracts that from the window.
+    <div className="sticky top-0 z-30 h-19 shrink-0 px-4 pt-4 lg:px-6">
+      <header className="glass relative mx-auto grid h-15 max-w-[80rem] grid-cols-[1fr_auto] items-center rounded-full! pr-2.5 pl-5 sm:grid-cols-[1fr_auto_1fr]">
+        <button
+          onClick={() => props.onStep("goal")}
+          aria-label="Talent Universe, back to your goal"
+          className="w-fit rounded-full"
+        >
+          <Wordmark compact={props.demoActive} />
         </button>
 
-        <nav className="hidden items-center gap-1 sm:flex">
-          {STEPS.map((s, i) => (
-            <button
-              key={s.id}
-              disabled={!props.reachable[s.id]}
-              onClick={() => props.onStep(s.id)}
-              className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-1 text-sm transition-colors disabled:opacity-35",
-                props.step === s.id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <span className="font-heading text-xs">{i + 1}</span>
-              {s.label}
-            </button>
-          ))}
+        <nav aria-label="Steps" className="hidden items-center gap-1 sm:flex">
+          {STEPS.map((s) => {
+            const current = props.step === s.id;
+            return (
+              <button
+                key={s.id}
+                disabled={!props.reachable[s.id]}
+                aria-current={current ? "step" : undefined}
+                onClick={() => props.onStep(s.id)}
+                className={cn(
+                  "rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:text-foreground/40",
+                  current ? "bg-foreground/12 text-foreground" : "text-foreground/75 enabled:hover:text-foreground",
+                )}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="flex items-center justify-end gap-4">
           {props.demoActive && (
-            <span className="rounded-full border border-[var(--wildcard)]/40 px-2.5 py-0.5 text-xs text-[var(--wildcard)]">
-              Demo data
+            <span className="type-caption flex items-center gap-2 text-foreground/75">
+              <span className="size-1.5 rounded-full bg-[var(--wildcard)]" /> Demo data
             </span>
           )}
-          <Button variant="outline" size="sm" onClick={props.onDemo} disabled={props.demoLoading}>
-            <Sparkles /> Demo
+          <Button variant="outline" className="h-10 px-5" onClick={props.onDemo} disabled={props.demoLoading}>
+            Demo
           </Button>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 }

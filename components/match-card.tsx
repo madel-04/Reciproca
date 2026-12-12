@@ -1,22 +1,30 @@
 "use client";
 
-import { MapPin, MessageSquarePlus, Route } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
+import { Planet } from "./planet";
 
-const STRENGTH_LABEL = { strong: "Warm", medium: "Lukewarm", weak: "Cool" } as const;
+const STRENGTH_LABEL = { strong: "warm", medium: "lukewarm", weak: "cool" } as const;
 
 export function lensMeta(m: Match) {
-  if (m.lens === "wildcard") return { label: "Wildcard · Nova", color: WILDCARD_COLOR };
+  if (m.lens === "wildcard") return { label: "Wildcard from Nova", color: WILDCARD_COLOR };
   const l = LENSES.find((x) => x.id === m.lens)!;
   return { label: l.label, color: l.color };
 }
 
+/** One person in the list: a single line that opens to show why they matter and how to reach them. */
 export function MatchCard(props: {
   match: Match;
+  open: boolean;
+  /** Hovered here or in the graph. */
   active: boolean;
+  /** Position in the list, for the staggered entrance. */
+  index: number;
+  onOpen: () => void;
   onHover: (id: string | null) => void;
   onIntro: () => void;
 }) {
@@ -24,70 +32,89 @@ export function MatchCard(props: {
   const meta = lensMeta(m);
   const hops = m.warmPath?.hops ?? [];
   const pct = matchPercent(m.score);
+  const bodyId = `match-${m.lens}-${m.id}`;
 
   return (
     <article
+      data-match={m.id}
+      data-open={props.open}
       onMouseEnter={() => props.onHover(m.id)}
       onMouseLeave={() => props.onHover(null)}
+      onFocus={() => props.onHover(m.id)}
+      onBlur={() => props.onHover(null)}
+      style={{ "--tone": meta.color, "--i": props.index } as React.CSSProperties}
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card/70 p-4 transition-all",
-        props.active ? "border-foreground/30" : "border-border",
+        "animate-rise rounded-[1.25rem] transition-colors duration-200",
+        props.open ? "bg-foreground/9" : props.active && "bg-foreground/5",
       )}
-      style={props.active ? { boxShadow: `0 0 0 1px ${meta.color}55, 0 10px 30px -15px ${meta.color}` } : undefined}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold">{m.name}</h3>
-          <p className="truncate text-sm text-muted-foreground">{m.role}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {pct && (
-            <span className="text-sm font-semibold tabular-nums" style={{ color: meta.color }} title="Match strength, computed in code">
-              {pct}
-            </span>
-          )}
-          <span
-            className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
-            style={{ color: meta.color, borderColor: `${meta.color}55`, background: `${meta.color}12` }}
-          >
-            {meta.label}
+      <h3>
+        <button
+          type="button"
+          aria-expanded={props.open}
+          aria-controls={bodyId}
+          onClick={props.onOpen}
+          className="flex w-full items-center gap-3.5 rounded-[1.25rem] px-3.5 py-2 text-left -outline-offset-2"
+        >
+          <Planet id={m.id} color={meta.color} size={props.open ? 30 : 22} ringed={m.lens === "wildcard"} className="mx-0.5" />
+          <span className="min-w-0 flex-1">
+            <span className="type-card block truncate">{m.name}</span>
+            <span className={cn("type-caption block font-normal text-foreground/70", !props.open && "truncate")}>{m.role}</span>
           </span>
+          <span className="type-body font-semibold text-(--tone) tabular-nums" title={pct ? "Match strength, computed in code" : undefined}>
+            {pct ?? "Wildcard"}
+          </span>
+        </button>
+      </h3>
+
+      <div
+        id={bodyId}
+        inert={!props.open}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-(--ease-out-soft)",
+          props.open ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="overflow-hidden">
+          <div className="space-y-3.5 px-4 pt-1 pb-4">
+            <p className="type-body text-foreground/90">{m.why}</p>
+            <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
+              <Fact label="City">{m.city}</Fact>
+              <Fact label="Path">
+                {hops.length
+                  ? `You → ${hops.slice(1).map((h) => h.name).join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
+                  : m.source === "nova"
+                    ? "Via Nova Recruiter"
+                    : "None yet, write directly"}
+              </Fact>
+            </dl>
+            <Button className="h-10 px-5" onClick={props.onIntro}>
+              Draft intro <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+            </Button>
+          </div>
         </div>
       </div>
-
-      <p className="text-sm leading-relaxed">{m.why}</p>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <MapPin className="size-3.5" /> {m.city}
-        </span>
-        <span className="flex min-w-0 items-center gap-1">
-          <Route className="size-3.5 shrink-0" />
-          {hops.length ? (
-            <>
-              <span className="truncate">
-                You → {hops.slice(1).map((h) => h.name).join(" → ")}
-              </span>
-              <span
-                className={cn(
-                  "rounded px-1 text-[10px] uppercase tracking-wide",
-                  m.warmPath!.strength === "strong" ? "bg-emerald-400/15 text-emerald-300" : m.warmPath!.strength === "medium" ? "bg-sky-400/15 text-sky-300" : "bg-white/5",
-                )}
-              >
-                {STRENGTH_LABEL[m.warmPath!.strength]}
-              </span>
-            </>
-          ) : m.source === "nova" ? (
-            "Reach via Nova Recruiter"
-          ) : (
-            "No warm path yet · direct message"
-          )}
-        </span>
-      </div>
-
-      <Button variant="secondary" size="sm" className="w-fit" onClick={props.onIntro}>
-        <MessageSquarePlus /> Draft intro
-      </Button>
     </article>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-border pt-2">
+      <dt className="type-label text-foreground/65">{label}</dt>
+      <dd className="type-body mt-0.5 font-medium">{children}</dd>
+    </div>
+  );
+}
+
+export function MatchSkeleton() {
+  return (
+    <div className="flex items-center gap-3.5 px-3.5 py-2.5">
+      <Skeleton className="mx-0.5 size-[22px] rounded-full" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-3 w-48" />
+      </div>
+    </div>
   );
 }
