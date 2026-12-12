@@ -29,6 +29,10 @@ const MOCKS = [
   },
 ];
 
+export function getNovaProfile(id: string) {
+  return MOCKS.find((m) => m.id === id);
+}
+
 /** Pick a wildcard deterministically from the goal so the demo is stable. */
 export async function findWildcard(input: { goal: string; gaps: Gap[]; personaId?: string | null }): Promise<Match> {
   const text = `${input.goal} ${input.gaps.map((g) => g.title).join(" ")}`.toLowerCase();

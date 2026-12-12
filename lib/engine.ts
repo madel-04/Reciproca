@@ -4,7 +4,7 @@ import { askJSON, askText, hasApiKey } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
 import { contactsOf, doorsToCompanies, warmPath } from "./graph";
 import { shortlist } from "./match";
-import { findWildcard } from "./nova";
+import { findWildcard, getNovaProfile } from "./nova";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
 
 // ---------- Gaps ----------
@@ -15,7 +15,7 @@ const GapsSchema = z.object({
       z.object({
         type: z.enum(["people", "knowledge", "visibility", "access", "skill"]),
         title: z.string().describe("Max 8 words, concrete."),
-        why: z.string().describe("One sentence, max 20 words, grounded in what they told us."),
+        why: z.string().describe("One sentence, max 20 words, addressed to the user as 'you', grounded in what they told us."),
       }),
     )
     .describe("3 or 4 gaps, most important first."),
@@ -28,7 +28,26 @@ const GAPS_SYSTEM = `You are a sharp, warm career strategist inside a networking
 Given someone's goal and what they already have, name the 3-4 gaps between the two that other people could help close.
 Gap types: people (who they need to know), knowledge (what they need to learn from someone who's done it),
 visibility (who needs to know about them), access (doors into specific companies/rooms), skill (a capability to build).
-Be specific to this person; no generic advice. Plain English, no buzzwords.`;
+Be specific to this person; no generic advice. Plain English, no buzzwords.
+Always address the user directly as "you" (never "she", "he" or "they").
+If their existing network already holds a door they haven't noticed, the "overlooked" line is the place to say so, naming the person.`;
+
+/** Who the persona already knows, and who among them is inside a target company. */
+function networkContext(personaId: string): string {
+  const me = getProfile(personaId);
+  const contacts = contactsOf(personaId);
+  const doors = me ? doorsToCompanies(personaId, me.target_companies.map((c) => c.id)) : [];
+  const lines = [
+    `Existing contacts (${contacts.length}): ${contacts.map((c) => `${c.name}, ${c.role} (closeness ${c.cercania}, would ask for help: ${c.confianza})`).join("; ") || "none"}`,
+  ];
+  if (doors.length)
+    lines.push(
+      `People in their network linked to their target companies: ${doors
+        .map((d) => `${d.insider.name} ${d.insider.current ? "works" : "used to work"} at ${d.companyName} (path: ${d.path.hops.map((h) => h.name).join(" → ")})`)
+        .join("; ")}`,
+    );
+  return lines.join("\n");
+}
 
 export async function getGaps(input: { goal: string; have: string; personaId?: string | null }): Promise<GapsResponse> {
   const ctx = input.personaId ? personaContext(input.personaId) : "";
@@ -38,6 +57,7 @@ export async function getGaps(input: { goal: string; have: string; personaId?: s
       `Goal: ${input.goal}`,
       `What they already have: ${input.have || "(not specified)"}`,
       ctx ? `\nTheir real survey data (Spanish, use it as evidence):\n${ctx}` : "",
+      input.personaId ? `\nTheir network:\n${networkContext(input.personaId)}` : "",
     ].join("\n"),
   });
   return {
@@ -48,10 +68,14 @@ export async function getGaps(input: { goal: string; have: string; personaId?: s
 
 // ---------- Matches ----------
 
+/** Matches returned per lens. The UI shows 3 per lens and uses the rest to replace people already shown under another lens. */
+export const PICKS_PER_LENS = 5;
+const POOL_SIZE = 40;
+
 const RerankSchema = z.object({
   picks: z
     .array(z.object({ id: z.string(), why: z.string().describe("One sentence, max 25 words, specific to the user's goal.") }))
-    .describe("Exactly 3 picks, best first, ids from the candidate list only."),
+    .describe("Up to 5 picks, best first, ids from the candidate list only. Fewer is fine if the rest are weak."),
 });
 
 const LENS_BRIEF: Record<Lens, string> = {
@@ -68,7 +92,7 @@ export async function getMatches(input: {
 }): Promise<MatchesResponse> {
   const { personaId, lens } = input;
   const me = personaId ? getProfile(personaId) : undefined;
-  const candidates = shortlist({ lens, goal: input.goal, gaps: input.gaps, personaId, limit: 15 });
+  const candidates = shortlist({ lens, goal: input.goal, gaps: input.gaps, personaId, limit: POOL_SIZE });
 
   let picks: { id: string; why: string }[] = [];
   if (hasApiKey() && candidates.length) {
@@ -76,24 +100,32 @@ export async function getMatches(input: {
       const list = candidates
         .map(
           ({ profile: p }) =>
-            `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"}`,
+          {
+            const path = personaId ? warmPath(personaId, p.id) : null;
+            const reach = path ? `reachable via ${path.hops.slice(1, -1).map((h) => h.name).join(" → ") || "direct"} (${path.strength})` : "no mutual contact";
+            return `${p.id} | ${p.name} | ${p.role} | ${p.area} | ${p.city} | ${p.summary} | solved: ${p.problems_solved.join("; ")} | lived: ${p.situations_lived.join("; ")} | pivots: ${p.career_pivots.join("; ") || "-"} | can help with: ${p.can_help_with.join("; ")} | ${reach}`;
+          },
         )
         .join("\n");
       const out = await askJSON(RerankSchema, {
-        system: `You pick the 3 best people for a networking intro. Lens: ${LENS_BRIEF[lens]}. Write each "why" to the user, in second person, naming the shared problem concretely.`,
+        system: `You pick the best people for a networking intro, ranked. Lens: ${LENS_BRIEF[lens]}.
+Only pick someone if talking to them would clearly help close one of the user's gaps; a shared generic theme (e.g. "also freelance") is not enough. Skip anyone the user would have to apologise for contacting.
+When two candidates are about equally good, prefer the one reachable through a mutual contact.
+Write each "why" to the user, in second person, naming the shared problem concretely.`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
           .map((g) => `- [${g.type}] ${g.title}: ${g.why}`)
           .join("\n")}\n\nCandidates:\n${list}`,
       });
       const valid = new Set(candidates.map((c) => c.profile.id));
-      picks = out.picks.filter((p) => valid.has(p.id)).slice(0, 3);
+      const seen = new Set<string>();
+      picks = out.picks.filter((p) => valid.has(p.id) && !seen.has(p.id) && seen.add(p.id)).slice(0, PICKS_PER_LENS);
     } catch (err) {
       console.error("rerank failed, using heuristic order:", (err as Error).message);
     }
   }
-  // Heuristic fill if Claude is unavailable or returned fewer than 3.
-  for (const c of candidates) {
-    if (picks.length >= 3) break;
+  // Heuristic fill only when Claude is unavailable (Claude returning fewer picks is deliberate).
+  for (const c of picks.length ? [] : candidates) {
+    if (picks.length >= PICKS_PER_LENS) break;
     if (picks.some((p) => p.id === c.profile.id)) continue;
     picks.push({ id: c.profile.id, why: `${c.profile.summary} — ${c.reasons.join(", ")}.` });
   }
@@ -137,6 +169,7 @@ export async function getIntro(input: {
   const me = input.personaId ? getProfile(input.personaId) : undefined;
   const meRaw = input.personaId ? getPersona(input.personaId) : undefined;
   const target = getProfile(input.matchId);
+  const nova = target ? undefined : getNovaProfile(input.matchId);
   const via = input.via ? getProfile(input.via) : undefined;
   const targetTrigger = target?.reply_trigger || "";
   const viaTrigger = via?.reply_trigger || "";
@@ -145,11 +178,15 @@ export async function getIntro(input: {
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
 Rules: max 60 words. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
-One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.`;
+One concrete reason, one clear ask, an easy way to say no. Write in ${lang}. Output only the message text.
+Never invent anything about the sender: no goals, plans, numbers or experience beyond the sender facts given. The ask must serve the sender's stated goal.
+If you offer something in return, it must come from what the sender can help with.`;
 
   const who = target
     ? `${target.name}, ${target.role} in ${target.city}. ${target.summary}`
-    : `${input.matchId} (external profile)`;
+    : nova
+      ? `${nova.name}, ${nova.role} in ${nova.city}. They ${nova.angle}.`
+      : `${input.matchId} (external profile)`;
   const brief = via
     ? `Write a message from ${me?.name ?? "the user"} to their contact ${via.name} (${via.role}) asking for an intro to ${who}.
 How they know ${via.name}: ${rel?.contexto ?? "unknown"} (closeness: ${rel?.cercania ?? "?"}).
@@ -158,11 +195,15 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}`
 
   const user = [
     brief,
-    `What makes ${target?.name ?? "the target"} reply: ${targetTrigger || "unknown"} (mention what would make the intro worth their time).`,
+    `What makes ${target?.name ?? nova?.name ?? "the target"} reply: ${targetTrigger || "unknown"} (mention what would make the intro worth their time).`,
     `Sender: ${me ? `${me.name}, ${me.role}, ${me.city}. ${me.summary}` : "unknown"}`,
+    me?.can_help_with.length ? `Sender can help others with: ${me.can_help_with.join("; ")}` : "",
+    input.personaId ? `Sender facts (their own survey answers and job history):\n${personaContext(input.personaId)}` : "",
     meRaw ? `Sender's goal (their words): ${meRaw.p11_conexiones_que_buscas ?? ""} ${meRaw.p09_reto_profesional ?? ""}` : "",
     input.shorter && input.previous ? `\nRewrite this previous draft to be about half as long, same tone:\n${input.previous}` : "",
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return askText({ system, user, maxTokens: 2000 });
 }
