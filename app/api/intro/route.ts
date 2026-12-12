@@ -38,7 +38,8 @@ export async function POST(req: Request) {
     }
     // mode, afterReconnect and lang change the message, so they are part of the cache key (absent when default).
     const input = { personaId: personaId ?? null, matchId, via: reconnect ? null : (via ?? null), ...extra };
-    const { value: message, status } = await cached("intro", input, () => getIntro(input), { fresh: wantsFresh(req) });
+    // "intro-ask-first": drafts cached before the question came first (lib/engine.ts ASK_FIRST) are not reused.
+    const { value: message, status } = await cached("intro-ask-first", input, () => getIntro(input), { fresh: wantsFresh(req) });
     return NextResponse.json({ message }, { headers: { "x-cache": status } });
   } catch (err) {
     return errorResponse(err);

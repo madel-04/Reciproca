@@ -53,7 +53,7 @@ describe("introSteps", () => {
   it("adds the give-back line only when there is something to offer", () => {
     expect(introSteps({ target: "Irene C.", giveBack: true })).toEqual([
       "Writing your message to Irene C.…",
-      "Opening with what you can offer…",
+      "Adding what you can offer, if it fits…",
     ]);
   });
 

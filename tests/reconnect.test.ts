@@ -59,7 +59,7 @@ describe("reconnectPrompt", () => {
     expect(p.system).toContain("max 40 words");
     expect(p.user).toContain("How they know each other: architecture school, since 2013.");
     expect(p.user).toContain("Last contact: more than 3 years ago.");
-    expect(p.user).not.toContain("Offer to lead with");
+    expect(p.user).not.toContain("Optional offer");
     expect(p.user).not.toContain("Sender's goal");
     expect(p.user).not.toContain("..");
   });
