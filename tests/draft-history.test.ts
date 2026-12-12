@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doneTyping, newDraft, replaceDraft, typeDraft, undoDraft } from "@/lib/draft-history";
+import { doneTyping, handWritten, newDraft, replaceDraft, typeDraft, undoDraft } from "@/lib/draft-history";
 
 describe("draft history", () => {
   it("undoes rewrites one at a time, back to the first version", () => {
@@ -13,7 +13,7 @@ describe("draft history", () => {
 
   it("undoes a run of typing in one go", () => {
     const d = typeDraft(typeDraft(typeDraft(newDraft("Hi"), "Hi S"), "Hi Sa"), "Hi Sara");
-    expect(d.past).toEqual(["Hi"]);
+    expect(d.past.map((v) => v.text)).toEqual(["Hi"]);
     expect(undoDraft(d)).toEqual(newDraft("Hi"));
   });
 
@@ -33,5 +33,18 @@ describe("draft history", () => {
   it("keeps no version when nothing changed", () => {
     expect(typeDraft(typeDraft(newDraft("a"), "ab"), "a")).toEqual(newDraft("a"));
     expect(replaceDraft(newDraft("a"), "a")).toEqual(newDraft("a"));
+  });
+
+  it("remembers what they asked for in their own words, and undo forgets it with the text", () => {
+    const d = replaceDraft(replaceDraft(newDraft("one"), "two", "Mention La casa de papel"), "three");
+    expect(d.asked).toEqual(["Mention La casa de papel"]);
+    expect(undoDraft(undoDraft(d)).asked).toEqual([]);
+  });
+
+  it("tells the sentences they typed from the ones Claude wrote", () => {
+    const d = typeDraft(newDraft("Hi Ana. Can we talk?"), "Hi Ana. I worked on La casa de papel. Can we talk?");
+    expect(handWritten(d)).toEqual(["I worked on La casa de papel."]);
+    // After a rewrite, what Claude wrote is the new baseline.
+    expect(handWritten(replaceDraft(d, "Hi Ana, I worked on La casa de papel: can we talk?"))).toEqual([]);
   });
 });

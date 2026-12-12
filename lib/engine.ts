@@ -241,6 +241,10 @@ type IntroInput = {
   instruction?: string;
   /** The draft on screen, to be rewritten: includes edits made by hand. */
   previous?: string;
+  /** Earlier changes to this draft in the sender's own words: what they asked to include stays. */
+  asked?: string[];
+  /** Sentences of `previous` the sender typed themselves: they stay too. */
+  handWritten?: string[];
   /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). Default "intro". */
   mode?: "intro" | "reconnect";
   /** The language the page is set to: the draft is written in it. Absent: the sender's survey language. */
@@ -276,8 +280,25 @@ const ASK_FIRST = `The ask comes first: after at most a short greeting and who t
 An offer is optional. If you include one, it comes after the ask, as at most one short clause said lightly ("if it helps, happy to..."), never as the opening and never as a condition for the ask. Leave it out when it would sound forced or turn the message into a trade or a pitch.
 Any offer must come from what the sender can help with. When an "Optional offer" is given, offer exactly that or nothing: no extra promises, numbers or details.`;
 
+/**
+ * What the sender has put into this draft before. Each rewrite only sees the draft on screen, so
+ * without this, "Shorter" cut what they had asked for and the next change couldn't bring it back.
+ */
+export function keepBrief(input: Pick<IntroInput, "asked" | "handWritten">): string {
+  const asked = input.asked?.filter((a) => a.trim()) ?? [];
+  const hand = input.handWritten?.filter((h) => h.trim()) ?? [];
+  if (!asked.length && !hand.length) return "";
+  return [
+    "\nWhat the sender has put into this draft. Every detail in it must still be in the message after this change too, whatever the change is (shorter included): shorten or reword around these details, never drop them. Only leave one out if the new change itself says to.",
+    asked.length ? `Their earlier requests, in their own words (a request about length or tone was for that time only; the details they asked to include stay):\n${asked.map((a) => `<request>${a}</request>`).join("\n")}` : "",
+    hand.length ? `What they wrote into the draft by hand:\n${hand.map((h) => `<own>${h}</own>`).join("\n")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 const rewriteBrief = (input: IntroInput) =>
-  `\nCurrent draft:\n<draft>\n${input.previous}\n</draft>\nThe change the sender asks for:\n<change>\n${input.instruction}\n</change>`;
+  `\nCurrent draft:\n<draft>\n${input.previous}\n</draft>\nThe change the sender asks for:\n<change>\n${input.instruction}\n</change>${keepBrief(input)}`;
 
 /**
  * The prompt for an intro message (pure, so it can be tested without an API key).
@@ -339,7 +360,7 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}${
     isRewrite(input)
       ? rewriteBrief(input)
       : input.shorter && input.previous
-        ? `\nRewrite this previous draft to be about half as long, same tone, the question still first${giveBack ? "; drop the offer if it no longer fits" : ""}:\n${input.previous}`
+        ? `\nRewrite this previous draft to be about half as long, same tone, the question still first${giveBack ? "; drop the offer if it no longer fits" : ""}:\n${input.previous}${keepBrief(input)}`
         : "",
     languageRule(lang),
   ]
@@ -387,7 +408,7 @@ Never invent anything about either person beyond the facts given. Write in ${lan
     isRewrite(input)
       ? rewriteBrief(input)
       : input.shorter && input.previous
-        ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}`
+        ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}${keepBrief(input)}`
         : "",
     languageRule(lang),
   ]

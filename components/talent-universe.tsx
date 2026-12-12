@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
-import { doneTyping, newDraft, replaceDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
+import { doneTyping, handWritten, newDraft, replaceDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
@@ -267,13 +267,17 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     setIntro((s) => s && { ...s, rewriting: { change, saved: !!saved }, failed: null });
     try {
       if (saved) await wait(400);
-      const message = saved ?? (await api.intro({ ...introTarget(intro), ...change, previous })).message;
+      // What they've put into this draft goes with every change, so none of them loses it.
+      const kept = { asked: intro.draft.asked, handWritten: handWritten(intro.draft) };
+      const request = "shorter" in change ? { shorter: true } : { instruction: change.instruction };
+      const message = saved ?? (await api.intro({ ...introTarget(intro), ...request, previous, ...kept })).message;
       if (id !== introId.current) return false;
       if (!message.trim()) return fail(t.intro.empty);
       // Claude leaves out what it would have to make up, and sometimes that is the whole change.
       if (message.trim() === previous.trim())
         return fail(intro.mode === "reconnect" ? t.intro.unchangedReconnect : t.intro.unchangedIntro);
-      setIntro((s) => s && { ...s, rewriting: null, draft: s.draft && replaceDraft(s.draft, message) });
+      const asked = "own" in change ? change.instruction : undefined;
+      setIntro((s) => s && { ...s, rewriting: null, draft: s.draft && replaceDraft(s.draft, message, asked) });
       return true;
     } catch (e) {
       const demoNote = savedIntro ? t.intro.demoNote : "";
