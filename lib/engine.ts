@@ -4,7 +4,7 @@ import { askJSON, askText, hasApiKey, streamJSON } from "./claude";
 import { getPersona, getProfile, personaContext } from "./data";
 import { completedGaps } from "./gap-stream";
 import { giveBackFor, type GiveBack } from "./give-back";
-import { contactsOf, doorsToCompanies, warmPath } from "./graph";
+import { contactsOf, doorsToCompanies, isDormantContact, tieBetween, warmPath } from "./graph";
 import { matchStrengths, shortlist } from "./match";
 import { findWildcards, getNovaProfile } from "./nova";
 import type { Gap, GapsResponse, Lens, Match, MatchesResponse } from "./types";
@@ -210,6 +210,10 @@ type IntroInput = {
   via?: string | null;
   shorter?: boolean;
   previous?: string;
+  /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). Default "intro". */
+  mode?: "intro" | "reconnect";
+  /** Intro mode, through a go-between the sender has just reconnected with. */
+  afterReconnect?: boolean;
 };
 
 export async function getIntro(input: IntroInput): Promise<string> {
@@ -223,6 +227,7 @@ export async function getIntro(input: IntroInput): Promise<string> {
  * here from both survey rows, never taken from the client), the message leads with it.
  */
 export function introPrompt(input: IntroInput): { system: string; user: string; giveBack: GiveBack | null } {
+  if (input.mode === "reconnect") return { ...reconnectPrompt(input), giveBack: null };
   const me = input.personaId ? getProfile(input.personaId) : undefined;
   const meRaw = input.personaId ? getPersona(input.personaId) : undefined;
   const target = getProfile(input.matchId);
@@ -232,6 +237,7 @@ export function introPrompt(input: IntroInput): { system: string; user: string; 
   const viaTrigger = via?.reply_trigger || "";
   const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
   const rel = input.personaId && input.via ? warmPath(input.personaId, input.via)?.hops[1] : undefined;
+  const viaDormant = !!(input.personaId && input.via && isDormantContact(input.personaId, input.via));
   const giveBack = target ? giveBackFor(meRaw, getPersona(input.matchId)) : null;
 
   const system = `You write short networking messages that sound like a real person typed them on their phone.
@@ -256,7 +262,13 @@ When an "Offer to lead with" is given, the message opens with that offer, stated
   const brief = via
     ? `Write a message from ${me?.name ?? "the user"} to their contact ${via.name} (${via.role}) asking for an intro to ${who}.
 How they know ${via.name}: ${rel?.contexto ?? "unknown"} (closeness: ${rel?.cercania ?? "?"}).
-What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}`
+What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}${
+        input.afterReconnect
+          ? `\nThe sender has just reconnected with ${via.name} after a long gap and they are back in touch: the message can refer to that naturally, and must not apologise for the gap again.`
+          : viaDormant
+            ? `\nThe sender hasn't spoken to ${via.name} in over a year: acknowledge that briefly and honestly before the ask.`
+            : ""
+      }`
     : `Write a direct first message from ${me?.name ?? "the user"} to ${who}. There is no mutual contact.`;
 
   const user = [
@@ -275,4 +287,45 @@ What makes ${via.name} reply to messages: ${viaTrigger || "unknown"}`
     .join("\n");
 
   return { system, user, giveBack };
+}
+
+const LAST_CONTACT_EN: Record<string, string> = {
+  "Hace 1-3 años": "1 to 3 years ago",
+  "Hace más de 3 años": "more than 3 years ago",
+};
+
+/**
+ * "Reconnect first": a short message to a trusted contact the sender hasn't spoken to in over a
+ * year. It reopens the relationship and asks for nothing; the intro request comes after they reply
+ * (introPrompt with afterReconnect). Only for dormant direct contacts (lib/graph.ts isDormant).
+ */
+export function reconnectPrompt(input: IntroInput): { system: string; user: string } {
+  if (!input.personaId || !isDormantContact(input.personaId, input.matchId)) {
+    throw new Error("Reconnect messages are only for your own dormant contacts.");
+  }
+  const me = getProfile(input.personaId);
+  const meRaw = getPersona(input.personaId);
+  const them = getProfile(input.matchId);
+  const tie = tieBetween(input.personaId, input.matchId)!;
+  const lang = LANG[String(meRaw?.idioma_respuesta ?? "en")] ?? "English";
+
+  const system = `You write a short message to reconnect with someone the sender hasn't spoken to in a long time.
+Rules: max 40 words. Ask for nothing: no favour, no intro, no job talk about what the sender is looking for, no people they want to meet.
+Acknowledge the time that has passed, briefly and honestly, without over-apologising. Refer to how they know each other.
+Include one short piece of genuine news about the sender, taken only from the sender facts given, and one genuine question about the other person.
+Easy to answer, no pressure. No greetings like "I hope this finds you well". No flattery, no buzzwords, no em dashes, no emojis.
+Never invent anything about either person beyond the facts given. Write in ${lang}. Output only the message text.`;
+
+  const user = [
+    `Write a reconnect message from ${me?.name ?? "the sender"} to ${them ? `${them.name}, ${them.role} in ${them.city}. ${them.summary.replace(/\.*$/, "")}` : input.matchId}.`,
+    `How they know each other: ${tie.label}.`,
+    `Last contact: ${LAST_CONTACT_EN[tie.rel.ultimo_contacto] ?? tie.rel.ultimo_contacto}.`,
+    them?.reply_trigger ? `What makes ${them.name} reply to messages: ${them.reply_trigger}` : "",
+    `Sender: ${me ? `${me.name}, ${me.role}, ${me.city}. ${me.summary}` : "unknown"}`,
+    input.shorter && input.previous ? `\nRewrite this previous draft to be about half as long, same tone, still asking for nothing:\n${input.previous}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return { system, user };
 }

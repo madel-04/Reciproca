@@ -4,6 +4,7 @@ import { ArrowRight, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { hopCaption } from "@/lib/hop-label";
 import { matchPercent } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type Match } from "@/lib/types";
 import { Planet } from "./planet";
@@ -52,7 +53,7 @@ export function MatchCard(props: {
       onBlur={() => props.onHover(null)}
       style={{ "--tone": meta.color, "--i": props.index } as React.CSSProperties}
       className={cn(
-        "animate-rise rounded-[1.25rem] transition-colors duration-200",
+        "animate-rise scroll-mb-8 rounded-[1.25rem] transition-colors duration-200",
         props.open ? "bg-foreground/9" : props.active && "bg-foreground/5",
       )}
     >
@@ -72,7 +73,7 @@ export function MatchCard(props: {
                 <span className="type-label shrink-0 rounded-full border border-(--tone)/40 px-2 py-px text-(--tone)">via Nova</span>
               )}
             </span>
-            <span className={cn("type-caption block font-normal text-foreground/70", !props.open && "truncate")}>{m.role}</span>
+            <span className={cn("type-caption block font-normal text-muted-foreground", !props.open && "truncate")}>{m.role}</span>
           </span>
           <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m)}>
             {pct ?? "Wildcard"}
@@ -96,7 +97,13 @@ export function MatchCard(props: {
               <Fact label="City">{m.city}</Fact>
               <Fact label="Path">
                 {hops.length
-                  ? `You → ${hops.slice(1).map((h) => h.name).join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
+                  ? `You → ${hops
+                      .slice(1)
+                      .map((h) => {
+                        const detail = hopCaption(h);
+                        return detail ? `${h.name} (${detail})` : h.name;
+                      })
+                      .join(" → ")} (${STRENGTH_LABEL[m.warmPath!.strength]})`
                   : m.source === "nova"
                     ? "Via Nova Recruiter"
                     : "None yet, write directly"}
@@ -128,7 +135,7 @@ export function GiveBack({ text, className }: { text: string; className?: string
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-border pt-2">
-      <dt className="type-label text-foreground/65">{label}</dt>
+      <dt className="type-label text-muted-foreground">{label}</dt>
       <dd className="type-body mt-0.5 font-medium">{children}</dd>
     </div>
   );
