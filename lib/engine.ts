@@ -112,6 +112,14 @@ const LENS_BRIEF: Record<Lens, string> = {
   unusual: "people with UNUSUAL career paths whose route the user could learn from",
 };
 
+/** Tie-break / pick rules after the shared "only if they close a gap" gate. */
+function rerankGuidance(lens: Lens): string {
+  if (lens === "other") {
+    return `This is the Other industries (Space) lens: prefer people whose industry or role family is clearly different from the user's. Skip "same job, other company." Prefer the same underlying problem in another domain (e.g. engagement, trust, retention, distribution) over shared jargon or a familiar-sounding title. Do not use warm path / mutual contact as a tie-break for who gets picked — reach is shown separately for intros. When two are equally good on problem fit, prefer the one the user can offer something to ("the user can offer").`;
+  }
+  return `When two candidates are about equally good, prefer the one reachable through a mutual contact, then the one the user can offer something to ("the user can offer").`;
+}
+
 export async function getMatches(input: {
   goal: string;
   gaps: Gap[];
@@ -142,7 +150,7 @@ export async function getMatches(input: {
       const out = await askJSON(RerankSchema, {
         system: `You pick the best people for a networking intro, ranked. Lens: ${LENS_BRIEF[lens]}.
 Only pick someone if talking to them would clearly help close one of the user's gaps; a shared generic theme (e.g. "also freelance") is not enough. Skip anyone the user would have to apologise for contacting.
-When two candidates are about equally good, prefer the one reachable through a mutual contact, then the one the user can offer something to ("the user can offer").
+${rerankGuidance(lens)}
 Write each "why" to the user, in second person, naming the shared problem concretely.`,
         user: `User goal: ${input.goal}\nUser: ${me ? `${me.role}, ${me.area}, ${me.city}` : "unknown"}\nGaps:\n${input.gaps
           .map((g) => `- [${g.type}] ${g.title}: ${g.why}`)

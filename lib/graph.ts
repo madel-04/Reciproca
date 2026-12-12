@@ -1,4 +1,4 @@
-// Relationship graph built from relaciones.json (undirected), plus warm-path search.
+// Relationship graph built from relaciones.json plus hidden ex-colleague ties (undirected), plus warm-path search.
 import { loadData } from "./data";
 import type { CompanyDoor, Contact, PathHop, Relation, WarmPath } from "./types";
 
@@ -72,6 +72,7 @@ function hop(id: string, via?: Edge): PathHop {
         cercania: via.rel.cercania,
         confianza: via.rel.confianza_para_pedir_ayuda,
         contexto: via.rel.contexto || via.rel.tipo_relacion,
+        ...(via.rel.hidden ? { hidden: true } : {}),
       }
     : { id, name: name(id) };
 }

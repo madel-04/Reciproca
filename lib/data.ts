@@ -1,6 +1,7 @@
 // Loads the hackathon kit (JSON) and the enriched profiles. Server-only.
 import fs from "node:fs";
 import path from "node:path";
+import { inferHiddenTies, referenceMonth } from "./hidden-ties";
 import type { Company, Profile, RawPersona, Relation, WorkStint } from "./types";
 
 const ROOT = process.cwd();
@@ -33,7 +34,7 @@ export function loadData() {
   const personas = readJson<RawPersona[]>(path.join(KIT_DIR, "respuestas.json"));
   const history = readJson<WorkStint[]>(path.join(KIT_DIR, "historial_laboral.json"));
   const companiesArr = readJson<Company[]>(path.join(KIT_DIR, "empresas.json"));
-  const relations = readJson<Relation[]>(path.join(KIT_DIR, "relaciones.json"));
+  const reported = readJson<Relation[]>(path.join(KIT_DIR, "relaciones.json"));
 
   const byId = new Map(personas.map((p) => [p.id, p]));
   const historyByPerson = new Map<string, WorkStint[]>();
@@ -43,6 +44,9 @@ export function loadData() {
     historyByPerson.set(h.persona_id, list);
   }
   const companies = new Map(companiesArr.map((c) => [c.empresa_id, c]));
+  // Reported ties plus hidden ex-colleague ties inferred from overlapping work history (marked `hidden`).
+  const now = referenceMonth(personas.map((p) => String(p.fecha_respuesta ?? "")));
+  const relations = [...reported, ...inferHiddenTies(history, companies, reported, now)];
 
   // Enriched profiles if available; heuristic fallback otherwise (so the app runs before enrichment).
   const enriched = fs.existsSync(PROFILES_PATH) ? readJson<Profile[]>(PROFILES_PATH) : [];
