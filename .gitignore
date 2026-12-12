@@ -43,3 +43,7 @@ next-env.d.ts
 
 # enrichment per-person cache (data/profiles.json is the committed artifact)
 /data/cache/
+
+# Talent Multiverse evidence database (rebuild with npm run import)
+/data/*.db
+/data/*.db-*
