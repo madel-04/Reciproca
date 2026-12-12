@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowLeft, List, Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
@@ -36,10 +36,11 @@ export function UniverseScreen(props: {
   const view = useView(rootRef);
   const [picked, setPicked] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
-  /** Whether the open card came from the list, so it can go back to it. */
-  const [fromList, setFromList] = useState(false);
-  // Wide enough: the card opens in the panel on the left, where the list goes, and the map moves
-  // right to make room, so the card never covers anyone. Narrower, it's a sheet at the bottom.
+  /** The bar of connection types can be folded away, for more sky; "See all" stays. */
+  const [lensBar, setLensBar] = useState(true);
+  // Wide enough: the card opens in a panel on the left and the list in one on the right, both at
+  // once, and the map fits between them, so neither covers anyone. Narrower, the card is a sheet at
+  // the bottom, and it and the list take turns.
   const docked = useMedia(DOCKED);
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
   const anyLoading = active.some((l) => props.loading.has(l.id));
@@ -60,24 +61,18 @@ export function UniverseScreen(props: {
   };
   const closeList = () => {
     setListOpen(false);
-    setFromList(false);
     props.onHighlight(null); // the row under the pointer goes without saying so
     seeAllRef.current?.focus({ preventScroll: true });
   };
-  /** The card or the list, never both: they share the panel on the left. */
+  /** Side by side when there's room: the list stays open while you look at someone. */
   const openCard = (id: string) => {
-    setFromList(listOpen);
     setPicked(id);
+    if (docked) return;
     setListOpen(false);
     props.onHighlight(null);
   };
   const openList = () => {
-    setPicked(null);
-    setListOpen(true);
-  };
-  const backToList = () => {
-    setPicked(null);
-    setFromList(false);
+    if (!docked) setPicked(null);
     setListOpen(true);
   };
   const pickFromGraph = (id: string | null) => (id && id !== picked ? openCard(id) : closeCard());
@@ -138,20 +133,35 @@ export function UniverseScreen(props: {
             {/* One bar, with nothing drawn around each lens: with all of them on, which is how it
                 starts, five buttons side by side were more noise than the graph. */}
             <div className="glass relative flex flex-wrap items-center rounded-3xl! p-1 backdrop-filter-none! [--fill:85%] max-md:w-full">
-              {/* The lit disc in the middle of the graph. A key, not a lens: your contacts are always there. */}
-              {contacts.length > 0 && (
-                <>
-                  <p
-                    title={t.alreadyKnow}
-                    className="type-caption flex h-8 items-center justify-center gap-2 px-3 font-medium whitespace-nowrap text-foreground/90 max-md:w-full md:max-xl:px-2"
-                  >
-                    <span aria-hidden className="size-3 shrink-0 rounded-full border border-primary bg-primary/25" />
-                    {t.yourNetwork}
-                  </p>
-                  <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 max-md:hidden md:max-xl:mx-0.5" />
-                </>
-              )}
-              <div className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
+              {/* Folds the colour types only: "See all" stays, so the list is always one click away.
+                  At their outer edge, pointing the way they go. */}
+              <button
+                type="button"
+                aria-expanded={lensBar}
+                aria-controls="lens-bar"
+                aria-label={lensBar ? t.hideLenses : t.showLenses}
+                title={lensBar ? t.hideLenses : t.showLenses}
+                onClick={() => setLensBar((on) => !on)}
+                className="type-caption flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground md:max-xl:px-1"
+              >
+                {lensBar ? <ChevronRight aria-hidden className="size-4" /> : <ChevronLeft aria-hidden className="size-4" />}
+                {!lensBar && <span className="pr-1">{t.showLenses}</span>}
+              </button>
+              {lensBar && (
+              <div id="lens-bar" className="flex items-center max-md:w-full max-md:flex-wrap max-md:justify-center" role="group" aria-label={t.lensesLabel}>
+                {/* The lit disc in the middle of the graph. A key, not a lens: your contacts are always there. */}
+                {contacts.length > 0 && (
+                  <>
+                    <p
+                      title={t.alreadyKnow}
+                      className="type-caption flex h-8 items-center justify-center gap-2 px-3 font-medium whitespace-nowrap text-foreground/90 md:max-xl:px-1.5"
+                    >
+                      <span aria-hidden className="size-3 shrink-0 rounded-full border border-primary bg-primary/25" />
+                      {t.yourNetwork}
+                    </p>
+                    <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 max-md:hidden md:max-xl:mx-0.5" />
+                  </>
+                )}
                 {LENSES.map((l) => (
                   <Toggle
                     key={l.id}
@@ -171,13 +181,14 @@ export function UniverseScreen(props: {
                   />
                 )}
               </div>
+              )}
               {(listed.length > 0 || listOpen) && (
                 <>
                   <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 md:max-xl:mx-0.5 max-md:mx-3 max-md:my-1 max-md:h-px max-md:w-full" />
                   <button
                     ref={seeAllRef}
                     type="button"
-                    className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-semibold whitespace-nowrap text-foreground transition-colors duration-200 hover:bg-foreground/10 max-md:w-full md:max-xl:px-2"
+                    className="type-caption flex h-8 items-center justify-center gap-2 rounded-full px-3 font-semibold whitespace-nowrap text-foreground transition-colors duration-200 hover:bg-foreground/10 max-md:w-full md:max-xl:px-1.5"
                     aria-expanded={listOpen}
                     aria-controls="people-list"
                     onClick={() => (listOpen ? closeList() : openList())}
@@ -196,7 +207,7 @@ export function UniverseScreen(props: {
               id="people-list"
               data-view="dock"
               aria-label={t.listLabel}
-              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:left-0 md:w-[24rem]"
+              className="glass pointer-events-auto flex animate-rise flex-col overflow-hidden p-2 backdrop-filter-none! [--fill:97%] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[62dvh] max-md:rounded-b-none! md:absolute! md:inset-y-0 md:right-0 md:w-[19rem] xl:w-[23rem]"
             >
               <div className="flex shrink-0 items-center justify-between py-1 pr-1 pl-3.5">
                 <h2 className="type-card">{t.listTitle(listed.length)}</h2>
@@ -228,23 +239,14 @@ export function UniverseScreen(props: {
               key={open.id}
               data-view="dock"
               aria-label={open.name}
-              className="glass pointer-events-auto absolute top-0 left-0 flex max-h-full w-[24rem] animate-rise flex-col overflow-hidden backdrop-filter-none! [--fill:97%]"
+              className="glass pointer-events-auto absolute top-0 left-0 flex max-h-full w-[21rem] animate-rise xl:w-[24rem] flex-col overflow-hidden backdrop-filter-none! [--fill:97%]"
             >
-              {fromList && (
-                <button
-                  type="button"
-                  onClick={backToList}
-                  className="type-caption flex w-fit shrink-0 items-center gap-1.5 rounded-full px-4 pt-3 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:text-foreground"
-                >
-                  <ArrowLeft aria-hidden className="size-3.5" /> {t.backToList}
-                </button>
-              )}
               <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />
             </aside>
           )}
 
           {/* Under the panel when it's open, so it steps aside. */}
-          <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", (listOpen || (docked && open)) && "md:invisible")}>
+          <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", docked && open && "md:invisible")}>
             {!!first?.doors.length && <Doors doors={first.doors} />}
           </div>
 
@@ -252,7 +254,7 @@ export function UniverseScreen(props: {
               the corner the graph leaves free. */}
           <div
             data-view="overlay"
-            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto")}
+            className={cn("pointer-events-auto max-w-full space-y-2 md:w-[19rem] md:empty:w-0", !first && "md:mx-auto", listOpen && "md:mr-[20rem] xl:mr-[24rem]")}
           >
             {active.length === 0 && <Message title={t.allOff}>{t.allOffBody}</Message>}
             {failed.map((l) => (
@@ -350,12 +352,15 @@ function useView(rootRef: React.RefObject<HTMLElement | null>): View {
           .map((r) => ({ l: r.left - origin.left, r: r.right - origin.left, t: r.top - origin.top, b: r.bottom - origin.top }));
       const [area = NO_BOX] = boxes("area");
       const [controls = NO_BOX] = boxes("controls");
-      // The panel on the left (the list or a card) pushes the map right. On a phone the list is a
-      // sheet over everything, for a moment; it doesn't move the graph.
-      const left = Math.max(area.l, ...boxes("dock").filter((b) => b.r - b.l < (area.r - area.l) / 2).map((b) => b.r));
+      // The panels push the map in: the card's from the left, the list's from the right. On a phone
+      // the list is a sheet over everything, for a moment; it doesn't move the graph.
+      const middle = (area.l + area.r) / 2;
+      const docks = boxes("dock").filter((b) => b.r - b.l < (area.r - area.l) / 2);
+      const left = Math.max(area.l, ...docks.filter((b) => b.l + b.r < 2 * middle).map((b) => b.r));
+      const right = Math.min(area.r, ...docks.filter((b) => b.l + b.r >= 2 * middle).map((b) => b.l));
       const next: View = {
-        area: { ...area, l: left },
-        card: { l: left + 12, r: area.r - 12, t: controls.b + 8, b: area.b - 12 },
+        area: { ...area, l: left, r: right },
+        card: { l: left + 12, r: right - 12, t: controls.b + 8, b: area.b - 12 },
         overlays: [controls, ...boxes("overlay")],
       };
       setView((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
@@ -384,7 +389,7 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
       type="button"
       aria-pressed={props.on}
       onClick={props.onClick}
-      className="type-caption flex h-8 items-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground aria-pressed:text-foreground/90 md:max-xl:px-2"
+      className="type-caption flex h-8 items-center gap-2 rounded-full px-3 font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:bg-foreground/10 hover:text-foreground aria-pressed:text-foreground/90 md:max-xl:px-1.5"
     >
       {props.loading ? (
         <Loader2 className="size-2 shrink-0 animate-spin" style={{ color: props.color }} strokeWidth={5} />
