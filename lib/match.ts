@@ -36,20 +36,22 @@ const bag = (...parts: (string | string[] | undefined)[]) =>
 export type Candidate = { profile: Profile; score: number; reasons: string[] };
 
 /**
- * Score every profile for the given lens and return the top `limit`.
+ * Score every profile for one lens (unsorted, no limit).
  *  - other:   solved the same problem, but in a different area than the user
  *  - been:    lived a similar situation (cambios_recientes / situations_lived / history)
  *  - unusual: made unusual career changes (unusual_path_score, career_pivots)
  * Everyone gets a small bonus if a warm path (≤2 hops) exists.
  */
-export function shortlist(opts: {
+type ShortlistOpts = {
   lens: Lens;
   goal: string;
   gaps: Gap[];
   personaId?: string | null;
   exclude?: Set<string>;
   limit?: number;
-}): Candidate[] {
+};
+
+function scoreLens(opts: ShortlistOpts): Candidate[] {
   const { profiles, byId } = loadData();
   const me = opts.personaId ? profiles.get(opts.personaId) : undefined;
   const meRaw = opts.personaId ? byId.get(opts.personaId) : undefined;
@@ -97,5 +99,29 @@ export function shortlist(opts: {
     if (p.is_recruiter) score *= 0.5; // recruiters are a different product
     if (score > 0) out.push({ profile: p, score, reasons });
   }
-  return out.sort((a, b) => b.score - a.score).slice(0, opts.limit ?? 15);
+  return out;
+}
+
+const LENS_ORDER: Lens[] = ["other", "been", "unusual"];
+
+/**
+ * Top `limit` candidates for a lens. Pools are disjoint across lenses: each person is
+ * assigned to the lens where they score highest relative to that lens's best score,
+ * so the three lenses (fetched in parallel) never surface the same person.
+ */
+export function shortlist(opts: ShortlistOpts): Candidate[] {
+  const scored = Object.fromEntries(LENS_ORDER.map((l) => [l, scoreLens({ ...opts, lens: l })])) as Record<Lens, Candidate[]>;
+  const best = new Map<string, { lens: Lens; rel: number }>();
+  for (const l of LENS_ORDER) {
+    const max = Math.max(0, ...scored[l].map((c) => c.score)) || 1;
+    for (const c of scored[l]) {
+      const rel = c.score / max;
+      const cur = best.get(c.profile.id);
+      if (!cur || rel > cur.rel) best.set(c.profile.id, { lens: l, rel });
+    }
+  }
+  return scored[opts.lens]
+    .filter((c) => best.get(c.profile.id)?.lens === opts.lens)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, opts.limit ?? 15);
 }

@@ -5,6 +5,7 @@ import { DoorOpen, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { LENSES, type Lens, type Match, type MatchesResponse } from "@/lib/types";
+import { visibleMatches } from "@/lib/visible-matches";
 import { MatchCard } from "./match-card";
 
 const UniverseGraph = dynamic(() => import("./universe-graph"), {
@@ -25,16 +26,8 @@ export function UniverseScreen(props: {
   const active = LENSES.filter((l) => props.lensesOn.has(l.id));
   const first = active.map((l) => props.results[l.id]).find(Boolean) ?? Object.values(props.results).find(Boolean);
 
-  // Dedupe people who show up in more than one lens (first lens wins).
-  const seen = new Set<string>();
-  const matches: Match[] = [];
-  for (const l of active) {
-    for (const m of props.results[l.id]?.matches ?? []) {
-      if (seen.has(m.id)) continue;
-      seen.add(m.id);
-      matches.push(m);
-    }
-  }
+  // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
+  const matches = visibleMatches(active.map((l) => l.id), props.results);
   const wildcard = first?.wildcard ?? null;
   const all = wildcard ? [...matches, wildcard] : matches;
   const anyLoading = active.some((l) => props.loading.has(l.id));
