@@ -57,7 +57,8 @@ app/globals.css              design tokens: colours, type scale (type-*), glass 
 lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
                              public/space/galaxy.webp is a still of it, for loading and for computers without a fast GPU
 scripts/build-galaxy.ts      paints the galaxy's light and dust and the sky → public/space/ (only to change the look)
-lib/planet.ts                draws a person's planet, the same one in the graph, the list and the intro panel
+lib/planet.ts                draws a person's planet, the same one in the graph, the list and the draft pop-up
+lib/draft-history.ts         the draft's earlier versions, for undo (rewrites and edits by hand)
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
 lib/gap-edits.ts             the user's reworded and added gaps, applied on top of Claude's
@@ -93,6 +94,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Lens pools don't overlap**: each person goes to the lens where they score highest relative to that lens's top score, so the three parallel lens requests never return the same person.
 - **Claude sees your network** when finding gaps (contacts and who's inside your target companies), which is where the "You might be overlooking…" insight usually comes from.
 - **Intros never invent facts about the sender**: the prompt gets their real survey answers and job history, and anything offered in return must come from their P22 ("can help with").
+- **Changing a draft**: `/api/intro` takes an `instruction` (the user's own words, up to 500 characters) with `previous`, the draft on screen. It can override length, tone and language, never the facts, and is never cached. The demo has only the original and the shorter version saved; any other change calls Claude live.
 - If `data/profiles.json` is missing, `lib/data.ts` builds rough profiles from the raw rows, so a fresh clone still runs.
 - Next.js 16 was scaffolded with `cacheComponents`, which we removed: the API reads local files and doesn't need it.
 
