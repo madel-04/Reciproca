@@ -209,7 +209,7 @@
   text-transform: uppercase;
 }
 
-/* ---- Glass. One material for the header, panels and quiet buttons. ----
+/* ---- Glass. One material for panels and quiet buttons. ----
    Light comes from the top left: a sheen there, a bright top edge, and a rim that picks up
    a little colour. The rim is a ::before, so the element must be positioned. */
 @utility glass {
@@ -288,6 +288,14 @@
     border-color: var(--primary);
     background: rgb(255 255 255 / 0.14);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+  /* With no panel behind it (the Goal screen), it keeps the galaxy from showing through the text. */
+  &[data-on="sky"] {
+    background: color-mix(in srgb, color-mix(in srgb, var(--foreground) 12%, var(--background)) 78%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  &[data-on="sky"]:is(:focus-within, [data-listening]) {
+    background: color-mix(in srgb, color-mix(in srgb, var(--foreground) 15%, var(--background)) 82%, transparent);
   }
   & textarea {
     display: block;

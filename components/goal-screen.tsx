@@ -46,7 +46,7 @@ export function GoalScreen(props: {
         </div>
 
         <form
-          className="glass relative flex w-full max-w-[38rem] flex-col gap-5 p-6 pt-5 short:gap-3 short:p-5 short:pt-3.5"
+          className="flex w-full max-w-[38rem] flex-col gap-5 short:gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (props.loading) return;
@@ -72,7 +72,7 @@ export function GoalScreen(props: {
             <div className="relative">
               <label className="block">
                 <span className="type-lead mb-2 block short:mb-1.5">{t.goalLabel}</span>
-                <span className={cn("field", voice.supported && "pr-24")} data-listening={voice.active?.field === "goal" || undefined}>
+                <span className={cn("field", voice.supported && "pr-24")} data-on="sky" data-listening={voice.active?.field === "goal" || undefined}>
                   <textarea
                     ref={goalRef}
                     aria-invalid={askForGoal || undefined}
@@ -106,7 +106,7 @@ export function GoalScreen(props: {
             <div className="relative">
               <label className="block">
                 <span className="type-lead mb-2 block short:mb-1.5">{t.haveLabel}</span>
-                <span className={cn("field", voice.supported && "pr-24")} data-listening={voice.active?.field === "have" || undefined}>
+                <span className={cn("field", voice.supported && "pr-24")} data-on="sky" data-listening={voice.active?.field === "have" || undefined}>
                   <textarea
                     ref={haveRef}
                     value={props.have}
@@ -184,7 +184,7 @@ function PersonaMenu(props: { current: { id: string; label: string } | null; onP
   const t = useT().goal;
   const tr = useTr();
   return (
-    <div className="-mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 short:-mb-0.5">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:mb-1 short:mb-0">
       <span id="persona-menu-label" className="type-caption text-muted-foreground">
         {t.startAs}
       </span>
