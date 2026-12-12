@@ -32,10 +32,12 @@ export function UniverseScreen(props: {
   // 3 per lens; someone already shown under an earlier lens is replaced by that lens's next pick.
   const matches = visibleMatches(active.map((l) => l.id), props.results);
   const wildcards = wildcardsOf(first);
-  const all = props.wildcardOn ? [...matches, ...wildcards] : matches;
+  const shownWildcards = props.wildcardOn ? wildcards : [];
+  const all = [...matches, ...shownWildcards];
   const anyLoading = active.some((l) => props.loading.has(l.id));
-  // The graph keeps each lens together; the list goes from strongest to weakest, wildcards last.
-  const listed = byStrength(all);
+  // The graph keeps each lens together; the list goes from strongest to weakest. Wildcards stay
+  // last whatever their %: it's Nova's own fit, on a different scale from ours.
+  const listed = [...byStrength(matches), ...shownWildcards];
   // Lenses arrive in any order, so wait for all of them before calling anyone a top match.
   const top = topMatchIds(anyLoading ? [] : matches);
   const failed = active.filter((l) => props.errors[l.id]);

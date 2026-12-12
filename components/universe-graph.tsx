@@ -92,10 +92,10 @@ export default function UniverseGraph(props: {
     });
 
     // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
-    // farthest (lib/graph-layout.ts). Wildcards come last and sit beyond every ring, so
-    // one goes to the upper right, towards a corner of the panel, and several spread around
-    // the right side, where there is width to spare. Without any, the first match starts
-    // half a step from the top.
+    // farthest (lib/graph-layout.ts). Live Nova wildcards sit by their Nova fit like
+    // everyone else; mock ones, with no fit, on the outer edge. Wildcards come last: one
+    // goes to the upper right and several spread around the right side, where there is
+    // width to spare. Without any, the first match starts half a step from the top.
     const n = props.matches.length;
     const step = (2 * Math.PI) / Math.max(n, 1);
     const wild = props.matches.filter((m) => m.lens === "wildcard").length;
@@ -121,9 +121,10 @@ export default function UniverseGraph(props: {
         links.push({ source: hops[1].id, target: `m:${m.id}`, color: hexA(color, 0.85), width: 1.8, dashed: false, matchId: m.id });
       } else if (hops.length === 2) {
         links.push({ source: "me", target: `m:${m.id}`, color: hexA(color, 0.85), width: 1.8, dashed: false, matchId: m.id });
-      } else {
+      } else if (m.source !== "nova") {
         links.push({ source: "me", target: `m:${m.id}`, color: hexA("#F4F8FF", 0.24), width: 1, dashed: true, matchId: m.id });
       }
+      // Nova people get no line at all: nobody in your network leads to them (#46).
     });
     const onPath = new Set(links.filter((l) => l.matchId).map((l) => l.source));
     // Ring labels run between the last match and the first, so they never land on a node.

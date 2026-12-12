@@ -28,7 +28,7 @@ export const TOP_MIN_SCORE = 0.5;
 
 /**
  * Strongest first: by match %, then by the warmer path to reach them. Anyone still tied keeps
- * the order they came in, and people without a score (wildcards) go last.
+ * the order they came in, and people without a score go last.
  */
 export function byStrength(matches: Match[]): Match[] {
   // Compared as the whole % on screen, so two people who both read "82%" count as a tie.
@@ -36,7 +36,10 @@ export function byStrength(matches: Match[]): Match[] {
   return [...matches].sort((a, b) => pct(b) - pct(a) || (b.warmPath?.score ?? 0) - (a.warmPath?.score ?? 0));
 }
 
-/** The ids of the people to contact first. The graph and the list both highlight exactly these. */
+/**
+ * The ids of the people to contact first. The graph and the list both highlight exactly these.
+ * Wildcards are left out: their score is Nova's own fit, which can't be compared with ours.
+ */
 export function topMatchIds(matches: Match[]): Set<string> {
   const good = matches.filter((m) => m.lens !== "wildcard" && (m.score ?? 0) >= TOP_MIN_SCORE);
   return new Set(byStrength(good).slice(0, TOP_MATCHES).map((m) => m.id));
