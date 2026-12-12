@@ -5,7 +5,7 @@ import { api } from "@/lib/api-client";
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
-import type { DemoBundle, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
+import type { DemoBundle, Gap, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
 import { GapsScreen } from "./gaps-screen";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
@@ -71,16 +71,31 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     setDemo(null);
     setGapsError(null);
     setGapsLoading(true);
-    setStep("gaps"); // wait on the Gaps screen, where the loading copy says what is happening
+    setStep("gaps"); // each gap takes the place of a skeleton there as it arrives
+    const id = runId.current;
+    const arrived = new Set<string>();
+    /** Every gap starts selected, but only once: they may have dropped one while the rest were on their way. */
+    const select = (found: Gap[]) => {
+      const added = found.map((g) => g.id).filter((gapId) => !arrived.has(gapId));
+      added.forEach((gapId) => arrived.add(gapId));
+      setSelected((s) => new Set([...s, ...added]));
+    };
     try {
-      const data = await api.gaps({ goal, have, personaId: persona?.id ?? null });
+      const data = await api.gaps({ goal, have, personaId: persona?.id ?? null }, (gap) => {
+        if (id !== runId.current) return;
+        setGaps((g) => ({ gaps: [...(g?.gaps ?? []), gap], overlooked: "" }));
+        select([gap]);
+      });
+      if (id !== runId.current) return;
       setGaps(data);
-      setSelected(new Set(data.gaps.map((g) => g.id)));
-    } catch (e) {
-      setGapsError((e as Error).message);
-      setStep("goal"); // the Goal screen shows the error and keeps what they wrote
-    } finally {
+      select(data.gaps);
       setGapsLoading(false);
+    } catch (e) {
+      if (id !== runId.current) return;
+      resetDownstream(); // half an answer is no answer
+      setGapsError((e as Error).message);
+      setGapsLoading(false);
+      setStep("goal"); // it shows the error, and keeps what they wrote
     }
   };
 
@@ -100,10 +115,10 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       await wait(600); // a beat of "thinking" so the demo reads naturally
       setGaps(bundle.gaps);
       setSelected(new Set(bundle.gaps.gaps.map((g) => g.id)));
+      setGapsLoading(false); // not in finally: if the bundle fails to load, a search may still be streaming
     } catch (e) {
       setGapsError((e as Error).message);
     } finally {
-      setGapsLoading(false);
       setDemoLoading(false);
     }
   };
