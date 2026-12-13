@@ -2,6 +2,7 @@
 // gitignored). Not the evidence database (lib/db): that one is rebuilt from the kit, and these are
 // people's own accounts. Every function takes the db, so the tests use one in memory.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
@@ -11,7 +12,13 @@ import type { ProfileInput } from "./validation";
 
 export type AccountsDb = DatabaseSync;
 
-export const ACCOUNTS_DB_PATH = process.env.ACCOUNTS_DB_PATH ?? path.join(PROJECT_ROOT, "data", "accounts.db");
+// On Vercel the code's folder is read-only: the temp folder is the only place a file can be
+// written. It is wiped when the server instance stops and isn't shared between instances, so
+// accounts there are for trying the feature out, not for keeping. Lasting accounts on Vercel
+// need a hosted database.
+export const ACCOUNTS_DB_PATH =
+  process.env.ACCOUNTS_DB_PATH ??
+  (process.env.VERCEL ? path.join(os.tmpdir(), "accounts.db") : path.join(PROJECT_ROOT, "data", "accounts.db"));
 
 /** How long a log-in lasts. */
 export const SESSION_DAYS = 30;
