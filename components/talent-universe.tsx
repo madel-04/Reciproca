@@ -119,12 +119,20 @@ export function TalentUniverse({
   // ---- Step 2 → 3
   const submitGoal = async () => {
     resetDownstream();
-    setDemo(null);
     setPersona(searchAs);
     setGapsError(null);
     setGapsLoading(true);
     goStep("gaps"); // each gap takes the place of a skeleton there as it arrives
     const id = runId.current;
+    // A demo persona's answers, as filled in: its precomputed gaps, after a beat of "thinking".
+    if (demo) {
+      await wait(600);
+      if (id !== runId.current) return;
+      setGaps(demo.gaps);
+      setSelected(new Set(demo.gaps.gaps.map((g) => g.id)));
+      setGapsLoading(false);
+      return;
+    }
     const arrived = new Set<string>();
     /** Every gap starts selected, but only once: they may have dropped one while the rest were on their way. */
     const select = (found: Gap[]) => {
@@ -151,8 +159,12 @@ export function TalentUniverse({
     }
   };
 
-  /** Load a precomputed demo bundle: the default persona when no id is given, or one picked in the header menu. */
-  const startDemo = async (personaId?: string) => {
+  /**
+   * Load a precomputed demo bundle: the default persona when no id is given, or one picked in the header menu.
+   * It fills in the persona's answers on the first question and waits for Continue, so every step shows;
+   * `skipQuestions` goes straight to the gaps (from an error, once they've already answered).
+   */
+  const startDemo = async (personaId?: string, opts?: { skipQuestions?: boolean }) => {
     setDemoLoading(true);
     try {
       const bundle = await api.demo(personaId);
@@ -162,6 +174,11 @@ export function TalentUniverse({
       setFiles([]);
       setPersona({ id: bundle.personaId, label: (exampleFor(bundle.personaId)?.label ?? bundle.personaId).split(" · ")[0] });
       setGapsError(null);
+      setGapsLoading(false); // a search still on its way is dropped by resetDownstream
+      if (!opts?.skipQuestions) {
+        goStep("goal", { replace: step === "goal" });
+        return;
+      }
       goStep("gaps");
       setGapsLoading(true);
       await wait(600); // a beat of "thinking" so the demo reads naturally
@@ -431,11 +448,25 @@ export function TalentUniverse({
             myProfile={myProfile}
             loading={gapsLoading}
             error={gapsError}
-            onGoal={setGoal}
-            onHave={setHave}
-            onFiles={setFiles}
+            // The demo's gaps were found for its own answers: once they change them, search for real.
+            onGoal={(v) => {
+              setGoal(v);
+              setDemo(null);
+            }}
+            onHave={(v) => {
+              setHave(v);
+              setDemo(null);
+            }}
+            onFiles={(f) => {
+              setFiles(f);
+              setDemo(null);
+            }}
             onExample={pickExample}
-            onClearPersona={() => setPersona(null)}
+            // Without the person, the demo's gaps, which quote their survey, go too.
+            onClearPersona={() => {
+              setPersona(null);
+              setDemo(null);
+            }}
             onNext={() => {
               setGapsError(null);
               // With a goal of their own, the example's background isn't theirs either.
@@ -445,7 +476,7 @@ export function TalentUniverse({
             onBack={() => goStep("goal")}
             // The browser's Forward button can bring them here after deleting their goal.
             onSubmit={() => (goal.trim() ? submitGoal() : goStep("goal"))}
-            onDemo={() => startDemo()}
+            onDemo={() => startDemo(undefined, { skipQuestions: true })}
           />
         )}
         {step === "gaps" && (
