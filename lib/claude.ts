@@ -44,14 +44,24 @@ export async function askJSON<S extends z.ZodType>(
   return res.parsed_output as z.infer<S>;
 }
 
+/** The message's content: the PDFs (base64) first, as Claude reads them best, then the text. */
+export function withDocuments(user: string, documents: string[] = []): string | Anthropic.Beta.BetaContentBlockParam[] {
+  if (!documents.length) return user;
+  return [
+    ...documents.map((data) => ({ type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } })),
+    { type: "text", text: user },
+  ];
+}
+
 /**
  * Like askJSON, but streamed: `onText` gets the JSON written so far after every chunk, so
  * callers can act on parts of the answer (e.g. each finished gap) before it is complete.
  * The return value is the final, schema-checked answer.
+ * `documents`: PDFs in base64, which Claude reads before `user`.
  */
 export async function streamJSON<S extends z.ZodType>(
   schema: S,
-  opts: { system: string; user: string; maxTokens?: number; onText: (snapshot: string) => void },
+  opts: { system: string; user: string; documents?: string[]; maxTokens?: number; onText: (snapshot: string) => void },
 ): Promise<z.infer<S>> {
   const stream = claude().beta.messages.stream({
     ...FALLBACK(),
@@ -59,7 +69,7 @@ export async function streamJSON<S extends z.ZodType>(
     max_tokens: opts.maxTokens ?? 8000,
     output_config: { effort: EFFORT, format: betaZodOutputFormat(schema) },
     system: opts.system,
-    messages: [{ role: "user", content: opts.user }],
+    messages: [{ role: "user", content: withDocuments(opts.user, opts.documents) }],
   });
   stream.on("text", (_delta, snapshot) => opts.onText(snapshot));
   const res = await stream.finalMessage();
