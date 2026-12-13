@@ -49,7 +49,7 @@ type GNode = {
   fy: number;
   ringed?: boolean;
   top?: boolean; // one of the strongest matches: larger, with a glow
-  matchId?: string;
+  person?: string; // whose card a click opens: everyone but you
   pct?: string | null; // "82%" for matches with a score
   leads?: boolean; // your contacts: they can introduce you to a match
 };
@@ -137,7 +137,7 @@ export default function UniverseGraph(props: {
   loading: boolean; // more people may be on their way
   open: string | null; // whose card is open
   card: React.ReactNode;
-  onSelect: (matchId: string | null) => void; // null: clicked empty space
+  onSelect: (id: string | null) => void; // null: clicked empty space
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods<NodeObject<GNode>, LinkObject<GNode, GLink>> | undefined>(undefined);
@@ -176,7 +176,7 @@ export default function UniverseGraph(props: {
     const ties = new Map<string, GLink>();
 
     props.contacts.forEach((c, i) => {
-      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 4.5 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
+      const node: GNode = { id: c.id, name: c.name, kind: "contact", person: c.id, group: "contact", color: CONTACT_COLOR, r: 4.5 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
       nodes.push(node);
       contacts.set(c.id, node);
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
@@ -208,7 +208,7 @@ export default function UniverseGraph(props: {
         r: (m.lens === "wildcard" ? 20 : top ? 19 : 13) * planet,
         top,
         ringed: m.lens === "wildcard",
-        matchId: m.id,
+        person: m.id,
         pct: matchPercent(m.score),
         ...fliesTo(polar(i, n, matchRadius(m.score), offset)),
       };
@@ -342,7 +342,7 @@ export default function UniverseGraph(props: {
 
   const cardRef = useRef<HTMLDivElement>(null);
   const cardSide = useRef<{ id: string; side: Side } | null>(null);
-  const openNode: NodeObject<GNode> | undefined = props.open ? data.nodes.find((n) => n.matchId === props.open) : undefined;
+  const openNode: NodeObject<GNode> | undefined = props.open ? data.nodes.find((n) => n.person === props.open) : undefined;
   /** Keeps the open card next to its planet, wherever the camera goes. */
   const moveCard = () => {
     const el = cardRef.current;
@@ -400,8 +400,8 @@ export default function UniverseGraph(props: {
     }
     return nearest?.node ?? null;
   };
-  /** Only the matches have a card to open. */
-  const personAt = (e: { clientX: number; clientY: number }) => nodeAt(e, (n) => !!n.matchId)?.matchId ?? null;
+  /** Everyone but you has a card to open. */
+  const personAt = (e: { clientX: number; clientY: number }) => nodeAt(e, (n) => !!n.person)?.person ?? null;
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
@@ -416,11 +416,10 @@ export default function UniverseGraph(props: {
    * contact and everyone they lead to. Null: nobody in particular.
    */
   const lit = useMemo(() => {
-    if (!props.highlight && pointedAt?.leads) {
-      return new Set([pointedAt.id, ...data.links.filter((l) => l.matchId && l.source === pointedAt).map((l) => l.target.id)]);
-    }
-    const id = props.highlight ?? pointedAt?.matchId ?? props.open;
+    const id = props.highlight ?? pointedAt?.person ?? props.open;
     if (!id) return null;
+    const contact = data.nodes.find((n) => n.kind === "contact" && n.person === id);
+    if (contact) return new Set([contact.id, ...data.links.filter((l) => l.matchId && l.source === contact).map((l) => l.target.id)]);
     const via = data.links.find((l) => l.matchId === id && l.source.kind === "contact")?.source.id;
     return new Set([`m:${id}`, ...(via ? [via] : [])]);
   }, [data, props.highlight, props.open, pointedAt]);
@@ -478,7 +477,7 @@ export default function UniverseGraph(props: {
     const via = l.source.kind === "contact" ? l.source : undefined;
     const viaFlight = via && flights.get(via.id);
     const { out } = progress(l.target.id);
-    const chosen = !!lit?.has(l.target.id) && (l.kind !== "tie" || !!l.leads);
+    const chosen = !!lit?.has(l.target.id);
     // Whoever is pointed at keeps their whole path; everything else steps back.
     const strength = !lit ? 1 : chosen ? 1.5 : 0.22;
     const at = (n: GNode) => ({ x: n.fx, y: n.fy });
@@ -521,7 +520,7 @@ export default function UniverseGraph(props: {
       onPointerMove={(e) => {
         // A finger doesn't point at anyone, and the open card isn't part of the graph.
         if (e.pointerType !== "mouse" || e.buttons) return;
-        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.matchId || !!n.leads)?.id ?? null) : null);
+        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.person)?.id ?? null) : null);
       }}
       onPointerLeave={() => setHovered(null)}
     >
@@ -541,7 +540,7 @@ export default function UniverseGraph(props: {
         onBackgroundClick={(e) => props.onSelect(personAt(e))}
         onNodeClick={(n, e) => {
           const id = personAt(e);
-          if (id || n.matchId) props.onSelect(id); // your contacts have no card, and don't close one
+          if (id || n.person) props.onSelect(id); // you have no card, and don't close one
         }}
         onRenderFramePre={(ctx, scale) => {
           moveEveryone();
@@ -710,7 +709,7 @@ const TWO_LINES = 33;
 
 /**
  * Someone you already know: a small light like yours, not a planet. Those who can introduce
- * you to a match are brighter and have a ring.
+ * you to a match are brighter and have a ring, and so does whoever is pointed at or open.
  */
 function drawContact(ctx: CanvasRenderingContext2D, scale: number, { x, y, r }: { x: number; y: number; r: number }, out: number, alpha: number, leads: boolean, focus: boolean) {
   const reach = r * (leads ? 3.4 : 2.6);
@@ -725,7 +724,7 @@ function drawContact(ctx: CanvasRenderingContext2D, scale: number, { x, y, r }: 
   ctx.beginPath();
   ctx.arc(x, y, reach, 0, 2 * Math.PI);
   ctx.fill();
-  if (leads) {
+  if (leads || focus) {
     ctx.beginPath();
     ctx.arc(x, y, r + 3 / scale, 0, 2 * Math.PI);
     ctx.lineWidth = (focus ? 2 : 1.5) / scale;
