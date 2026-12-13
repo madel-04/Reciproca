@@ -113,6 +113,16 @@ const en = {
     whyReply: "Why they might reply",
     offer: "What you can offer",
   },
+  contact: {
+    known: "How you know each other",
+    howClose: "Closeness",
+    /** By the survey's own words (`cercania`). */
+    closeness: { Fuerte: "Close", Media: "Fairly close", "Débil": "Not very close" } as Record<string, string>,
+    leadsTo: "Can introduce you to",
+    leadsNowhere: "Leads to nobody on the map for this goal.",
+    worksThere: "Works there now",
+    workedThere: "Used to work there",
+  },
   intro: {
     shorter: "Shorter",
     warmer: "Warmer",
@@ -280,6 +290,15 @@ const es: Messages = {
     whyReply: "Por qué podría responderte",
     offer: "Lo que puedes ofrecer",
   },
+  contact: {
+    known: "De qué os conocéis",
+    howClose: "Cercanía",
+    closeness: { Fuerte: "Mucha", Media: "Media", "Débil": "Poca" },
+    leadsTo: "Te puede presentar a",
+    leadsNowhere: "No lleva a nadie del mapa para este objetivo.",
+    worksThere: "Trabaja allí ahora",
+    workedThere: "Trabajó allí",
+  },
   intro: {
     shorter: "Más corto",
     warmer: "Más cercano",
@@ -444,6 +463,15 @@ const ca: Messages = {
     viaNova: "via Nova",
     whyReply: "Per què et podria respondre",
     offer: "El que pots oferir",
+  },
+  contact: {
+    known: "De què us coneixeu",
+    howClose: "Proximitat",
+    closeness: { Fuerte: "Molta", Media: "Mitjana", "Débil": "Poca" },
+    leadsTo: "Et pot presentar a",
+    leadsNowhere: "No porta a ningú del mapa per a aquest objectiu.",
+    worksThere: "Hi treballa ara",
+    workedThere: "Hi havia treballat",
   },
   intro: {
     shorter: "Més curt",
@@ -610,6 +638,15 @@ const it: Messages = {
     whyReply: "Perché potrebbe risponderti",
     offer: "Cosa puoi offrire",
   },
+  contact: {
+    known: "Come vi conoscete",
+    howClose: "Vicinanza",
+    closeness: { Fuerte: "Molta", Media: "Media", "Débil": "Poca" },
+    leadsTo: "Può presentarti a",
+    leadsNowhere: "Non porta a nessuno sulla mappa per questo obiettivo.",
+    worksThere: "Ci lavora ora",
+    workedThere: "Ci lavorava",
+  },
   intro: {
     shorter: "Più breve",
     warmer: "Più caloroso",
@@ -775,6 +812,15 @@ const fr: Messages = {
     whyReply: "Pourquoi on te répondrait",
     offer: "Ce que tu peux offrir",
   },
+  contact: {
+    known: "Comment vous vous connaissez",
+    howClose: "Proximité",
+    closeness: { Fuerte: "Forte", Media: "Moyenne", "Débil": "Faible" },
+    leadsTo: "Peut te présenter à",
+    leadsNowhere: "Ne mène à personne sur la carte pour cet objectif.",
+    worksThere: "Y travaille actuellement",
+    workedThere: "Y a travaillé",
+  },
   intro: {
     shorter: "Plus court",
     warmer: "Plus chaleureux",
@@ -939,6 +985,15 @@ const pt: Messages = {
     viaNova: "via Nova",
     whyReply: "Porque te pode responder",
     offer: "O que podes oferecer",
+  },
+  contact: {
+    known: "De onde se conhecem",
+    howClose: "Proximidade",
+    closeness: { Fuerte: "Muita", Media: "Média", "Débil": "Pouca" },
+    leadsTo: "Pode apresentar-te a",
+    leadsNowhere: "Não leva a ninguém no mapa para este objetivo.",
+    worksThere: "Trabalha lá agora",
+    workedThere: "Trabalhou lá",
   },
   intro: {
     shorter: "Mais curto",

@@ -154,6 +154,7 @@ export function contactsOf(id: string): Contact[] {
       role: profiles.get(e.to)?.role ?? "",
       cercania: e.rel.cercania,
       confianza: e.rel.confianza_para_pedir_ayuda,
+      label: hopLabel(e.rel),
       ...(isDormant(e.rel) ? { dormant: true } : {}),
     }));
 }
