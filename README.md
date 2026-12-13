@@ -33,13 +33,17 @@ npm run build-sky           # repaint the sky behind every screen (a second, no 
 
 Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
 
+### Accounts and profiles
+
+`/signup`, `/login` and `/profile`: email and password accounts, each with a profile (name, city, role, sector, about, skills, what they can offer, goals, LinkedIn). A profile can be filled in from one of the "Start as a real person" people. On the profile you can attach a CV (one PDF, up to 3 MB, checked by its contents; uploaded, downloaded and removed through `/profile/cv`). Claude then reads it (`/profile/cv/fields`, `lib/accounts/cv-reader.ts`) and the profile is completed and saved: empty fields take the CV's answer, lists gain what's new, nothing already written is overwritten. When logged in, "Use my profile" on the Goal and Background steps puts the profile's goals, or its role, about, skills and offers, into the box. You can also change your password (this logs out every other device). Nothing to set up: they live in `data/accounts.db` (SQLite, gitignored, created on first use; `ACCOUNTS_DB_PATH` moves it). On Vercel, where the code's folder is read-only, it goes in the temp folder instead: accounts work there but don't last (each server instance has its own, wiped when it stops), so lasting accounts on Vercel need a hosted database. If the db can't be opened at all, everyone is treated as logged out and the rest of the site works as before. Passwords are hashed with scrypt; the session cookie holds a random token and the db keeps only its SHA-256. Code: `lib/accounts/` and `components/account/`.
+
 ## How it works
 
 | Step | Screen | API | What happens |
 |---|---|---|---|
 | 1 | Goal | — | One question: what they want to achieve. A menu of real personas from the kit fills in both questions and attaches their `personaId`. |
 | 2 | Background | — | The other question: what they already have. Sending it starts the search. |
-| 3 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
+| 3 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. So do the PDFs attached on the Background step (a CV, a portfolio). The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
 | 4 | Universe | `POST /api/matches` (once per lens) | `lib/match.ts` scores all 200 profiles and gives each person to exactly one lens. Claude ranks the lens's top 40 (told who is reachable through a mutual contact), returns up to 5 with a one-sentence "why", and may return fewer if the rest are weak. `lib/graph.ts` adds warm paths and the Nova stub adds 1 wildcard. The screen shows 3 per lens. |
 | — | Intro panel | `POST /api/intro` | Message of 60 words or fewer to the middle contact asking for an intro, or straight to the person if there's no path. Uses the target's and the go-between's P25 ("what makes you reply"). "Make it shorter" rewrites the current draft. |
 
@@ -53,7 +57,7 @@ Lenses:
 
 ```
 app/page.tsx                 → components/talent-universe.tsx (state for the 3-step flow + demo mode)
-components/                  goal-screen, voice-input, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
+components/                  goal-screen, voice-input, attach-files, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, contact-card, intro-panel
                              shared: space-backdrop (the camera move between steps), planet, brand (logo), notice (empty/error states)
 app/globals.css              design tokens: colours, type scale (type-*), glass material, motion
 lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
@@ -67,6 +71,7 @@ lib/draft-history.ts         the draft's earlier versions, for undo (rewrites an
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
 lib/gap-edits.ts             the user's reworded and added gaps, applied on top of Claude's
+lib/attachments.ts           attached PDFs: the limits, checked in the browser and on the server
 lib/dictation.ts             voice input: the browser's speech recogniser, used by components/voice-input.tsx
 lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText
 lib/data.ts                  loads the kit JSON + profiles.json (heuristic fallback profiles if missing)
@@ -87,6 +92,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **`/api/gaps` streams** one JSON line per gap (`lib/gap-stream.ts` picks the finished ones out of Claude's half-written answer). The Gaps screen opens at once and each gap replaces a skeleton as it arrives; they can already be dropped or reworded, but adding one and moving on wait for the full answer. If it fails halfway, the gaps are discarded and the Background screen shows the error.
 - **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
 - **Voice input uses the browser's recogniser** (Chrome and Edge; the button is hidden elsewhere): no API key and no backend, but it needs internet, because the browser sends the audio to its maker's speech service. The microphone turns itself off after 15 seconds without a word.
+- **Attached PDFs are never stored.** Up to 3, and 3 MB in total, because Vercel refuses requests over about 4.5 MB. They go to Claude with the gaps request as document blocks. Only their hashes enter the cache key, and those gaps (and their translations) are cached in memory, never on disk, as they can quote a CV. What comes after, like the matches for those gaps, is cached as usual.
 - **Rewording a gap drops its "why"**, which explained the old title and would still steer the matching. Added gaps are sent as type `people`. In the demo, a reworded or added gap switches the matches from the precomputed bundle to a live search.
 - **All four lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
 - **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
@@ -95,10 +101,10 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **The galaxy turns into your connections** (#69). Going into Universe, the camera rises until it looks straight down on the galaxy, centred where the graph puts "You". Then some of its stars, each in the colour of its lens, travel to their place and grow into your contacts and matches, with their lines, while the rest fades. The graph directs it through `lib/galaxy-stage.ts`, and both read the same crowd (`lib/crowd.ts`), so they are the same stars in the same spots. If lenses are still loading, a faint galaxy stays for the rest to come from.
 - **Stars and constellations fill the sky the graph leaves free.** Small stars are scattered over the whole background, dimmer behind the graph. The smaller the graph, when zooming out or on a wide window, the more of them light up around it. They are real ones (`lib/constellations.ts`), pale and without names, so nobody takes their stars for people, and they keep clear of the graph and of anything lying over it.
 - **Only warm paths carry light.** A path through a contact is a glowing curve from your colour to the lens's, with light travelling from you to the match. Someone with no path gets a thin dashed line that only breathes, so even a screen with one path isn't still and it's clear why a path matters. Nova people have no line. Pointing at someone, on the graph or in the list, lights up their whole path and dims the rest. The graph therefore draws all the time, except with reduced motion, where everything is in place at once and still.
-- **Your contacts aren't planets.** They are small lights in your colour, inside a lit disc that the lens bar names as your network. Those who can introduce you to a match are bigger and have a ring; pointing at one lights up everyone they lead to. As grey planets, they looked like weaker matches.
+- **Your contacts aren't planets.** They are small lights in your colour, inside a lit disc that the lens bar names as your network. Those who can introduce you to a match are bigger and have a ring; pointing at one lights up everyone they lead to. Clicking any of them, or choosing them under "Your network" in the list, opens their card: how you know each other, how close you are, who on the map they can introduce you to, and the target companies they are a door into (`lib/introductions.ts`). As grey planets, they looked like weaker matches.
 - **The background is people, not space**: the galaxy is a crowd on clean orbits around "You", in the lens colours, with lines between those who are near each other. It replaced a realistic spiral, which looked good but made us look like a space website (#73).
 - **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
-- **Top matches** are the 3 strongest people on screen, by match %, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their %, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
+- **Top matches** are the 3 strongest people on screen, by match strength, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their strength, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
 - **Intro language** follows the sender's `idioma_respuesta` (Spanish for most personas), since recipients are people in Spain. The UI is in English.
 - **Matches work without an API key**: the heuristic order is used and "why" falls back to the profile summary. Gaps and intros need the key and return a clear 503 otherwise.
 - **Lens pools don't overlap**: each person goes to the lens where they score highest relative to that lens's top score, so the three parallel lens requests never return the same person.

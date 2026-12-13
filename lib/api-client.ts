@@ -1,16 +1,28 @@
 // Browser-side fetch helpers for the API routes.
+import { isFileErrorCode, type FileErrorCode } from "./attachments";
 import type { SiteLang } from "./site-language";
 import type { DemoBundle, Gap, GapsResponse, Lens, MatchesResponse } from "./types";
 
 /** Open the app with ?fresh=1 to make every API call skip the server cache (lib/cache.ts). */
 const fresh = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fresh");
 
+/** The server turned down the attached files; `code` says why, for the page to say in its language. */
+export class FilesError extends Error {
+  constructor(
+    message: string,
+    readonly code: FileErrorCode,
+  ) {
+    super(message);
+  }
+}
+const toError = (message: string, code: unknown) => (isFileErrorCode(code) ? new FilesError(message, code) : new Error(message));
+
 async function send(url: string, body: unknown): Promise<Response> {
   try {
     return await fetch(fresh() ? `${url}?fresh=1` : url, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      // A form sets its own content type.
+      ...(body instanceof FormData ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     });
   } catch {
     // The browser only says "Failed to fetch".
@@ -29,7 +41,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 export type GapsEvent =
   | { type: "gap"; gap: Gap }
   | { type: "done"; value: GapsResponse; cache?: string }
-  | { type: "error"; error: string; status?: number };
+  | { type: "error"; error: string; status?: number; code?: string };
 
 /**
  * Read the /api/gaps stream (newline-delimited JSON): `onGap` gets each gap as it arrives,
@@ -44,7 +56,7 @@ export async function readGapsStream(res: Response, onGap?: (gap: Gap) => void):
     if (!line.trim()) return undefined;
     const event = JSON.parse(line) as GapsEvent;
     if (event.type === "gap") onGap?.(event.gap);
-    else if (event.type === "error") throw new Error(event.error);
+    else if (event.type === "error") throw toError(event.error, event.code);
     else if (event.type === "done") return event.value;
     return undefined;
   };
@@ -66,12 +78,26 @@ export async function readGapsStream(res: Response, onGap?: (gap: Gap) => void):
 }
 
 export const api = {
-  /** The gaps; pass `onGap` to get each one as soon as it is written (#18). */
-  gaps: async (body: { goal: string; have: string; personaId?: string | null }, onGap?: (gap: Gap) => void): Promise<GapsResponse> => {
-    const res = await send("/api/gaps", body);
+  /** The gaps; pass `onGap` to get each one as soon as it is written (#18). `files`: PDFs they attached. */
+  gaps: async (
+    { files = [], ...body }: { goal: string; have: string; personaId?: string | null; files?: File[] },
+    onGap?: (gap: Gap) => void,
+  ): Promise<GapsResponse> => {
+    let payload: object = body;
+    if (files.length) {
+      const form = new FormData();
+      form.set("goal", body.goal);
+      form.set("have", body.have);
+      if (body.personaId) form.set("personaId", body.personaId);
+      files.forEach((f) => form.append("files", f));
+      payload = form;
+    }
+    const res = await send("/api/gaps", payload);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(data.error ?? `Request failed (${res.status})`);
+      // Vercel's own "too large" answer isn't JSON.
+      const code = data.code ?? (files.length && res.status === 413 ? "files-total" : undefined);
+      throw toError(data.error ?? `Request failed (${res.status})`, code);
     }
     return readGapsStream(res, onGap);
   },
