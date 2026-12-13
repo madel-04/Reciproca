@@ -10,8 +10,6 @@ import {
   MATCH_RADIUS_MIN,
   UNSCORED_RADIUS,
   fitView,
-  guideLabels,
-  placeGuideLabel,
   matchPercent,
   matchRadius,
   placeCard,
@@ -23,24 +21,6 @@ import {
   type ToLabel,
 } from "@/lib/graph-layout";
 import { matchStrengths, type Candidate } from "@/lib/match";
-
-describe("ring labels", () => {
-  it("names every ring when there is room, and fewer the tighter it gets", () => {
-    expect(guideLabels(1)).toEqual([100, 90, 80, 70, 60, 50, 25]);
-    expect(guideLabels(0.6)).toEqual([100, 80, 60, 25]);
-    expect(guideLabels(0.3)).toEqual([100, 50]);
-  });
-
-  it("slides along the ring past a name, and gives up when there is no room", () => {
-    const free = placeGuideLabel(200, 0, [])!;
-    expect([free.x, free.y]).toEqual([200, 0]);
-    const name: Box = { l: 170, r: 230, t: -20, b: 20 };
-    const moved = placeGuideLabel(200, 0, [name])!;
-    expect(touch(moved.box, name)).toBe(false);
-    expect(Math.hypot(moved.x, moved.y)).toBeCloseTo(200);
-    expect(placeGuideLabel(200, 0, [{ l: -500, r: 500, t: -500, b: 500 }])).toBeNull();
-  });
-});
 
 describe("matchRadius", () => {
   it("puts a 100% match closest and a 0% match farthest", () => {

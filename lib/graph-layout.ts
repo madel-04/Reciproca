@@ -16,28 +16,14 @@ export const MATCH_RADIUS_MAX = 400;
  * Nova's fit as their score, so they sit on the rings like everyone else.
  */
 export const UNSCORED_RADIUS = MATCH_RADIUS_MAX;
-/**
- * Guide rings drawn behind the graph so distances can be read as percentages. Nearly everyone
- * is over 50%, so there they come every 10%.
- */
-export const GUIDE_PERCENTS = [100, 90, 80, 70, 60, 50, 25] as const;
-/** The two that are drawn stronger: the best there is, and halfway. */
-export const MAIN_GUIDES: readonly number[] = [100, 50];
+/** Guide rings drawn behind the graph so distances can be read as percentages. */
+export const GUIDE_PERCENTS = [100, 75, 50, 25] as const;
 
 /** Distance from "You" for a match strength in [0, 1] (values outside are clamped). */
 export function matchRadius(score: number | null | undefined): number {
   if (score == null || Number.isNaN(score)) return UNSCORED_RADIUS;
   const s = Math.min(1, Math.max(0, score));
   return MATCH_RADIUS_MIN + (1 - s) * (MATCH_RADIUS_MAX - MATCH_RADIUS_MIN);
-}
-
-/** Least space between two ring labels, centre to centre, in screen pixels. */
-const GUIDE_LABEL_STEP = 20;
-/** The rings that get a label at this zoom: all of them, or fewer where they are too close together to read. */
-export function guideLabels(scale: number): number[] {
-  const room = (percents: number[]) =>
-    percents.every((p, i) => i === 0 || (matchRadius(p / 100) - matchRadius(percents[i - 1] / 100)) * scale >= GUIDE_LABEL_STEP);
-  return [[...GUIDE_PERCENTS], [100, 80, 60, 25]].find(room) ?? [...MAIN_GUIDES];
 }
 
 /** "82%" for display; null when there is no score. */
@@ -227,26 +213,4 @@ export function placeLabels(nodes: ToLabel[], panel: Box, focus: string[] = [], 
     placed.set(n.id, spot);
   }
   return placed;
-}
-
-/** Half the size of a ring label, with some air around it. */
-const GUIDE_LABEL = { w: 16, h: 8 };
-/** How far a ring label may slide along its ring, in radians. */
-const GUIDE_SLIDE = 0.8;
-
-/**
- * Where a ring's label goes: at `angle`, or sliding along the ring to the nearest place where it
- * touches nothing in `taken` (names and planets come first). Null when there is none. In screen pixels.
- */
-export function placeGuideLabel(radius: number, angle: number, taken: Box[]): { x: number; y: number; box: Box } | null {
-  const step = 6 / radius;
-  for (let i = 0; i * step <= GUIDE_SLIDE; i++) {
-    for (const a of i ? [angle + i * step, angle - i * step] : [angle]) {
-      const x = Math.cos(a) * radius;
-      const y = Math.sin(a) * radius;
-      const box = { l: x - GUIDE_LABEL.w, r: x + GUIDE_LABEL.w, t: y - GUIDE_LABEL.h, b: y + GUIDE_LABEL.h };
-      if (!taken.some((t) => touch(t, box))) return { x, y, box };
-    }
-  }
-  return null;
 }
