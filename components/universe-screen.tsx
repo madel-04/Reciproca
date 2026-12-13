@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { ChevronLeft, ChevronRight, List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { splitByNamed } from "@/lib/company-names";
 import type { Box, View } from "@/lib/graph-layout";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,8 @@ import { Notice } from "./notice";
 const UniverseGraph = dynamic(() => import("./universe-graph"), { ssr: false });
 
 export function UniverseScreen(props: {
+  /** What they wrote in Goal and Background: the doors box only calls "yours" the companies named there. */
+  written: string;
   lensesOn: Set<Lens>;
   results: Partial<Record<Lens, MatchesResponse>>;
   loading: Set<Lens>;
@@ -247,7 +250,7 @@ export function UniverseScreen(props: {
 
           {/* Under the panel when it's open, so it steps aside. */}
           <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", docked && open && "md:invisible")}>
-            {!!first?.doors.length && <Doors doors={first.doors} />}
+            {!!first?.doors.length && <Doors doors={first.doors} written={props.written} />}
           </div>
 
           {/* What isn't there yet, or couldn't be: in the middle while there is nobody to see, then in
@@ -404,24 +407,36 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
   );
 }
 
-/** People in your network who can get you into a target company. */
-function Doors({ doors }: { doors: CompanyDoor[] }) {
+/**
+ * People in your network who can get you into a company you want to reach. Those companies come from
+ * the survey, so the ones you haven't written in Goal or Background are listed apart, saying so.
+ */
+function Doors({ doors, written }: { doors: CompanyDoor[]; written: string }) {
   const t = useT().universe;
   const tr = useTr();
+  const { named, unnamed } = splitByNamed(written, doors.slice(0, 3), (d) => d.companyName);
+  const groups = [
+    { title: t.doors, doors: named },
+    { title: t.doorsSurvey, doors: unnamed },
+  ].filter((g) => g.doors.length > 0);
   return (
-    <div className="glass pointer-events-auto relative animate-rise rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:py-2.5">
-      <p className="type-caption text-muted-foreground">{t.doors}</p>
-      <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">
-        {doors.slice(0, 3).map((d) => (
-          <li key={d.companyId + d.insider.id}>
-            <span className="type-body block leading-snug font-semibold">{tr(d.companyName)}</span>
-            <span className="type-caption block text-muted-foreground">
-              {t.through(d.path.hops.slice(1).map((h) => h.name).join(" → "))}
-              {d.insider.current ? "" : t.usedToWork}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="glass pointer-events-auto relative animate-rise space-y-3 rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:space-y-2 shorter:py-2.5">
+      {groups.map((g) => (
+        <div key={g.title}>
+          <p className="type-caption text-muted-foreground">{g.title}</p>
+          <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">
+            {g.doors.map((d) => (
+              <li key={d.companyId + d.insider.id}>
+                <span className="type-body block leading-snug font-semibold">{tr(d.companyName)}</span>
+                <span className="type-caption block text-muted-foreground">
+                  {t.through(d.path.hops.slice(1).map((h) => h.name).join(" → "))}
+                  {d.insider.current ? "" : t.usedToWork}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

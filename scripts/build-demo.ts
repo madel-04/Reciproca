@@ -8,6 +8,7 @@
  * The wildcards stay the mock profiles (team decision): Nova is never called here.
  */
 import fs from "node:fs";
+import { companyProblems } from "../lib/company-check";
 import { DEMO_DIR, demoPath, getPersona } from "../lib/data";
 import { getGaps, getIntro, getMatches } from "../lib/engine";
 import { DEMO_PERSONA, exampleFor } from "../lib/examples";
@@ -72,6 +73,8 @@ async function main() {
   fs.mkdirSync(DEMO_DIR, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(bundle, null, 2));
   console.log(`Wrote ${file}`);
+  // The tests refuse a bundle with any of these: build it again, or fix the text by hand.
+  for (const problem of companyProblems(bundle)) console.warn(`! ${problem}`);
 }
 
 main().catch((e) => {

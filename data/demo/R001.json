@@ -6,30 +6,30 @@
     "gaps": [
       {
         "type": "people",
-        "title": "Sevilla architects or PMs working on hotel projects",
-        "why": "You said your career depends on one US employer and you wouldn't know whom to call in Sevilla; you need two or three peers here.",
+        "title": "Sevilla architects and PMs working for hotel developers",
+        "why": "Your contacts are all in other countries, and your survey says that if the remote job ended you wouldn't know whom to call in Sevilla.",
         "id": "g1"
       },
       {
         "type": "knowledge",
-        "title": "Who really hires hotel and tourism architects locally",
-        "why": "You told us hiring never reaches a job portal and goes through contacts, so you need someone inside to explain how it works.",
+        "title": "Who really hires hotel projects in Andalusia",
+        "why": "You want to find out who actually hires, and your survey points out that architecture jobs aren't posted anywhere and move through contacts.",
         "id": "g2"
       },
       {
         "type": "access",
-        "title": "A warm way into Marenta Hoteles and Viventa",
-        "why": "Both are on your target list, but you have no known contact at either, and in your field cold applications rarely work.",
+        "title": "A warm introduction into local hotel and tourism developers",
+        "why": "In your survey you listed Marenta Hoteles and Viventa, and you have no personal path into either one yet.",
         "id": "g3"
       },
       {
         "type": "visibility",
-        "title": "Local recognition as a hotel-specialist architect",
-        "why": "Your 13 years of experience and your remote work for US hotel builders are invisible in Sevilla, and you are not yet colegiada.",
+        "title": "Getting known by the Sevilla architecture community",
+        "why": "Your survey says the professional association events you attended covered local licences and site work, and you aren't registered with it here yet.",
         "id": "g4"
       }
     ],
-    "overlooked": "You might be overlooking Rocío A., who used to work at Estudio Lofasol, one of your three target companies, and could give you an introduction or tell you how they hire."
+    "overlooked": "You might be overlooking Rocío A., who used to work at Estudio Lofasol, a studio in your survey, and could be your first warm way into Sevilla's design scene."
   },
   "matches": {
     "other": {
@@ -102,7 +102,7 @@
           "city": "Madrid",
           "area": "Salud",
           "lens": "other",
-          "why": "He got referrals from local professionals through in-person introductions without feeling like a salesperson, which is how you could earn warm entry at Marenta or Viventa.",
+          "why": "He got referrals from local professionals through in-person introductions without feeling like a salesperson, which is how you could earn a warm way into a local hotel chain.",
           "warmPath": null,
           "source": "dataset",
           "score": 0.62,
@@ -532,6 +532,130 @@
           }
         }
       ]
+    },
+    "comp": {
+      "lens": "comp",
+      "me": {
+        "id": "R001",
+        "name": "Marisol T."
+      },
+      "contacts": [
+        {
+          "id": "R061",
+          "name": "Rocío A.",
+          "role": "Secondary school teacher (drawing and visual arts)",
+          "cercania": "Media",
+          "confianza": "Quizá",
+          "dormant": true
+        },
+        {
+          "id": "R060",
+          "name": "Inés O.",
+          "role": "Unemployed plant biology researcher (formerly postdoctoral researcher in plant biology)",
+          "cercania": "Débil",
+          "confianza": "No"
+        }
+      ],
+      "matches": [
+        {
+          "id": "R002",
+          "name": "Amparo N.",
+          "role": "Freelance architect (energy certification and projects)",
+          "city": "Sevilla",
+          "area": "Construcción e inmobiliaria",
+          "lens": "comp",
+          "why": "She's a Sevilla architect with 25 years in practice who keeps her credentials current through the professional body. Ask how to register locally and who hires on Andalusian projects; you can review her CV for her move to employment.",
+          "warmPath": null,
+          "source": "dataset",
+          "score": 0.95,
+          "giveBack": "They can introduce you to people in their network; you can review their CV, portfolio or profile."
+        },
+        {
+          "id": "R003",
+          "name": "Paula M.",
+          "role": "Architect at a small studio (BIM)",
+          "city": "Sevilla",
+          "area": "Construcción e inmobiliaria",
+          "lens": "comp",
+          "why": "She's a Sevilla architect who knows how local studios hire, and she's weighing remote work. You can show her how to work remotely for a foreign employer, and she can tell you which local firms and contacts matter.",
+          "warmPath": null,
+          "source": "dataset",
+          "score": 0.98,
+          "giveBack": "They can mentor you in their field; you can review their CV, portfolio or profile."
+        }
+      ],
+      "wildcard": {
+        "id": "NOVA-001",
+        "name": "Inés R.",
+        "role": "Head of expansion at a boutique hotel group",
+        "city": "Lisbon",
+        "area": "Hostelería, turismo y ocio",
+        "lens": "wildcard",
+        "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
+        "warmPath": null,
+        "source": "nova",
+        "score": null,
+        "giveBack": null
+      },
+      "wildcards": [
+        {
+          "id": "NOVA-001",
+          "name": "Inés R.",
+          "role": "Head of expansion at a boutique hotel group",
+          "city": "Lisbon",
+          "area": "Hostelería, turismo y ocio",
+          "lens": "wildcard",
+          "why": "Outside your network entirely: opened 6 hotels in cities where she knew nobody, and hires through people, not portals.",
+          "warmPath": null,
+          "source": "nova",
+          "score": null,
+          "giveBack": null
+        },
+        {
+          "id": "NOVA-002",
+          "name": "Daniel O.",
+          "role": "Community lead turned operations director",
+          "city": "Málaga",
+          "area": "Tecnología",
+          "lens": "wildcard",
+          "why": "Outside your network entirely: built a local professional community from zero after relocating, then turned it into a job.",
+          "warmPath": null,
+          "source": "nova",
+          "score": null,
+          "giveBack": null
+        }
+      ],
+      "doors": [
+        {
+          "companyId": "E189",
+          "companyName": "Estudio Lofasol",
+          "insider": {
+            "id": "R061",
+            "name": "Rocío A.",
+            "role": "Secondary school teacher (drawing and visual arts)",
+            "current": false
+          },
+          "path": {
+            "hops": [
+              {
+                "id": "R001",
+                "name": "Marisol T."
+              },
+              {
+                "id": "R061",
+                "name": "Rocío A.",
+                "cercania": "Media",
+                "confianza": "Quizá",
+                "contexto": "Estudios de arquitectura",
+                "label": "architecture school, since 2013",
+                "dormant": true
+              }
+            ],
+            "score": 0.25602499999999995,
+            "strength": "medium"
+          }
+        }
+      ]
     }
   },
   "introLang": "es",
@@ -579,6 +703,10 @@
     "R182": {
       "message": "Hola Rohan, soy Marisol, arquitecta en Sevilla, trabajo en remoto para una constructora de hoteles de EE. UU. ¿Conoces a algún arquitecto o project manager en España que trabaje con hoteles o promotoras turísticas? Busco gente que sepa quién contrata. Si no, sin problema. Y si te sirve, encantada de presentarte a gente de mi red.",
       "shorter": "Hola Rohan, soy Marisol, arquitecta en Sevilla y trabajo en remoto como tú. ¿Conoces a algún arquitecto o project manager en España que trabaje con hoteles? Si no, sin problema. Si te sirve, puedo presentarte a gente de mi red."
+    },
+    "R003": {
+      "message": "Hola Paula, soy Marisol, arquitecta en Sevilla. ¿Conoces a algún arquitecto o project manager de aquí que trabaje en hoteles o promotoras turísticas? Trabajo en remoto para una constructora de EE. UU. y no tengo contactos de mi sector en la ciudad. Si no, sin problema. Y si te sirve, encantada de revisarte el CV o el portfolio.",
+      "shorter": "Hola Paula, soy Marisol, arquitecta en Sevilla. ¿Conoces a algún arquitecto o project manager de aquí que trabaje en hoteles? Llevo años en remoto para EE. UU. y no tengo contactos en la ciudad. Si no, sin problema."
     }
   }
 }
