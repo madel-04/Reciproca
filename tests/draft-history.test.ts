@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { doneTyping, handWritten, newDraft, replaceDraft, typeDraft, undoDraft } from "@/lib/draft-history";
+import { doneTyping, handWritten, newDraft as startDraft, replaceDraft, translateDraft, typeDraft, undoDraft } from "@/lib/draft-history";
+
+const newDraft = (text: string) => startDraft(text, "en");
 
 describe("draft history", () => {
   it("undoes rewrites one at a time, back to the first version", () => {
@@ -46,5 +48,21 @@ describe("draft history", () => {
     expect(handWritten(d)).toEqual(["I worked on La casa de papel."]);
     // After a rewrite, what Claude wrote is the new baseline.
     expect(handWritten(replaceDraft(d, "Hi Ana, I worked on La casa de papel: can we talk?"))).toEqual([]);
+  });
+
+  it("changes the language as one more version, and undo brings both back", () => {
+    const d = translateDraft(newDraft("Hi Ana."), "Hola, Ana.", "es");
+    expect(d).toMatchObject({ text: "Hola, Ana.", lang: "es" });
+    expect(replaceDraft(d, "Hola.").lang).toBe("es");
+    expect(undoDraft(d)).toEqual(newDraft("Hi Ana."));
+  });
+
+  it("still knows what they typed by hand after a change of language", () => {
+    const typed = typeDraft(newDraft("Hi Ana. Can we talk?"), "Hi Ana. I worked on La casa de papel. Can we talk?");
+    const d = translateDraft(typed, "Hola, Ana. Trabajé en La casa de papel. ¿Podemos hablar?", "es");
+    expect(handWritten(d)).toEqual(["Trabajé en La casa de papel."]);
+    // Split differently, there's no telling which sentence is theirs: keep them all.
+    expect(handWritten(translateDraft(typed, "Hola, Ana, trabajé en La casa de papel. ¿Podemos hablar?", "es"))).toHaveLength(2);
+    expect(handWritten(translateDraft(newDraft("Hi Ana."), "Hola, Ana.", "es"))).toEqual([]);
   });
 });

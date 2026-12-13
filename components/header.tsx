@@ -8,7 +8,7 @@ import { DEMO_PERSONAS, exampleFor } from "@/lib/examples";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./brand";
 import { useT, useTr } from "./i18n";
-import { LanguageMenu } from "./language-menu";
+import { PageLanguageMenu } from "./language-menu";
 
 /** Goal and Background are one question each. */
 export type Step = "goal" | "have" | "gaps" | "universe";
@@ -53,7 +53,7 @@ export function Header(props: {
             </span>
           )}
           {/* The page's language: the interface, what it shows, the drafts and the microphone. */}
-          <LanguageMenu heading={t.language} label={t.languageLabel} globe className="-mr-2 h-10 px-3" />
+          <PageLanguageMenu className="-mr-2 h-10 px-3" />
           <DemoMenu current={current ?? null} loading={props.demoLoading} onPick={props.onDemo} />
           <AccountLink name={props.accountName ?? null} />
         </div>

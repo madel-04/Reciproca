@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bundleTexts, exampleTexts, uniqueTexts } from "@/lib/demo-texts";
+import { bundleTexts, draftTexts, exampleTexts, uniqueTexts } from "@/lib/demo-texts";
 import { demoPath } from "@/lib/data";
 import { DEMO_PERSONAS } from "@/lib/examples";
 import { MESSAGES } from "@/lib/i18n";
@@ -37,6 +37,13 @@ describe("demo translations (data/i18n, npm run translate-demo)", () => {
     expect(missing, "run npm run translate-demo").toEqual([]);
   });
 
+  it("have the saved drafts in English, for an English page", async () => {
+    const drafts = bundles.filter((b) => b.introLang !== "en").flatMap(draftTexts);
+    expect(drafts.length).toBeGreaterThan(0);
+    const english = await translateTexts(drafts, "en");
+    drafts.forEach((d, i) => expect(english[i], "run npm run translate-demo").not.toBe(d));
+  });
+
   it("include the saved drafts only for languages they aren't written in", () => {
     const draft = Object.values(bundles[0].intros)[0].message;
     expect(JSON.parse(fs.readFileSync(savedPath("fr"), "utf8"))[draft]).toBeTruthy();
@@ -54,6 +61,14 @@ describe("translateTexts", () => {
 
   it("leaves English as it is", async () => {
     expect(await translateTexts(["Hello"], "en")).toEqual(["Hello"]);
+  });
+
+  it("says so when a text must be translated and can't be", async () => {
+    const { POST } = await import("@/app/api/localize/route");
+    const ask = (must: boolean) =>
+      POST(new Request("http://x/api/localize", { method: "POST", body: JSON.stringify({ lang: "fr", texts: ["A draft nobody has translated"], must }) }));
+    expect((await ask(false)).status).toBe(200);
+    expect((await ask(true)).status).toBe(503);
   });
 
   it("uses the saved translations without Claude, and keeps a text nobody has translated", async () => {
