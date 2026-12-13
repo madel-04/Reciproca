@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { Wordmark } from "../brand";
 import { useDocumentLang, useT } from "../i18n";
-import { LanguageMenu } from "../language-menu";
+import { PageLanguageMenu } from "../language-menu";
 
 export function AccountShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   useDocumentLang();
@@ -19,7 +19,7 @@ export function AccountShell({ children, wide = false }: { children: React.React
         <Link href="/" aria-label={t.account.page.back} className="rounded-full">
           <Wordmark />
         </Link>
-        <LanguageMenu heading={t.header.language} label={t.header.languageLabel} globe className="h-10 px-3" />
+        <PageLanguageMenu className="h-10 px-3" />
       </header>
       <main className={`mx-auto w-full flex-1 animate-rise px-4 pt-6 pb-16 md:pt-10 ${wide ? "max-w-3xl" : "max-w-md"}`}>{children}</main>
     </div>

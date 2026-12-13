@@ -1,6 +1,7 @@
 /**
  * Translate the demo ahead of time into every page language (data/i18n/<lang>.json), so the
  * demo shows in Spanish, Catalan, Italian, French or Portuguese at once and without Claude.
+ * The page is written in English, so English only needs the saved drafts (they are in Spanish).
  *   npm run translate-demo            # translate what is new since the last run
  *   npm run translate-demo -- --all   # translate everything again
  *   npm run translate-demo -- --dry   # only count what would be translated
@@ -8,7 +9,7 @@
  */
 import fs from "node:fs";
 import { DEMO_PERSONAS } from "../lib/examples";
-import { bundleTexts, exampleTexts, uniqueTexts } from "../lib/demo-texts";
+import { bundleTexts, draftTexts, exampleTexts, uniqueTexts } from "../lib/demo-texts";
 import { demoPath } from "../lib/data";
 import { SITE_LANGS, type SiteLang } from "../lib/site-language";
 import { askTranslations, i18nDir, savedPath } from "../lib/translate";
@@ -18,6 +19,7 @@ const BATCH = 40;
 
 function textsFor(lang: SiteLang): string[] {
   const bundles = DEMO_PERSONAS.map((id) => JSON.parse(fs.readFileSync(demoPath(id)!, "utf8")) as DemoBundle);
+  if (lang === "en") return uniqueTexts(bundles.filter((b) => b.introLang !== "en").flatMap(draftTexts));
   return uniqueTexts([...exampleTexts(), ...bundles.flatMap((b) => bundleTexts(b, { intros: b.introLang !== lang }))]);
 }
 
@@ -27,7 +29,7 @@ async function main() {
   const dry = args.includes("--dry");
   fs.mkdirSync(i18nDir(), { recursive: true });
 
-  for (const lang of SITE_LANGS.filter((l) => l !== "en")) {
+  for (const lang of SITE_LANGS) {
     const file = savedPath(lang);
     const before: Record<string, string> = !all && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
     const texts = textsFor(lang);

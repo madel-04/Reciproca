@@ -112,7 +112,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Lens pools don't overlap**: each person goes to the lens where they score highest relative to that lens's top score, so the three parallel lens requests never return the same person.
 - **Claude sees your network** when finding gaps (contacts and who's inside your target companies), which is where the "You might be overlooking…" insight usually comes from.
 - **Intros never invent facts about the sender**: the prompt gets their real survey answers and job history, and anything offered in return must come from their P22 ("can help with").
-- **Changing a draft**: `/api/intro` takes an `instruction` (the user's own words, up to 500 characters) with `previous`, the draft on screen. It can override length, tone and language, never the facts, and is never cached. The demo has only the original and the shorter version saved; any other change calls Claude live.
+- **Changing a draft**: `/api/intro` takes an `instruction` (the user's own words, up to 500 characters) with `previous`, the draft on screen. It can override length, tone and language, never the facts, and is never cached. The demo has only the original and the shorter version saved; any other change calls Claude live. A new draft is in the page's language; the menu in the pop-up changes only that message, by translating the draft on screen (`/api/localize` with `must`), hand edits included.
 - If `data/profiles.json` is missing, `lib/data.ts` builds rough profiles from the raw rows, so a fresh clone still runs.
 - Next.js 16 was scaffolded with `cacheComponents`, which we removed: the API reads local files and doesn't need it.
 

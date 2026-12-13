@@ -113,8 +113,8 @@ Outplacement comes first because, as the board review found ([founder/board.md](
 | 3 | Click "Explore the universes". | "Now the code scores all two hundred people three ways, Claude picks the best and explains why, and it checks Nova for people outside his network." | The universe draws (instant when rehearsed; about 10 s if not cached: keep talking). |
 | 4 | Point at the centre, the inner ring, then the outer planets. | "Sergio in the middle. His contacts around him. Further out, people who already solved his problem." | His contacts on the inner ring; matches in three colours further out. |
 | 5 | Click Irene C. (blue planet, left of centre). | "Irene came into production from anthropology and now heads it. Sergio can reach her through Adrián, a contact of his. And what he can offer her: introductions in Madrid." | The route You → Adrián L. → Irene C., and "What you can offer". |
-| 6 | Click "Draft intro". | "Claude writes to Adrián, in Spanish, and the message opens with Sergio's offer." | "Ask Adrián L. for an intro"; the message starts "Hola Adrián, soy Sergio. Podría presentarle gente de mi red a Irene C.…" |
-| 7 | Click "Make it shorter", then "Copy message". | "Shorter. Copy. Send." | A shorter version, then "Copied". |
+| 6 | Click "Draft intro". | "Claude writes to Adrián, in Spanish, and the message opens with Sergio's offer." | "Draft asking Adrián L. for an intro"; the message starts "Hola Adrián, soy Sergio. Podría presentarle gente de mi red a Irene C.…" |
+| 7 | Click "Make it shorter", then "Copy message". | "Shorter. Copy. Send." | A shorter version, then "Copied. Now paste it in your message to Adrián." |
 | 8 | Step back from the laptop. | "Scores, routes and offers are computed in code from real data. Claude reads, picks and writes." | — |
 
 > "This isn't a multiverse of fictional heroes. It's a universe of real people, real experience, and connections Sergio didn't know he could use."
