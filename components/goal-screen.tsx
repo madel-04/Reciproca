@@ -4,9 +4,11 @@ import { Menu } from "@base-ui/react/menu";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { addFiles, type Rejected } from "@/lib/attachments";
 import { EXAMPLES, type Example } from "@/lib/examples";
 import { CONTACT_COLOR } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { AttachButton, AttachedFiles } from "./attach-files";
 import { useT, useTr } from "./i18n";
 import { Notice } from "./notice";
 import { Planet } from "./planet";
@@ -20,11 +22,14 @@ export function GoalScreen(props: {
   question: "goal" | "have";
   goal: string;
   have: string;
+  /** PDFs attached to the second question. */
+  files: File[];
   persona: { id: string; label: string } | null;
   loading: boolean;
   error: string | null;
   onGoal: (v: string) => void;
   onHave: (v: string) => void;
+  onFiles: (files: File[]) => void;
   onExample: (ex: Example) => void;
   onClearPersona: () => void;
   onNext: () => void;
@@ -34,8 +39,9 @@ export function GoalScreen(props: {
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const voice = useVoice();
-  const m = useT();
-  const t = m.goal;
+  const t = useT().goal;
+  const attachButton = useRef<HTMLButtonElement>(null);
+  const [rejected, setRejected] = useState<Rejected | null>(null);
   const [goalMissing, setGoalMissing] = useState(false);
   const first = props.question === "goal";
   const askForGoal = first && goalMissing && !props.goal.trim();
@@ -48,14 +54,7 @@ export function GoalScreen(props: {
           <h1 id="question" className="type-hero max-w-[11em] lg:shorter:max-w-none">
             {first ? t.hero : t.haveLabel}
           </h1>
-          {first ? (
-            <p className="type-body max-w-[35rem] text-pretty text-muted-foreground">{t.intro}</p>
-          ) : (
-            // They wrote this a moment ago: a reminder is enough.
-            <p className="type-body max-w-[38rem] truncate text-muted-foreground" title={props.goal}>
-              {m.gaps.forGoal(props.goal)}
-            </p>
-          )}
+          <p className="type-body max-w-[35rem] text-pretty text-muted-foreground">{first ? t.intro : t.haveIntro}</p>
         </div>
 
         <form
@@ -90,7 +89,7 @@ export function GoalScreen(props: {
               </label>
             )}
             <div className="relative">
-              <div className={cn("field", voice.supported && "pr-12")} data-on="sky" data-listening={!!voice.active || undefined}>
+              <div className={cn("field", (voice.supported || !first) && "pr-12", voice.supported && !first && "pr-22")} data-on="sky" data-listening={!!voice.active || undefined}>
                 <textarea
                   id="answer"
                   ref={ref}
@@ -113,6 +112,17 @@ export function GoalScreen(props: {
                   autoFocus
                 />
               </div>
+              {!first && (
+                <AttachButton
+                  button={attachButton}
+                  onPick={(picked) => {
+                    const added = addFiles(props.files, picked);
+                    props.onFiles(added.files);
+                    setRejected(added.rejected);
+                  }}
+                  className={cn("absolute bottom-2 short:bottom-[5px]", voice.supported ? "right-12" : "right-2")}
+                />
+              )}
               <VoiceButton
                 voice={voice}
                 label={first ? t.speakGoal : t.speakHave}
@@ -124,6 +134,17 @@ export function GoalScreen(props: {
               />
             </div>
             <VoiceError voice={voice} field={props.question} />
+            {!first && (
+              <AttachedFiles
+                files={props.files}
+                rejected={rejected}
+                onRemove={(file) => {
+                  props.onFiles(props.files.filter((f) => f !== file));
+                  setRejected(null);
+                  attachButton.current?.focus(); // the button they pressed is gone
+                }}
+              />
+            )}
           </div>
 
           {props.error && (

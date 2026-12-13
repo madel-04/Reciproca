@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "@/lib/api-client";
+import { api, FilesError } from "@/lib/api-client";
 import { doneTyping, handWritten, newDraft, replaceDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
@@ -26,6 +26,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   // Steps 1 and 2: the two questions
   const [goal, setGoal] = useState("");
   const [have, setHave] = useState("");
+  const [files, setFiles] = useState<File[]>([]); // PDFs: only here in memory, gone on reload
   const [persona, setPersona] = useState<{ id: string; label: string } | null>(null);
 
   // Demo
@@ -116,7 +117,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       setSelected((s) => new Set([...s, ...added]));
     };
     try {
-      const data = await api.gaps({ goal, have, personaId: persona?.id ?? null }, (gap) => {
+      const data = await api.gaps({ goal, have, personaId: persona?.id ?? null, files }, (gap) => {
         if (id !== runId.current) return;
         setGaps((g) => ({ gaps: [...(g?.gaps ?? []), gap], overlooked: "" }));
         select([gap]);
@@ -128,7 +129,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     } catch (e) {
       if (id !== runId.current) return;
       resetDownstream(); // half an answer is no answer
-      setGapsError((e as Error).message);
+      setGapsError(e instanceof FilesError ? t.goal.files.errors[e.code] : (e as Error).message);
       setGapsLoading(false);
       goStep("have", { replace: true }); // it shows the error, and keeps what they wrote
     }
@@ -142,6 +143,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       resetDownstream();
       setDemo(bundle);
       fillIn(bundle.goal, bundle.have);
+      setFiles([]);
       setPersona({ id: bundle.personaId, label: (exampleFor(bundle.personaId)?.label ?? bundle.personaId).split(" · ")[0] });
       setGapsError(null);
       goStep("gaps");
@@ -320,7 +322,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
 
   // ---- What the loading states say (lib/loading-copy.ts): only steps that really run.
   const demoInfo = demo ? { name: persona?.label ?? null } : null;
-  const gapsLoadingSteps = gapsSteps({ persona: !!persona, demo: demoInfo }, t.loading);
+  const gapsLoadingSteps = gapsSteps({ persona: !!persona, files: files.length > 0, demo: demoInfo }, t.loading);
   // Same rule as loadLens: with a reworded or added gap, the demo searches for real, so say so.
   const demoGapsAsFound =
     !!gaps && applyGapEdits(gaps.gaps, gapEdits).filter((g) => selected.has(g.id) && g.title).every((g) => gaps.gaps.includes(g));
@@ -358,6 +360,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     // A persona typed live in the demo starts from empty fields, clearing another persona's text.
     const fill = ex.prefill !== false;
     fillIn(fill ? ex.goal : "", fill ? ex.have : "");
+    setFiles([]); // they belong to whoever was there before
     setPersona({ id: ex.personaId, label: ex.label.split(" · ")[0] });
     setDemo(null);
   };
@@ -381,11 +384,13 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
             question={step}
             goal={goal}
             have={have}
+            files={files}
             persona={persona}
             loading={gapsLoading}
             error={gapsError}
             onGoal={setGoal}
             onHave={setHave}
+            onFiles={setFiles}
             onExample={pickExample}
             onClearPersona={() => setPersona(null)}
             onNext={() => {

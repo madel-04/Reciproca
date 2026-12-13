@@ -39,7 +39,7 @@ Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
 |---|---|---|---|
 | 1 | Goal | — | One question: what they want to achieve. A menu of real personas from the kit fills in both questions and attaches their `personaId`. |
 | 2 | Background | — | The other question: what they already have. Sending it starts the search. |
-| 3 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
+| 3 | Gaps | `POST /api/gaps` | Claude returns 3–4 typed gaps (people / knowledge / visibility / access / skill) plus one "You might be overlooking…" insight. If a persona is attached, its survey row and job history go into the prompt. So do the PDFs attached on the Background step (a CV, a portfolio). The user can reword a gap or add their own (`lib/gap-edits.ts`); those go to `/api/matches` like the others. |
 | 4 | Universe | `POST /api/matches` (once per lens) | `lib/match.ts` scores all 200 profiles and gives each person to exactly one lens. Claude ranks the lens's top 40 (told who is reachable through a mutual contact), returns up to 5 with a one-sentence "why", and may return fewer if the rest are weak. `lib/graph.ts` adds warm paths and the Nova stub adds 1 wildcard. The screen shows 3 per lens. |
 | — | Intro panel | `POST /api/intro` | Message of 60 words or fewer to the middle contact asking for an intro, or straight to the person if there's no path. Uses the target's and the go-between's P25 ("what makes you reply"). "Make it shorter" rewrites the current draft. |
 
@@ -53,7 +53,7 @@ Lenses:
 
 ```
 app/page.tsx                 → components/talent-universe.tsx (state for the 3-step flow + demo mode)
-components/                  goal-screen, voice-input, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
+components/                  goal-screen, voice-input, attach-files, gaps-screen, universe-screen, universe-graph (react-force-graph-2d), match-card, intro-panel
                              shared: space-backdrop (the camera move between steps), planet, brand (logo), notice (empty/error states)
 app/globals.css              design tokens: colours, type scale (type-*), glass material, motion
 lib/galaxy.ts                the live WebGL galaxy, run by lib/galaxy.worker.ts (which also holds the camera position for each screen)
@@ -67,6 +67,7 @@ lib/draft-history.ts         the draft's earlier versions, for undo (rewrites an
 app/api/{gaps,matches,intro,demo}/route.ts
 lib/engine.ts                getGaps / getMatches / getIntro (shared by the API routes and scripts/build-demo.ts)
 lib/gap-edits.ts             the user's reworded and added gaps, applied on top of Claude's
+lib/attachments.ts           attached PDFs: the limits, checked in the browser and on the server
 lib/dictation.ts             voice input: the browser's speech recogniser, used by components/voice-input.tsx
 lib/claude.ts                Anthropic SDK wrapper: askJSON (structured output via zod) and askText
 lib/data.ts                  loads the kit JSON + profiles.json (heuristic fallback profiles if missing)
@@ -87,6 +88,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **`/api/gaps` streams** one JSON line per gap (`lib/gap-stream.ts` picks the finished ones out of Claude's half-written answer). The Gaps screen opens at once and each gap replaces a skeleton as it arrives; they can already be dropped or reworded, but adding one and moving on wait for the full answer. If it fails halfway, the gaps are discarded and the Background screen shows the error.
 - **Single page, three steps** (state in one client component) instead of three routes, so going back keeps everything.
 - **Voice input uses the browser's recogniser** (Chrome and Edge; the button is hidden elsewhere): no API key and no backend, but it needs internet, because the browser sends the audio to its maker's speech service. The microphone turns itself off after 15 seconds without a word.
+- **Attached PDFs are never stored.** Up to 3, and 3 MB in total, because Vercel refuses requests over about 4.5 MB. They go to Claude with the gaps request as document blocks. Only their hashes enter the cache key, and those gaps (and their translations) are cached in memory, never on disk, as they can quote a CV. What comes after, like the matches for those gaps, is cached as usual.
 - **Rewording a gap drops its "why"**, which explained the old title and would still steer the matching. Added gaps are sent as type `people`. In the demo, a reworded or added gap switches the matches from the precomputed bundle to a live search.
 - **All four lenses on by default**, fetched in parallel and cached per lens. Toggling a lens off hides it without refetching.
 - **Matches exclude your direct contacts.** They already sit on the inner ring, and the point is to discover new people. Recruiters get half score (a different product).
