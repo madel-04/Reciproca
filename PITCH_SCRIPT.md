@@ -117,7 +117,7 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 
 - Every screen and line above is the app as built; the screenshots on the slide are from this exact run.
 - Irene C. (R077): head of production, documentary film; career pivot anthropology → audiovisual production (data/profiles.json).
-- Rules: don't read percentages aloud (they are relative within each lens). Don't point at the amber wildcard; only call it "from Nova" if it shows a percentage.
+- Rules: don't read the percentages on the cards aloud (they are relative within each lens). Don't point at the amber wildcard; only call it "from Nova" if its card shows a percentage.
 - Fallback if anything stalls for more than 15 s: see DEMO_CHECKLIST.md.
 
 ---

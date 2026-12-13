@@ -19,10 +19,13 @@ export function lensMeta(m: Match) {
   return { label: l.label, color: l.color };
 }
 
-/** Where a match's % comes from, for its tooltip. */
-function fitTitle(m: Match, t: Messages["match"]): string | undefined {
-  if (m.score == null) return undefined;
-  return m.source === "nova" ? t.fitNova : t.fitOurs;
+/** What a match's % means, in a sentence. It depends on who worked it out (matchStrengths, or Nova). */
+function fitNote(m: Match, t: Messages): string | undefined {
+  const pct = matchPercent(m.score);
+  if (!pct) return undefined;
+  if (m.lens === "wildcard" || m.source === "nova") return t.match.fitNova;
+  const type = t.universe.lenses[m.lens];
+  return pct === "100%" ? t.match.fitBest(type) : t.match.fitOurs(pct, type);
 }
 
 /** One person in the list, on a single line. Choosing them opens their card next to their planet. */
@@ -64,7 +67,9 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
   const hops = m.warmPath?.hops ?? [];
   const titleId = `match-${m.id}`;
   const ref = useRef<HTMLDivElement>(null);
-  const t = useT().match;
+  const messages = useT();
+  const t = messages.match;
+  const fit = fitNote(m, messages);
   const tr = useTr();
 
   // The graph can't hold the keyboard's focus, so the card takes it as it opens.
@@ -87,6 +92,7 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
       </Button>
       {/* If it doesn't all fit, this part scrolls; their name and the button always show. */}
       <div className="min-h-0 space-y-3.5 overflow-y-auto p-4 max-md:space-y-2.5 max-md:py-3 shorter:space-y-2.5 shorter:py-2.5">
+        {fit && <p className="type-caption text-muted-foreground">{fit}</p>}
         <p className="type-body text-foreground/90">{tr(m.why)}</p>
         {/* key: each person's chip starts closed. */}
         {m.giveBack && <WhyReply key={m.id} text={tr(m.giveBack)} />}
@@ -114,7 +120,10 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
   );
 }
 
-/** Their planet, name, role and match strength. The same in the list and on their card. */
+/**
+ * Their planet, name and role, in the list and on their card. Only the card has their %, where a
+ * line says what it means; the list already goes from strongest to weakest.
+ */
 function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean; titleId?: string; truncate?: boolean }) {
   const t = useT().match;
   const tr = useTr();
@@ -137,9 +146,9 @@ function Who({ match: m, top, titleId, truncate }: { match: Match; top: boolean;
         </span>
         <span className={cn("type-caption block font-normal text-muted-foreground", truncate && "truncate")}>{tr(m.role)}</span>
       </span>
-      <span className="type-body font-semibold text-(--tone) tabular-nums" title={fitTitle(m, t)}>
-        {matchPercent(m.score) ?? t.wildcard}
-      </span>
+      {(!truncate || m.lens === "wildcard") && (
+        <span className="type-body font-semibold text-(--tone) tabular-nums">{(!truncate && matchPercent(m.score)) || t.wildcard}</span>
+      )}
     </>
   );
 }
