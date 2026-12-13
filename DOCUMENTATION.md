@@ -253,7 +253,7 @@ Further rules applied in code:
 - **No duplicates across lenses.** Each person goes to the lens where they score best relative to that lens's top score.
 - **Existing contacts are excluded.** They already appear on the inner ring.
 - **Claude selects, code scores.** Claude chooses up to 5 of the 40 best candidates per lens and may return fewer if the rest are weak. Without an API key the code's own order is used, and the explanation falls back to the profile summary.
-- **Match strength** (0–100%) is relative to the best candidate in the same lens, so the top person in each lens always shows 100%.
+- **Match strength** (0–100%) is relative to the best candidate in the same lens: 100% is the best one found, not a perfect match. Claude may leave that person out, so a lens can have nobody at 100%. The map and the list show no percentages, because the distance and the order already say who is stronger and a number reads as a grade. Each person's card has theirs, with a line saying what it means.
 
 ### 6.4 Warm paths, hidden ties and "doors" — Implemented
 
@@ -292,7 +292,7 @@ When Nova is configured, `lib/nova.ts` searches the Nova Recruiter platform:
 How Nova people appear:
 
 - Names are shortened to first name and last initial, like the dataset.
-- They sit on the ring that matches **Nova's own fit percentage**, with no line from "You" (they are outside the user's network), a ringed planet and a "via Nova" badge. Hovering the percentage explains where it comes from.
+- They sit on the ring that matches **Nova's own fit percentage**, with no line from "You" (they are outside the user's network), a ringed planet and a "via Nova" badge. Their card says that Nova calculated the percentage separately.
 - Claude writes one sentence on why each person could help, using **only** the facts Nova returned (job title, company, headline, city, years of experience, education). It does not reorder them. If Claude is unavailable, a plain sentence is written in code.
 
 **Fallback.** Three built-in example profiles are shown, chosen by keywords in the goal, when Nova is not configured, fails, finds nobody above 60%, or takes longer than 8 seconds. A slow search keeps running and is stored, so the next identical request gets the live result. The example profiles have no percentage and sit on the outer edge. Demo bundles always use them.
@@ -359,7 +359,7 @@ Each pull request was checked with `npm test`, `npm run typecheck`, `npm run lin
 | **Over-narrow Nova searches.** For a goal naming two small target companies, Nova's assistant made them a hard filter and found nobody. | Detected in testing; the application falls back to example profiles. A retry with relaxed filters was prototyped but not adopted. |
 | **A demo persona with a small network.** Persona R001 has only 2 contacts, so few of her matches have a route. | A second demo persona with a richer network (R076). |
 | **Server-only code in the browser bundle.** Route labels imported a module that reads files, which broke the build. | The labels moved to a browser-safe module, `lib/hop-label.ts` (commits `e421a46`, `7c79e09`). |
-| **Two kinds of percentage.** The dataset's match strength is relative within each lens; Nova's fit is Nova's own measure. | Nova people keep Nova's fit, which is the more cautious number, and a tooltip says which kind each percentage is. A shared scale remains open (§10). |
+| **Two kinds of percentage.** The dataset's match strength is relative within each lens; Nova's fit is Nova's own measure. | Nova people keep Nova's fit, which is the more cautious number, and each person's card says which kind their percentage is. A shared scale remains open (§10). |
 | **Keeping the AI honest.** | Word-for-word quote verification, prompts that forbid invented facts, and offers from a fixed table instead of generated text. |
 
 ---

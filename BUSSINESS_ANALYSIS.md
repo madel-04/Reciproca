@@ -191,12 +191,13 @@ All options are **[Hypothesis]**. No pricing has been tested, and no revenue fig
 
 | Option | Who pays | Revenue stream | Key assumptions | Assessment |
 |---|---|---|---|---|
-| **A. Organisation licence** (second, after a pilot) | Association, alumni network, community | Annual licence, priced per active member or by community size | Organisations see member engagement as worth paying for; they can collect relationship data and opt-in from members. | Fits how the product works (needs a network and consent). Buyer pain and budget not researched; longer sales cycles. |
+| **A. Organisation licence** (second, after a pilot) | University career service, bootcamp, association, alumni network, community | Annual licence, priced per active member or by community size | Organisations see member engagement as worth paying for; they can collect relationship data and opt-in from members. | Fits how the product works (needs a network and consent). Buyer pain and budget not researched; longer sales cycles. |
 | **B. Outplacement add-on** (recommended first) | Employer, through an outplacement provider | Per departing employee, alongside existing outplacement fees | Providers will add a tool to their programmes; the employer's job-history data can seed hidden ties. | Matches an existing per-employee payment habit **[Source]**. Needs a provider partner. |
 | **C. Platform partnership / licensing** | A talent or recruiting platform (e.g. Nova) | Licence or revenue share for the warm-path and give-first-message engine | The partner sees value in warm introductions for its users. | Fast distribution if a partner agrees; dependence on one partner. |
 | **D. Individual freemium** | The individual | Free core, paid tier for more searches and messages | Enough individuals pay. **[Kit signal]** 81 / 200 say yes, mostly ≤ €30 a month; 100 / 200 say no. | Weak signal, cold-start problem, competes with LinkedIn. Not recommended first. |
+| **E. Internal mobility** | An employer, for its own staff | Licence for moving people between teams inside the company | Companies want to keep people who would otherwise leave; their HR data can seed hidden ties. | Same engine, pointed inward. Buyer pain and budget not researched. |
 
-**Recommended order: B, then A, then C.** This replaces the earlier A-first recommendation, following the board review ([founder/board.md](founder/board.md)): B is the only option with a sourced payment habit, and it starts from data the buyer already holds. **[Recommendation]**
+**Recommended order: B, then A, then C.** E and D are later options: individuals as freemium, not as the main business (P18: 81 / 200 would pay themselves, 40 of them at most €10 a month). This replaces the earlier A-first recommendation, following the board review ([founder/board.md](founder/board.md)): B is the only option with a sourced payment habit, and it starts from data the buyer already holds. **[Recommendation]**
 
 **Unknown and must be measured before any pricing:** the cost of one full run (Claude calls per search, Nova usage). It has not been measured. **[Repo]**
 

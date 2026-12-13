@@ -4,12 +4,13 @@ import dynamic from "next/dynamic";
 import { ChevronLeft, ChevronRight, List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { splitByNamed } from "@/lib/company-names";
 import type { Box, View } from "@/lib/graph-layout";
+import { doorGroups, doorsThrough, matchesThrough } from "@/lib/introductions";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { byStrength, topMatchIds, visibleMatches } from "@/lib/visible-matches";
 import { wildcardsOf } from "@/lib/wildcards";
+import { ContactCard, ContactRow } from "./contact-card";
 import { useT, useTr } from "./i18n";
 import { LoadingSteps } from "./loading-steps";
 import { MatchCard, MatchRow, MatchSkeleton } from "./match-card";
@@ -52,14 +53,17 @@ export function UniverseScreen(props: {
   const t = useT().universe;
 
   // Nobody is open until they are asked for, and only one person at a time.
-  const open = all.find((m) => m.id === picked) ?? null;
+  const openMatch = all.find((m) => m.id === picked);
+  const openContact = openMatch ? undefined : contacts.find((c) => c.id === picked);
+  const open = openMatch ?? openContact ?? null;
 
   const closeCard = () => {
     // Give the keyboard back to whoever opened the card, unless it has already moved on.
     const hadFocus = !!document.activeElement?.closest("[role=dialog]");
     setPicked(null);
+    props.onHighlight(null); // someone pointed at inside the card goes without saying so
     if (!hadFocus || !picked) return;
-    const row = rootRef.current?.querySelector<HTMLElement>(`button[data-match="${CSS.escape(picked)}"]`);
+    const row = rootRef.current?.querySelector<HTMLElement>(`button[data-person="${CSS.escape(picked)}"]`);
     (row ?? seeAllRef.current)?.focus({ preventScroll: true });
   };
   const closeList = () => {
@@ -74,6 +78,11 @@ export function UniverseScreen(props: {
     setListOpen(false);
     props.onHighlight(null);
   };
+  /** From a contact's card to someone they lead to: the row under the pointer goes with the card. */
+  const openLead = (id: string) => {
+    props.onHighlight(null);
+    openCard(id);
+  };
   const openList = () => {
     if (!docked) setPicked(null);
     setListOpen(true);
@@ -81,7 +90,7 @@ export function UniverseScreen(props: {
   const pickFromGraph = (id: string | null) => (id && id !== picked ? openCard(id) : closeCard());
   /** Turning a lens off and on again doesn't bring back the card of someone in it. */
   const toggle = (lens: Match["lens"]) => {
-    if (open?.lens === lens) setPicked(null);
+    if (openMatch?.lens === lens) setPicked(null);
     if (lens === "wildcard") props.onToggleWildcard();
     else props.onToggleLens(lens);
   };
@@ -99,6 +108,21 @@ export function UniverseScreen(props: {
     return () => removeEventListener("keydown", onKey);
   }, []);
 
+  const card = openMatch ? (
+    <MatchCard match={openMatch} top={top.has(openMatch.id)} onClose={closeCard} onIntro={() => props.onIntro(openMatch)} />
+  ) : openContact ? (
+    <ContactCard
+      contact={openContact}
+      leads={matchesThrough(openContact.id, listed)}
+      doors={doorGroups(doorsThrough(openContact.id, first?.doors ?? []), props.written, t)}
+      top={top}
+      loading={anyLoading}
+      onClose={closeCard}
+      onOpenMatch={openLead}
+      onHover={props.onHighlight}
+    />
+  ) : null;
+
   return (
     // The graph fills the window, behind the header too. Everything else lies over it, and only
     // what can be clicked stops the pointer from reaching the graph.
@@ -113,7 +137,7 @@ export function UniverseScreen(props: {
         view={view}
         loading={anyLoading}
         open={open?.id ?? null}
-        card={!docked && open && <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />}
+        card={!docked && card}
         onSelect={pickFromGraph}
       />
 
@@ -185,7 +209,7 @@ export function UniverseScreen(props: {
                 )}
               </div>
               )}
-              {(listed.length > 0 || listOpen) && (
+              {(listed.length > 0 || contacts.length > 0 || listOpen) && (
                 <>
                   <span aria-hidden className="mx-1.5 h-5 w-px bg-foreground/15 md:max-xl:mx-0.5 max-md:mx-3 max-md:my-1 max-md:h-px max-md:w-full" />
                   <button
@@ -196,7 +220,7 @@ export function UniverseScreen(props: {
                     aria-controls="people-list"
                     onClick={() => (listOpen ? closeList() : openList())}
                   >
-                    <List aria-hidden className="size-4 text-muted-foreground md:max-xl:hidden" /> {listOpen ? t.hideList : t.seeAll(listed.length)}
+                    <List aria-hidden className="size-4 text-muted-foreground md:max-xl:hidden" /> {listOpen ? t.hideList : t.seeAll(listed.length + contacts.length)}
                   </button>
                 </>
               )}
@@ -233,6 +257,27 @@ export function UniverseScreen(props: {
                   ))}
                 </ul>
                 {anyLoading && Array.from({ length: 3 }).map((_, i) => <MatchSkeleton key={i} />)}
+                {/* The map can't be reached with the keyboard, so your own contacts are here too. */}
+                {contacts.length > 0 && (
+                  <section aria-labelledby="your-network">
+                    <h3 id="your-network" className="type-label px-3.5 pt-4 pb-1 text-muted-foreground">
+                      {t.yourNetwork} · {contacts.length}
+                    </h3>
+                    <ul>
+                      {contacts.map((c, i) => (
+                        <ContactRow
+                          key={c.id}
+                          contact={c}
+                          index={listed.length + i}
+                          leads={matchesThrough(c.id, all).length > 0}
+                          open={open?.id === c.id}
+                          onOpen={() => openCard(c.id)}
+                          onHover={props.onHighlight}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </div>
             </aside>
           )}
@@ -244,7 +289,7 @@ export function UniverseScreen(props: {
               aria-label={open.name}
               className="glass pointer-events-auto absolute top-0 left-0 flex max-h-full w-[21rem] animate-rise xl:w-[24rem] flex-col overflow-hidden backdrop-filter-none! [--fill:97%]"
             >
-              <MatchCard match={open} top={top.has(open.id)} onClose={closeCard} onIntro={() => props.onIntro(open)} />
+              {card}
             </aside>
           )}
 
@@ -407,21 +452,13 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
   );
 }
 
-/**
- * People in your network who can get you into a company you want to reach. Those companies come from
- * the survey, so the ones you haven't written in Goal or Background are listed apart, saying so.
- */
+/** People in your network who can get you into a company you want to reach. */
 function Doors({ doors, written }: { doors: CompanyDoor[]; written: string }) {
   const t = useT().universe;
   const tr = useTr();
-  const { named, unnamed } = splitByNamed(written, doors.slice(0, 3), (d) => d.companyName);
-  const groups = [
-    { title: t.doors, doors: named },
-    { title: t.doorsSurvey, doors: unnamed },
-  ].filter((g) => g.doors.length > 0);
   return (
     <div className="glass pointer-events-auto relative animate-rise space-y-3 rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:space-y-2 shorter:py-2.5">
-      {groups.map((g) => (
+      {doorGroups(doors.slice(0, 3), written, t).map((g) => (
         <div key={g.title}>
           <p className="type-caption text-muted-foreground">{g.title}</p>
           <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">

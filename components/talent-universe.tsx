@@ -10,6 +10,7 @@ import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
 import { stepFromSearch, writeHistory, type StepHist } from "@/lib/step-url";
 import type { DemoBundle, Gap, GapsResponse, Lens, Match, MatchesResponse } from "@/lib/types";
 import { GapsScreen } from "./gaps-screen";
+import type { MyProfile } from "@/lib/accounts/fill";
 import { GoalScreen } from "./goal-screen";
 import { Header, type Step } from "./header";
 import { goBetween, IntroPanel, type DraftChange, type IntroState } from "./intro-panel";
@@ -21,7 +22,16 @@ import { UniverseScreen } from "./universe-screen";
 const ALL_LENSES: Lens[] = ["other", "been", "unusual", "comp"];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
+export function TalentUniverse({
+  novaLive = false,
+  accountName = null,
+  myProfile = null,
+}: {
+  novaLive?: boolean;
+  accountName?: string | null;
+  /** The logged-in person's profile, to answer the first two questions with. */
+  myProfile?: MyProfile | null;
+}) {
   const [step, setStep] = useState<Step>("goal");
 
   // Steps 1 and 2: the two questions
@@ -380,6 +390,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
         demoActive={!!demo}
         demoLoading={demoLoading}
         demoPersona={demo?.personaId ?? null}
+        accountName={accountName}
       />
       {/* key: each step remounts, so every screen arrives with the same motion */}
       <main key={step} className="flex flex-1 animate-rise flex-col">
@@ -389,6 +400,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
             goal={goal}
             have={have}
             persona={searchAs}
+            myProfile={myProfile}
             loading={gapsLoading}
             error={gapsError}
             onGoal={setGoal}

@@ -45,6 +45,7 @@
           "role": "Secondary school teacher (drawing and visual arts)",
           "cercania": "Media",
           "confianza": "Quizá",
+          "label": "architecture school, since 2013",
           "dormant": true
         },
         {
@@ -52,7 +53,8 @@
           "name": "Inés O.",
           "role": "Unemployed plant biology researcher (formerly postdoctoral researcher in plant biology)",
           "cercania": "Débil",
-          "confianza": "No"
+          "confianza": "No",
+          "label": "LinkedIn, since 2025"
         }
       ],
       "matches": [
@@ -208,6 +210,7 @@
           "role": "Secondary school teacher (drawing and visual arts)",
           "cercania": "Media",
           "confianza": "Quizá",
+          "label": "architecture school, since 2013",
           "dormant": true
         },
         {
@@ -215,7 +218,8 @@
           "name": "Inés O.",
           "role": "Unemployed plant biology researcher (formerly postdoctoral researcher in plant biology)",
           "cercania": "Débil",
-          "confianza": "No"
+          "confianza": "No",
+          "label": "LinkedIn, since 2025"
         }
       ],
       "matches": [
@@ -358,6 +362,7 @@
           "role": "Secondary school teacher (drawing and visual arts)",
           "cercania": "Media",
           "confianza": "Quizá",
+          "label": "architecture school, since 2013",
           "dormant": true
         },
         {
@@ -365,7 +370,8 @@
           "name": "Inés O.",
           "role": "Unemployed plant biology researcher (formerly postdoctoral researcher in plant biology)",
           "cercania": "Débil",
-          "confianza": "No"
+          "confianza": "No",
+          "label": "LinkedIn, since 2025"
         }
       ],
       "matches": [
@@ -546,6 +552,7 @@
           "role": "Secondary school teacher (drawing and visual arts)",
           "cercania": "Media",
           "confianza": "Quizá",
+          "label": "architecture school, since 2013",
           "dormant": true
         },
         {
@@ -553,7 +560,8 @@
           "name": "Inés O.",
           "role": "Unemployed plant biology researcher (formerly postdoctoral researcher in plant biology)",
           "cercania": "Débil",
-          "confianza": "No"
+          "confianza": "No",
+          "label": "LinkedIn, since 2025"
         }
       ],
       "matches": [

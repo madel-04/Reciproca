@@ -32,7 +32,7 @@ The **one phrase to remember** is **"Give before you ask."**
 - Every fact about him comes from his row in the dataset or from the app's real output for him. **[Repo]**
 - He is a simulated persona, and the pitch says so: every figure is attributed to "the hackathon's dataset".
 
-**Who pays, in one line:** the **employer** funds it, the **outplacement provider** buys it (our customer), the **candidate** uses it free. Slide 4 draws this as one money flow: Employer → (€ per employee) → Outplacement provider → (€ per candidate) → Us. **[Recommendation]**
+**Who pays, in one line:** the **employer** funds it, the **outplacement provider** buys it (our first buyer), the **candidate** uses it free. Slide 4 draws this as one money flow: Employer → (€ per employee) → Outplacement provider → (€ per candidate) → Us. Below it: the **next buyers** (university career services, bootcamps, internal mobility, maybe Nova) and **individuals on freemium**. **[Recommendation]**
 - Employers already pay outplacement providers per departing employee. **[Source]**
 - The provider paying us per candidate is our hypothesis. **[Hypothesis]**
 - Individuals mostly won't pay themselves: 100 / 200 say no in the kit (P18). **[Kit signal]**
@@ -55,12 +55,12 @@ The **one phrase to remember** is **"Give before you ask."**
 | # | Slide | Clock | Length | Job of the section |
 |---|---|---|---|---|
 | 1 | **Problem** | 0:00–0:40 | 0:40 | The insight and one piece of evidence: former colleagues are the most useful channel. |
-| 2 | **User** | 0:40–1:15 | 0:35 | One person, one dead end ("zero"), one route he couldn't see. |
-| 3 | **Product + live demo** | 1:15–2:55 | 1:40 | A 10 s set-up, then about 80 s of live demo, then one line on trust. |
-| 4 | **Business** | 2:55–4:00 | 1:05 | Who pays, as one money flow: the employer funds it, the outplacement provider buys it, the candidate uses it free. Then edge, why now, and honesty that it's untested. |
-| 5 | **Next steps** | 4:00–5:00 | 1:00 | Validate (now), Improve, Launch; the closing line. |
+| 2 | **User** | 0:40–1:30 | 0:50 | One person, one dead end ("zero"), one route he couldn't see. Then who else has the same need: freelancers, founders, mentees, sector-switchers, people who hire, and the helpers. |
+| 3 | **Product + live demo** | 1:30–3:05 | 1:35 | A 10 s set-up, then about 80 s of live demo, then one line on trust. |
+| 4 | **Business** | 3:05–4:15 | 1:10 | Who pays, as one money flow: the employer funds it, the outplacement provider buys it, the candidate uses it free. Then the next buyers, freemium for individuals, edge, why now, and honesty that it's untested. |
+| 5 | **Next steps** | 4:15–5:00 | 0:45 | A Gantt roadmap for 2027 (Validate, Build, Sell by quarter); the closing line. |
 
-**Measured from the script:** about 4:09, counting the spoken words at 130 a minute plus about 12 s of demo clicks. That leaves about 50 seconds for pauses and any slow live loading. The per-slide word counts are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md).
+**Measured from the script:** about 4:42, counting the spoken words at 130 a minute plus about 12 s of demo clicks. That leaves about 18 seconds for pauses and any slow live loading. The per-slide word counts are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md).
 
 **Where the demo fits:** right after the one-sentence promise on slide 3. The demo proves that sentence with the protagonist the audience already knows from slide 2, so they watch his problem being solved.
 
@@ -79,9 +79,9 @@ The exact words are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md). This section gives ea
 | Former colleagues are the most useful channel; LinkedIn is fourth | [Kit signal] P6: 63 / 200; LinkedIn 20 / 200 |
 | The image is a real network | [Repo] Sergio's Universe screen in the app |
 
-### Part 2: User (0:40–1:15)
+### Part 2: User (0:40–1:30)
 
-**Goal:** one person and one dead end, with the route he couldn't see.
+**Goal:** one person and one dead end, with the route he couldn't see. Then widen it: job-changers are only part of the picture, and every group needs the same thing (a goal, the people who already got there, a warm intro).
 
 | Claim | Evidence |
 |---|---|
@@ -89,8 +89,17 @@ The exact words are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md). This section gives ea
 | Sergio's role and goal | [Repo] P2, P9, `data/profiles.json` (R076) |
 | "Sent my CV and reel to series production companies: zero." | [Repo] Sergio's survey answer P13, translated |
 | Joaquín, a contact of his, used to work at Panbarel | [Repo] Joaquín G. (R081), a direct contact; "Doors into your target companies" in the app |
+| Freelancers looking for clients | [Kit signal] P1: 41 / 200 freelance; P10: 55 want to win clients |
+| Founders | [Kit signal] P1: 14 founders; P10: 21 want a co-founder or partners, 29 suppliers or partners |
+| People who want a mentor or to learn | [Kit signal] P10: 62 want a mentor, 62 want to learn from their sector. Juniors and students are where we expect them; only 2 / 200 are students |
+| Switching sector, not just job | [Kit signal] P10: 39 |
+| Meeting people in their city | [Kit signal] P10: 53 |
+| People who hire (the recruiter side, where Nova sells) | [Kit signal] P23: 20 now + 12 within 6 months = 32; 38 more influence hiring |
+| The helpers are the other half of the network | [Kit signal] P22: all 200 can mentor; 109 can introduce people from their network |
 
-### Part 3: Product, with the live demo (1:15–2:55)
+P10 goals are multi-choice, so these groups overlap: don't add them up.
+
+### Part 3: Product, with the live demo (1:30–3:05)
 
 **Goal:** prove the promise live, on real data, in under 90 seconds.
 
@@ -102,7 +111,7 @@ The exact words are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md). This section gives ea
 | A route through Adrián L. | [Repo] App output: "You → Adrián L. → Irene C." |
 | It checks Nova for people outside his network | [Repo] `lib/nova.ts`; one confirmed live run on 12 December 2026; a fallback sample when Nova is slow |
 
-### Part 4: Business (2:55–4:00)
+### Part 4: Business (3:05–4:15)
 
 **Goal:** a believable first buyer with an existing budget, a clear difference, a reason for now, and honesty about what's unproven.
 
@@ -111,21 +120,22 @@ The exact words are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md). This section gives ea
 | Employers pay outplacement providers per departing employee | [Source] ADP, Gusto, SHRM (BUSSINESS_ANALYSIS §10) |
 | Outplacement providers as the first customer | [Recommendation] BUSSINESS_ANALYSIS §2 and §5 (option B); founder/board.md |
 | The provider pays us a fee per candidate | [Hypothesis] No price tested |
-| Not people like Sergio: half wouldn't pay | [Kit signal] P18: 100 / 200 say no; 19 / 200 only if their employer pays |
+| Next buyers: university career services, bootcamps, internal mobility, maybe Nova | [Hypothesis] None interviewed; BUSSINESS_ANALYSIS §5 options A, C and E |
+| Individuals: freemium, not the whole business | [Kit signal] P18 (per month): 100 / 200 no; 40 up to €10; 35 €10–30; 6 over €30; 19 only if their employer pays |
 | LinkedIn shows connection paths | [Source] LinkedIn "How You're Connected" (2014) |
 | Cross-industry lens, forgotten colleagues, give-first messages | [Repo] `lib/match.ts`, `lib/hidden-ties.ts`, `lib/give-back.ts` |
 | Why now: AI-written outreach | [Kit signal] P21: 171 / 200 |
 | "In seconds" | [Repo] Measured locally: gaps in 3.8 s, an intro in about 2 s |
 
-### Part 5: Next steps and closing (4:00–5:00)
+### Part 5: Next steps and closing (4:15–5:00)
 
-**Goal:** a short, credible plan with one immediate priority, then a closing line that echoes the opening.
+**Goal:** a short, credible plan with one immediate priority, then a closing line that echoes the opening. Slide 5 shows it as a Gantt roadmap for 2027. The quarters are a plan, not a commitment: each step depends on what the interviews show.
 
-| Milestone | What it means | Evidence of the gap |
+| Workstream | Steps on the roadmap (2027) | Evidence of the gap |
 |---|---|---|
-| **Validate (now)** | Interviews with outplacement providers and real job-changers | [Repo] All figures are simulated; issue #24 |
-| **Improve** | Work on anyone's own contacts, with consent; measure replies | [Repo] Routes need a dataset persona (`lib/engine.ts`); `opt_in` not enforced; reply tracking not built; match test #23 |
-| **Launch** | One paid pilot with one provider | [Hypothesis] No customer yet |
+| **Validate** | Interviews with outplacement providers and real job-changers (Q1, now); a first price test (Q1–Q2) | [Repo] All figures are simulated; issue #24. [Hypothesis] No price tested |
+| **Build** | Work on anyone's own contacts, with consent (Q1–Q2); reply tracking (Q2–Q3) | [Repo] Routes need a dataset persona (`lib/engine.ts`); `opt_in` not enforced; reply tracking not built; match test #23 |
+| **Sell** | One paid pilot with one provider (Q3); universities and bootcamps (Q3–Q4); freemium for individuals (Q4) | [Hypothesis] No customer yet |
 
 ---
 
@@ -145,8 +155,8 @@ The exact words are in [PITCH_SCRIPT.md](PITCH_SCRIPT.md). This section gives ea
 
 ### Rules for the demo
 
-- **Don't narrate the match percentages.** They are relative to the best person in each lens: the top person always shows 100%.
-- **Don't point at the amber wildcard.** Call it "from Nova" only if it shows a percentage; otherwise it is the built-in sample. **[Repo]**
+- **Don't narrate the match percentages.** They are only on each person's card, and they are relative to the best person in each lens.
+- **Don't point at the amber wildcard.** Call it "from Nova" only if its card shows a percentage; otherwise it is the built-in sample. **[Repo]**
 - **If a step stalls for more than 15 seconds,** switch to the Demo button (Marisol). See DEMO_CHECKLIST.md.
 
 ---

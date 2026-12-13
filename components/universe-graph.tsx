@@ -14,17 +14,13 @@ import {
   MATCH_RADIUS_MIN,
   bendAround,
   fitView,
-  matchPercent,
   matchRadius,
   placeCard,
   placeLabels,
-  planetBox,
   polar,
   routeLength,
   routeThrough,
   stretch,
-  touch,
-  type Box,
   type Label,
   type Route,
   type Side,
@@ -47,8 +43,8 @@ type GNode = {
   fy: number;
   ringed?: boolean;
   top?: boolean; // one of the strongest matches: larger, with a glow
-  matchId?: string;
-  pct?: string | null; // "82%" for matches with a score
+  person?: string; // whose card a click opens: everyone but you
+  score?: number | null; // how strong a match is, from 0 to 1: the strongest get their label first
   leads?: boolean; // your contacts: they can introduce you to a match
 };
 /** What the canvas writes itself, in the page's language. */
@@ -76,7 +72,7 @@ const INK = "#F4F8FF";
 /** Constellations are paler than anyone on the graph: their stars aren't people. */
 const SKY_COLOR = "#BFDDF5";
 const SPACE = "#03060C"; // --background in app/globals.css
-/** Edge of the lit "Your network" disc, between your contacts and the 100% ring. */
+/** Edge of the lit "Your network" disc, between your contacts and the closest ring. */
 const NETWORK_RADIUS = 140;
 /** How far a top match glows, in planet radii. */
 const GLOW = 2.5;
@@ -135,7 +131,7 @@ export default function UniverseGraph(props: {
   loading: boolean; // more people may be on their way
   open: string | null; // whose card is open
   card: React.ReactNode;
-  onSelect: (matchId: string | null) => void; // null: clicked empty space
+  onSelect: (id: string | null) => void; // null: clicked empty space
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods<NodeObject<GNode>, LinkObject<GNode, GLink>> | undefined>(undefined);
@@ -174,7 +170,7 @@ export default function UniverseGraph(props: {
     const ties = new Map<string, GLink>();
 
     props.contacts.forEach((c, i) => {
-      const node: GNode = { id: c.id, name: c.name, kind: "contact", group: "contact", color: CONTACT_COLOR, r: 4.5 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
+      const node: GNode = { id: c.id, name: c.name, kind: "contact", person: c.id, group: "contact", color: CONTACT_COLOR, r: 4.5 * planet, ...fliesTo(polar(i, props.contacts.length, CONTACT_RADIUS)) };
       nodes.push(node);
       contacts.set(c.id, node);
       const strong = c.cercania !== "Débil" || c.confianza === "Sí";
@@ -183,7 +179,7 @@ export default function UniverseGraph(props: {
       ties.set(c.id, tie);
     });
 
-    // Distance from "You" encodes the match %: 100% on the closest guide ring, 0% on the
+    // Distance from "You" encodes the match strength: 100% on the closest guide ring, 0% on the
     // farthest (lib/graph-layout.ts). Live Nova wildcards sit by their Nova fit like
     // everyone else; mock ones, with no fit, on the outer edge. Wildcards come last: one
     // goes to the upper right and several spread around the right side, where there is
@@ -206,8 +202,8 @@ export default function UniverseGraph(props: {
         r: (m.lens === "wildcard" ? 20 : top ? 19 : 13) * planet,
         top,
         ringed: m.lens === "wildcard",
-        matchId: m.id,
-        pct: matchPercent(m.score),
+        person: m.id,
+        score: m.score,
         ...fliesTo(polar(i, n, matchRadius(m.score), offset)),
       };
       nodes.push(node);
@@ -228,8 +224,7 @@ export default function UniverseGraph(props: {
       }
       // Nova people get no line at all: nobody in your network leads to them (#46).
     });
-    // Ring labels run between the last match and the first, so they never land on a node.
-    return { nodes, links, guideAngle: offset - step / 2 };
+    return { nodes, links };
   }, [props.meName, props.contacts, props.matches, props.top, planet]);
 
   const motion = useRef<{
@@ -340,7 +335,7 @@ export default function UniverseGraph(props: {
 
   const cardRef = useRef<HTMLDivElement>(null);
   const cardSide = useRef<{ id: string; side: Side } | null>(null);
-  const openNode: NodeObject<GNode> | undefined = props.open ? data.nodes.find((n) => n.matchId === props.open) : undefined;
+  const openNode: NodeObject<GNode> | undefined = props.open ? data.nodes.find((n) => n.person === props.open) : undefined;
   /** Keeps the open card next to its planet, wherever the camera goes. */
   const moveCard = () => {
     const el = cardRef.current;
@@ -398,13 +393,12 @@ export default function UniverseGraph(props: {
     }
     return nearest?.node ?? null;
   };
-  /** Only the matches have a card to open. */
-  const personAt = (e: { clientX: number; clientY: number }) => nodeAt(e, (n) => !!n.matchId)?.matchId ?? null;
+  /** Everyone but you has a card to open. */
+  const personAt = (e: { clientX: number; clientY: number }) => nodeAt(e, (n) => !!n.person)?.person ?? null;
 
   /** The labels that have room this frame, by node; filled in before the nodes are drawn. */
   const labelled = useRef(new Map<string, Label>());
-  /** What the labels and planets cover, and what they were placed for: they only move when one of those changes, not on every frame. */
-  const taken = useRef<Box[]>([]);
+  /** What the labels were placed for: they only move when one of those changes, not on every frame. */
   const placedFor = useRef<unknown[]>([]);
   /** The node pointed at on the graph. They may have left it since. */
   const [hovered, setHovered] = useState<string | null>(null);
@@ -414,11 +408,10 @@ export default function UniverseGraph(props: {
    * contact and everyone they lead to. Null: nobody in particular.
    */
   const lit = useMemo(() => {
-    if (!props.highlight && pointedAt?.leads) {
-      return new Set([pointedAt.id, ...data.links.filter((l) => l.matchId && l.source === pointedAt).map((l) => l.target.id)]);
-    }
-    const id = props.highlight ?? pointedAt?.matchId ?? props.open;
+    const id = props.highlight ?? pointedAt?.person ?? props.open;
     if (!id) return null;
+    const contact = data.nodes.find((n) => n.kind === "contact" && n.person === id);
+    if (contact) return new Set([contact.id, ...data.links.filter((l) => l.matchId && l.source === contact).map((l) => l.target.id)]);
     const via = data.links.find((l) => l.matchId === id && l.source.kind === "contact")?.source.id;
     return new Set([`m:${id}`, ...(via ? [via] : [])]);
   }, [data, props.highlight, props.open, pointedAt]);
@@ -476,7 +469,7 @@ export default function UniverseGraph(props: {
     const via = l.source.kind === "contact" ? l.source : undefined;
     const viaFlight = via && flights.get(via.id);
     const { out } = progress(l.target.id);
-    const chosen = !!lit?.has(l.target.id) && (l.kind !== "tie" || !!l.leads);
+    const chosen = !!lit?.has(l.target.id);
     // Whoever is pointed at keeps their whole path; everything else steps back.
     const strength = !lit ? 1 : chosen ? 1.5 : 0.22;
     const at = (n: GNode) => ({ x: n.fx, y: n.fy });
@@ -519,7 +512,7 @@ export default function UniverseGraph(props: {
       onPointerMove={(e) => {
         // A finger doesn't point at anyone, and the open card isn't part of the graph.
         if (e.pointerType !== "mouse" || e.buttons) return;
-        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.matchId || !!n.leads)?.id ?? null) : null);
+        setHovered(e.target instanceof HTMLCanvasElement ? (nodeAt(e, (n) => !!n.person)?.id ?? null) : null);
       }}
       onPointerLeave={() => setHovered(null)}
     >
@@ -539,7 +532,7 @@ export default function UniverseGraph(props: {
         onBackgroundClick={(e) => props.onSelect(personAt(e))}
         onNodeClick={(n, e) => {
           const id = personAt(e);
-          if (id || n.matchId) props.onSelect(id); // your contacts have no card, and don't close one
+          if (id || n.person) props.onSelect(id); // you have no card, and don't close one
         }}
         onRenderFramePre={(ctx, scale) => {
           moveEveryone();
@@ -563,7 +556,7 @@ export default function UniverseGraph(props: {
                 h: note ? TWO_LINES : px + 3,
                 // You, the contacts who lead to a match, the matches from strongest to weakest, and
                 // the rest of your contacts. The list and the cards name any match left out.
-                rank: n.kind === "me" ? 4 : n.leads ? 3 : n.kind === "match" ? 1 + parseInt(n.pct ?? "0", 10) / 100 : 0,
+                rank: n.kind === "me" ? 4 : n.leads ? 3 : n.kind === "match" ? 1 + Math.min(1, n.score ?? 0) : 0,
               };
             });
             const left = centre.x * scale - size.w / 2;
@@ -571,12 +564,11 @@ export default function UniverseGraph(props: {
             const panel = { l: left + area.l + EDGE, r: left + area.r - EDGE, t: top + area.t, b: top + area.b - EDGE };
             const covered = overlays.map((o) => ({ l: left + o.l, r: left + o.r, t: top + o.t, b: top + o.b }));
             labelled.current = placeLabels(onScreen, panel, [...(lit ?? [])], covered);
-            taken.current = [...[...labelled.current.values()].map((l) => l.box), ...onScreen.map(planetBox)];
           }
           drawSky(ctx, scale, centre);
           ctx.save();
           ctx.globalAlpha = revealed();
-          drawGuides(ctx, scale, font, data.guideAngle, taken.current);
+          drawGuides(ctx, scale);
           ctx.restore();
         }}
         onRenderFramePost={moveCard}
@@ -700,15 +692,18 @@ export default function UniverseGraph(props: {
 
 const labelText = (n: GNode, you: string) => (n.kind === "me" ? you : n.name);
 const labelStyle = (n: GNode) => (n.kind === "contact" && !n.leads ? { weight: 500, px: 12 } : { weight: 600, px: 14 });
-/** The line under a match's name: their percentage. */
-const noteOf = (n: GNode, words: Words) => (n.kind === "match" ? (n.pct ?? words.wildcard) : null);
+/**
+ * The line under a name, only for wildcards. No percentages: the distance already says who is
+ * stronger, and a number reads as a grade. Each person's card has theirs, with what it means.
+ */
+const noteOf = (n: GNode, words: Words) => (n.ringed ? words.wildcard : null);
 const NOTE = { weight: 600, px: 13 };
 /** How tall a name with a note is. */
 const TWO_LINES = 33;
 
 /**
  * Someone you already know: a small light like yours, not a planet. Those who can introduce
- * you to a match are brighter and have a ring.
+ * you to a match are brighter and have a ring, and so does whoever is pointed at or open.
  */
 function drawContact(ctx: CanvasRenderingContext2D, scale: number, { x, y, r }: { x: number; y: number; r: number }, out: number, alpha: number, leads: boolean, focus: boolean) {
   const reach = r * (leads ? 3.4 : 2.6);
@@ -723,7 +718,7 @@ function drawContact(ctx: CanvasRenderingContext2D, scale: number, { x, y, r }: 
   ctx.beginPath();
   ctx.arc(x, y, reach, 0, 2 * Math.PI);
   ctx.fill();
-  if (leads) {
+  if (leads || focus) {
     ctx.beginPath();
     ctx.arc(x, y, r + 3 / scale, 0, 2 * Math.PI);
     ctx.lineWidth = (focus ? 2 : 1.5) / scale;
@@ -826,11 +821,9 @@ function drawConstellation(ctx: CanvasRenderingContext2D, { stars, lines }: Cons
 
 /**
  * What makes distance readable: your light over your own network, then a ring every 25%
- * of match strength, fainter the farther out it is.
+ * of match strength, fainter the farther out it is. They have no numbers (noteOf).
  */
-function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[]) {
-  const free = (x: number, y: number, half: number) =>
-    !taken.some((b) => touch(b, { l: x * scale - half, r: x * scale + half, t: y * scale - 8, b: y * scale + 8 }));
+function drawGuides(ctx: CanvasRenderingContext2D, scale: number) {
   ctx.save();
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, NETWORK_RADIUS);
   glow.addColorStop(0, "rgba(127,212,255,0.24)");
@@ -851,22 +844,5 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
     ctx.strokeStyle = `rgba(244,248,255,${0.46 - i * 0.07})`;
     ctx.stroke();
   });
-
-  ctx.font = `500 ${12 / scale}px ${font}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 6 / scale;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = SPACE; // masks the ring under the label
-  ctx.fillStyle = "rgba(244,248,255,0.82)";
-  const tight = (matchRadius(0.75) - matchRadius(1)) * scale < 32; // small panel: fewer labels
-  for (const p of GUIDE_PERCENTS) {
-    if (tight && p % 50 !== 0) continue;
-    const r = matchRadius(p / 100);
-    const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-    if (!free(x, y, 16)) continue;
-    ctx.strokeText(`${p}%`, x, y);
-    ctx.fillText(`${p}%`, x, y);
-  }
   ctx.restore();
 }
