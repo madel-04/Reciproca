@@ -1,6 +1,6 @@
 /**
  * Refresh the code-computed fields of the demo bundles in data/demo/ (match `score`, `giveBack`, the
- * labels of the paths and doors, and the mock wildcards) without calling Claude: the gaps, picks, "why" lines and intros stay as they are.
+ * labels of the paths and doors, your contacts, and the mock wildcards) without calling Claude: the gaps, picks, "why" lines and intros stay as they are.
  *   npm run demo:derived            # every bundle
  *   npm run demo:derived -- R076    # one persona
  * Use after changing scoring, give-back rules or hop labels. `npm run build-demo` regenerates
@@ -10,7 +10,7 @@ import fs from "node:fs";
 import { DEMO_DIR, demoPath, getPersona, getProfile } from "../lib/data";
 import { POOL_SIZE } from "../lib/engine";
 import { giveBackFor } from "../lib/give-back";
-import { doorsToCompanies, warmPath } from "../lib/graph";
+import { contactsOf, doorsToCompanies, warmPath } from "../lib/graph";
 import { matchStrengths, shortlist } from "../lib/match";
 import { findWildcards } from "../lib/nova";
 import type { DemoBundle, Lens } from "../lib/types";
@@ -43,6 +43,7 @@ async function refresh(file: string) {
       m.warmPath = warmPath(demo.personaId, m.id);
       console.log(`${lens.padEnd(8)} ${m.id} ${m.name.padEnd(14)} ${m.score == null ? "  -" : `${Math.round(m.score * 100)}%`.padStart(4)}  ${m.giveBack ?? "(no give-back)"}`);
     }
+    result.contacts = contactsOf(demo.personaId);
     result.doors = doorsToCompanies(demo.personaId, targets).slice(0, 5);
     // The mock wildcards are deterministic (no Claude call), so they are recomputed too.
     result.wildcards = await findWildcards({ goal: demo.goal, gaps: demo.gaps.gaps, personaId: demo.personaId });

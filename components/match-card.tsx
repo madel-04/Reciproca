@@ -40,22 +40,39 @@ export function MatchRow(props: {
   onOpen: () => void;
   onHover: (id: string | null) => void;
 }) {
-  const m = props.match;
+  const { match, top, ...row } = props;
   return (
-    <li style={{ "--tone": lensMeta(m).color, "--i": props.index } as React.CSSProperties} className="animate-rise">
+    <PersonRow id={match.id} tone={lensMeta(match).color} {...row}>
+      <Who match={match} top={top} truncate />
+    </PersonRow>
+  );
+}
+
+/** A row of the list: a match, or one of your contacts (contact-card.tsx). */
+export function PersonRow(props: {
+  id: string;
+  tone: string;
+  index: number;
+  open: boolean;
+  onOpen: () => void;
+  onHover: (id: string | null) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <li style={{ "--tone": props.tone, "--i": props.index } as React.CSSProperties} className="animate-rise">
       <button
         type="button"
-        data-match={m.id}
+        data-person={props.id}
         aria-haspopup="dialog"
         aria-expanded={props.open}
         onClick={props.onOpen}
-        onMouseEnter={() => props.onHover(m.id)}
+        onMouseEnter={() => props.onHover(props.id)}
         onMouseLeave={() => props.onHover(null)}
-        onFocus={() => props.onHover(m.id)}
+        onFocus={() => props.onHover(props.id)}
         onBlur={() => props.onHover(null)}
         className="flex w-full items-center gap-3.5 rounded-[1.25rem] px-3.5 py-2 text-left -outline-offset-2 transition-colors duration-200 hover:bg-foreground/5 aria-expanded:bg-foreground/9"
       >
-        <Who match={m} top={props.top} truncate />
+        {props.children}
       </button>
     </li>
   );
@@ -66,11 +83,59 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
   const m = props.match;
   const hops = m.warmPath?.hops ?? [];
   const titleId = `match-${m.id}`;
-  const ref = useRef<HTMLDivElement>(null);
   const messages = useT();
   const t = messages.match;
   const fit = fitNote(m, messages);
   const tr = useTr();
+
+  return (
+    <CardFrame
+      titleId={titleId}
+      tone={lensMeta(m).color}
+      onClose={props.onClose}
+      who={<Who match={m} top={props.top} titleId={titleId} />}
+      action={
+        <Button className="mx-4 mb-4 h-10 w-fit px-5 max-md:w-auto shorter:mb-3" onClick={props.onIntro}>
+          {t.draft} <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
+        </Button>
+      }
+    >
+      {fit && <p className="type-caption text-muted-foreground">{fit}</p>}
+      <p className="type-body text-foreground/90">{tr(m.why)}</p>
+      {/* key: each person's chip starts closed. */}
+      {m.giveBack && <WhyReply key={m.id} text={tr(m.giveBack)} />}
+      <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
+        <Fact label={t.city}>{m.city}</Fact>
+        <Fact label={t.path}>
+          {hops.length
+            ? `${t.you} → ${hops
+                .slice(1)
+                .map((h) => {
+                  const detail = hopCaption(h);
+                  return detail ? `${h.name} (${tr(detail)})` : h.name;
+                })
+                .join(" → ")} (${t.strength[m.warmPath!.strength]})`
+            : m.source === "nova"
+              ? t.viaNovaRecruiter
+              : t.writeDirectly}
+        </Fact>
+      </dl>
+    </CardFrame>
+  );
+}
+
+/** What every card shares, a match's or a contact's: who it is about on top, and the ✕. */
+export function CardFrame(props: {
+  titleId: string;
+  tone: string;
+  who: React.ReactNode;
+  /** The button at the bottom. */
+  action?: React.ReactNode;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const t = useT().match;
 
   // The graph can't hold the keyboard's focus, so the card takes it as it opens.
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
@@ -79,43 +144,20 @@ export function MatchCard(props: { match: Match; top: boolean; onClose: () => vo
     <div
       ref={ref}
       role="dialog"
-      aria-labelledby={titleId}
+      aria-labelledby={props.titleId}
       tabIndex={-1}
-      style={{ "--tone": lensMeta(m).color } as React.CSSProperties}
+      style={{ "--tone": props.tone } as React.CSSProperties}
       className="flex min-h-0 flex-col rounded-[inherit] outline-none"
     >
-      <div className="flex items-start gap-3.5 p-4 pr-13 pb-0 shorter:pt-3">
-        <Who match={m} top={props.top} titleId={titleId} />
-      </div>
+      <div className="flex items-start gap-3.5 p-4 pr-13 pb-0 shorter:pt-3">{props.who}</div>
       <Button variant="ghost" size="icon" className="absolute top-3 right-3 z-1" aria-label={t.close} onClick={props.onClose}>
         <X />
       </Button>
       {/* If it doesn't all fit, this part scrolls; their name and the button always show. */}
       <div className="min-h-0 space-y-3.5 overflow-y-auto p-4 max-md:space-y-2.5 max-md:py-3 shorter:space-y-2.5 shorter:py-2.5">
-        {fit && <p className="type-caption text-muted-foreground">{fit}</p>}
-        <p className="type-body text-foreground/90">{tr(m.why)}</p>
-        {/* key: each person's chip starts closed. */}
-        {m.giveBack && <WhyReply key={m.id} text={tr(m.giveBack)} />}
-        <dl className="grid grid-cols-[2fr_3fr] gap-x-4">
-          <Fact label={t.city}>{m.city}</Fact>
-          <Fact label={t.path}>
-            {hops.length
-              ? `${t.you} → ${hops
-                  .slice(1)
-                  .map((h) => {
-                    const detail = hopCaption(h);
-                    return detail ? `${h.name} (${tr(detail)})` : h.name;
-                  })
-                  .join(" → ")} (${t.strength[m.warmPath!.strength]})`
-              : m.source === "nova"
-                ? t.viaNovaRecruiter
-                : t.writeDirectly}
-          </Fact>
-        </dl>
+        {props.children}
       </div>
-      <Button className="mx-4 mb-4 h-10 w-fit px-5 max-md:w-auto shorter:mb-3" onClick={props.onIntro}>
-        {t.draft} <ArrowRight className="transition-transform group-hover/button:translate-x-0.5" />
-      </Button>
+      {props.action}
     </div>
   );
 }
@@ -183,7 +225,7 @@ function WhyReply({ text }: { text: string }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-border pt-2">
       <dt className="type-label text-muted-foreground">{label}</dt>

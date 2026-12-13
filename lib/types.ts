@@ -152,6 +152,8 @@ export type Contact = {
   role: string;
   cercania: string;
   confianza: string;
+  /** How you know them, in short English (lib/hop-label.ts). Missing in answers saved before it existed. */
+  label?: string;
   /** A trusted tie you haven't spoken to in over a year (lib/graph.ts isDormant): reconnect before asking. */
   dormant?: boolean;
 };

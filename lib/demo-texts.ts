@@ -23,6 +23,7 @@ export function bundleTexts(b: DemoBundle, opts: { intros: boolean }): string[] 
     ...lenses.flatMap((r) => [
       ...r.matches.flatMap(matchTexts),
       ...(r.wildcards ?? (r.wildcard ? [r.wildcard] : [])).flatMap(matchTexts),
+      ...r.contacts.flatMap((c) => [c.role, c.label ?? ""]),
       ...r.doors.map((d) => d.companyName),
     ]),
     ...(opts.intros ? Object.values(b.intros).flatMap((i) => [i.message, i.shorter]) : []),
