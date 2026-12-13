@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
-import { doneTyping, handWritten, newDraft, replaceDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
+import { doneTyping, handWritten, newDraft, replaceDraft, translateDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
@@ -14,6 +14,7 @@ import { Header, type Step } from "./header";
 import { goBetween, IntroPanel, type DraftChange, type IntroState } from "./intro-panel";
 import { localize, useDocumentLang, useT } from "./i18n";
 import { useSiteLang } from "./site-language";
+import type { SiteLang } from "@/lib/site-language";
 import { SpaceBackdrop } from "./space-backdrop";
 import { UniverseScreen } from "./universe-screen";
 
@@ -48,7 +49,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   const [highlight, setHighlight] = useState<string | null>(null);
   const [intro, setIntro] = useState<IntroState | null>(null); // kept when the pop-up closes, so a stray click loses nothing
   const [introOpen, setIntroOpen] = useState(false);
-  /** The page's language (header menu): everything on screen and the drafts are in it. */
+  /** The page's language (header menu): everything on screen is in it, and so is each new draft. */
   const lang = useSiteLang();
   const t = useT();
   useDocumentLang();
@@ -235,8 +236,8 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   };
   /** The demo's saved versions of this message, in the persona's own language. */
   const savedIntro = intro?.mode === "intro" ? demo?.intros[intro.match.id] : undefined;
-  /** A saved demo message in the page's language: translated (data/i18n has it ready), not written anew. */
-  const inPageLang = async (text: string) => (demo && demo.introLang !== lang ? (await localize([text], lang))[0] : text);
+  /** A saved demo message in another language: translated (data/i18n has it ready), not written anew. */
+  const savedIn = async (text: string, to: SiteLang) => (demo && demo.introLang !== to ? (await localize([text], to))[0] : text);
 
   const writeIntro = async (match: Match, mode: IntroState["mode"]) => {
     const id = ++introId.current;
@@ -245,9 +246,9 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
     try {
       const saved = mode === "intro" ? demo?.intros[match.id] : undefined;
       let message: string;
-      if (saved) [message] = await Promise.all([inPageLang(saved.message), wait(500)]);
+      if (saved) [message] = await Promise.all([savedIn(saved.message, lang), wait(500)]);
       else message = (await api.intro(introTarget(blank))).message;
-      if (id === introId.current) setIntro({ ...blank, draft: newDraft(message) });
+      if (id === introId.current) setIntro({ ...blank, draft: newDraft(message, lang) });
     } catch (e) {
       if (id === introId.current) setIntro({ ...blank, error: (e as Error).message });
     }
@@ -286,13 +287,24 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
   /** Once they move on, a change that failed is old news. */
   const forgetFailure = () => setIntro((s) => (s?.failed ? { ...s, failed: null } : s));
 
+  /** What the demo has saved for this change, if the draft on screen is still one of its messages. */
+  const savedChange = async (change: DraftChange, { text, lang: from }: Draft): Promise<string | null> => {
+    if (!savedIntro || "instruction" in change) return null;
+    const { message, shorter } = savedIntro;
+    const [messageNow, shorterNow] = await Promise.all([savedIn(message, from), savedIn(shorter, from)]);
+    if ("shorter" in change) return text === messageNow ? shorterNow : null;
+    const source = text === messageNow ? message : text === shorterNow ? shorter : null;
+    const translated = source && (await savedIn(source, change.lang));
+    // The same text back in another language: there was no translation to be had.
+    return translated === source && change.lang !== demo?.introLang ? null : translated;
+  };
+
   /** Claude rewrites the draft on screen. It stays there meanwhile, and if the change fails. */
   const changeIntro = async (change: DraftChange): Promise<boolean> => {
     if (!intro?.draft || intro.rewriting) return false;
     const id = introId.current;
-    const previous = intro.draft.text;
-    const original = savedIntro && "shorter" in change ? await inPageLang(savedIntro.message) : null;
-    const saved = savedIntro && original != null && previous === original ? await inPageLang(savedIntro.shorter) : null;
+    const { text: previous, lang: draftIn } = intro.draft;
+    const saved = await savedChange(change, intro.draft);
     const fail = (message: string) => {
       if (id === introId.current) setIntro((s) => s && { ...s, rewriting: null, failed: { change, message } });
       return false;
@@ -302,10 +314,18 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
       if (saved) await wait(400);
       // What they've put into this draft goes with every change, so none of them loses it.
       const kept = { asked: intro.draft.asked, handWritten: handWritten(intro.draft) };
-      const request = "shorter" in change ? { shorter: true } : { instruction: change.instruction };
-      const message = saved ?? (await api.intro({ ...introTarget(intro), ...request, previous, ...kept })).message;
+      const request = "instruction" in change ? { instruction: change.instruction } : { shorter: true };
+      const message =
+        saved ??
+        ("lang" in change
+          ? await api.translateDraft(previous, change.lang)
+          : (await api.intro({ ...introTarget(intro), lang: draftIn, ...request, previous, ...kept })).message);
       if (id !== introId.current) return false;
       if (!message.trim()) return fail(t.intro.empty);
+      if ("lang" in change) {
+        setIntro((s) => s && { ...s, rewriting: null, draft: s.draft && translateDraft(s.draft, message, change.lang) });
+        return true;
+      }
       // Claude leaves out what it would have to make up, and sometimes that is the whole change.
       if (message.trim() === previous.trim())
         return fail(intro.mode === "reconnect" ? t.intro.unchangedReconnect : t.intro.unchangedIntro);
@@ -338,6 +358,7 @@ export function TalentUniverse({ novaLive = false }: { novaLive?: boolean }) {
         giveBack: !!intro.match.giveBack,
         shorter: !!intro.rewriting && "shorter" in intro.rewriting.change,
         rewrite: !!intro.rewriting,
+        translate: !!intro.rewriting && "lang" in intro.rewriting.change,
         reconnect: intro.mode === "reconnect",
         demo: intro.rewriting ? intro.rewriting.saved : !!savedIntro,
       }, t.loading)

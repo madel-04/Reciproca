@@ -90,7 +90,6 @@ export function useTr(): (text: string | null | undefined) => string {
 
 /** For code that needs the words now, not on the next render: the texts in `lang`, as they are if that fails. */
 export async function localize(texts: string[], lang: SiteLang): Promise<string[]> {
-  if (lang === "en") return texts;
   const table = tableOf(lang);
   const missing = texts.filter((t) => t && !table.has(t));
   if (missing.length) {

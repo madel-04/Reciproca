@@ -11,6 +11,9 @@ function matchTexts(m: Match): string[] {
   return [m.why, m.role, m.giveBack ?? "", ...hops.slice(1).map((h) => hopCaption(h) ?? "")];
 }
 
+/** The saved drafts of one bundle, when the page can be in a language they aren't written in. */
+export const draftTexts = (b: DemoBundle): string[] => Object.values(b.intros).flatMap((i) => [i.message, i.shorter]);
+
 /** The texts of one bundle. The saved drafts only when asked: they are in the persona's language already. */
 export function bundleTexts(b: DemoBundle, opts: { intros: boolean }): string[] {
   const o = splitOverlooked(b.gaps.overlooked);
@@ -25,7 +28,7 @@ export function bundleTexts(b: DemoBundle, opts: { intros: boolean }): string[] 
       ...(r.wildcards ?? (r.wildcard ? [r.wildcard] : [])).flatMap(matchTexts),
       ...r.doors.map((d) => d.companyName),
     ]),
-    ...(opts.intros ? Object.values(b.intros).flatMap((i) => [i.message, i.shorter]) : []),
+    ...(opts.intros ? draftTexts(b) : []),
   ];
 }
 

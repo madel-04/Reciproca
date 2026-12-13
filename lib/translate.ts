@@ -42,7 +42,7 @@ export async function askTranslations(texts: string[], lang: SiteLang): Promise<
   const out = await askJSON(Out, {
     system: `You translate the text of a networking app into ${writeIn(lang)}.
 Translate each input text into ${writeIn(lang)}, in the same order, one output per input: exactly ${texts.length} outputs.
-The texts are in English or Spanish. If one is already in ${writeIn(lang)}, return it unchanged.
+The texts can be in any language, mostly English or Spanish. If one is already in ${writeIn(lang)}, return it unchanged.
 Keep the names of people, companies, cities and places exactly as they are, and keep numbers, percentages, arrows (→) and punctuation.
 Keep the tone: short, plain, friendly. Don't add or drop information. Don't use em dashes.
 Address the reader informally, as the rest of the app does (tú in Spanish, tu in Catalan, Italian and French, tu in European Portuguese), never with usted, vous, Lei or você.
@@ -57,14 +57,20 @@ Refer to people by name or with the same pronouns the text uses.`,
   return [...(await askTranslations(texts.slice(0, half), lang)), ...(await askTranslations(texts.slice(half), lang))];
 }
 
-/**
- * The texts in `lang`, in order. English is the source language of the page, so English
- * returns the texts as they are. Texts nobody can translate (no key, Claude failed) stay as they are.
- */
-export async function translateTexts(texts: string[], lang: SiteLang): Promise<string[]> {
-  if (lang === "en" || texts.length === 0) return texts;
+/** The texts with no translation into `lang` yet, once each. */
+export function untranslated(texts: string[], lang: SiteLang): string[] {
   const table = savedTranslations(lang);
-  const missing = [...new Set(texts.filter((t) => t.trim() && table[t] === undefined))];
+  return [...new Set(texts.filter((t) => t.trim() && table[t] === undefined))];
+}
+
+/**
+ * The texts in `lang`, in order. What the page shows is written in English already, so it never
+ * asks for English (components/i18n.ts); the drafts do. Texts nobody can translate (no key, Claude
+ * failed) stay as they are, or with `must` the failure is thrown.
+ */
+export async function translateTexts(texts: string[], lang: SiteLang, opts: { must?: boolean } = {}): Promise<string[]> {
+  const table = savedTranslations(lang);
+  const missing = untranslated(texts, lang);
   if (missing.length && hasApiKey()) {
     for (let i = 0; i < missing.length; i += BATCH) {
       const batch = missing.slice(i, i + BATCH);
@@ -72,6 +78,7 @@ export async function translateTexts(texts: string[], lang: SiteLang): Promise<s
         const { value } = await cached("translate", { lang, texts: batch }, () => askTranslations(batch, lang));
         batch.forEach((t, j) => (table[t] = value[j]));
       } catch (err) {
+        if (opts.must) throw err;
         console.error(err); // shown in English rather than not at all
       }
     }

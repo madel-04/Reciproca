@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Wordmark } from "./brand";
 import { useT, useTr } from "./i18n";
 import { LanguageMenu } from "./language-menu";
+import { setSiteLang, useSiteLang } from "./site-language";
 
 /** Goal and Background are one question each. */
 export type Step = "goal" | "have" | "gaps" | "universe";
@@ -26,6 +27,7 @@ export function Header(props: {
 }) {
   const current = props.demoActive ? props.demoPersona : null;
   const t = useT().header;
+  const lang = useSiteLang();
   return (
     // No bar behind it: the parts float in the corners of the window, with a little shade where the
     // galaxy passes under them. It scrolls away with the page, so no content slides beneath it, and
@@ -50,7 +52,7 @@ export function Header(props: {
             </span>
           )}
           {/* The page's language: the interface, what it shows, the drafts and the microphone. */}
-          <LanguageMenu heading={t.language} label={t.languageLabel} globe className="-mr-2 h-10 px-3" />
+          <LanguageMenu heading={t.language} label={t.languageLabel} value={lang} onPick={setSiteLang} globe className="-mr-2 h-10 px-3" />
           <DemoMenu current={current ?? null} loading={props.demoLoading} onPick={props.onDemo} />
         </div>
       </header>

@@ -1,23 +1,29 @@
 "use client";
 
-import { ArrowUp, Check, ChevronDown, Copy, Loader2, Undo2 } from "lucide-react";
+import { Popover } from "@base-ui/react/popover";
+import { Check, Copy, Info, Loader2, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Draft } from "@/lib/draft-history";
 import { hopCaption } from "@/lib/hop-label";
+import type { SiteLang } from "@/lib/site-language";
 import { CONTACT_COLOR, type Match } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useT, useTr } from "./i18n";
+import { LanguageMenu } from "./language-menu";
 import { LoadingSteps } from "./loading-steps";
 import { lensMeta } from "./match-card";
 import { Notice } from "./notice";
 import { Planet } from "./planet";
+import { useSiteLang } from "./site-language";
 
-/** What to ask Claude to do with the draft: the same fields /api/intro takes. */
-/** `own`: typed by them, not a shortcut button, so what it asks for stays through later rewrites. */
-export type DraftChange = { shorter: true } | { instruction: string; own?: true };
+/**
+ * What to ask Claude to do with the draft: the fields /api/intro takes, or the language to put it in.
+ * `own`: typed by them, not a shortcut button, so what it asks for stays through later rewrites.
+ */
+export type DraftChange = { shorter: true } | { instruction: string; own?: true } | { lang: SiteLang };
 
 export type IntroState = {
   match: Match;
@@ -32,6 +38,9 @@ export type IntroState = {
   /** The last change that didn't happen, and why. The draft is as it was. */
   failed: { change: DraftChange; message: string } | null;
 };
+
+/** "Irene C." → "Irene", to close a sentence without two full stops. */
+const firstName = (name: string) => name.replace(/\s+\S\.$/, "");
 
 /** Your contact on the way to this person, when the path goes through one. */
 export const goBetween = (m: Match) => (m.warmPath?.hops.length === 3 ? m.warmPath.hops[1] : null);
@@ -69,7 +78,7 @@ export function IntroPanel({ open, onClose, state, ...props }: PanelProps) {
         {state && (
           <>
             <Recipient state={state} />
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-4 pb-5 short:gap-3 sm:px-6 shorter:pt-3 shorter:pb-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pt-1 pb-5 short:gap-5 sm:px-6 shorter:gap-4 shorter:pb-4">
               <DraftEditor state={state} {...props} />
             </div>
           </>
@@ -79,7 +88,7 @@ export function IntroPanel({ open, onClose, state, ...props }: PanelProps) {
   );
 }
 
-/** Who it's for. The why stays folded away: the draft is what they came for. */
+/** Who it's for. Why them and what to offer are on the card they came from. */
 function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
   const { color } = lensMeta(m);
   const via = goBetween(m);
@@ -89,10 +98,7 @@ function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
   const t = useT().intro;
   const tr = useTr();
   return (
-    <header
-      className="shrink-0 border-b border-border px-5 py-4 sm:px-6 shorter:py-3"
-      style={{ "--tone": color } as React.CSSProperties}
-    >
+    <header className="shrink-0 px-5 pt-4 pb-3 sm:px-6 shorter:pt-3 shorter:pb-2">
       <div className="flex items-center gap-3.5 pr-10">
         <Planet
           id={via?.id ?? m.id}
@@ -114,29 +120,13 @@ function Recipient({ state: { match: m, mode } }: { state: IntroState }) {
           </DialogDescription>
         </div>
       </div>
-      <details className="group type-caption mt-2 shorter:mt-1">
-        <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-full font-medium text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-          <span className="group-open:hidden">{t.seeMore}</span>
-          <span className="hidden group-open:inline">{t.seeLess}</span>
-          <ChevronDown aria-hidden className="size-3.5 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="mt-1.5 space-y-1.5 text-pretty text-foreground/90">
-          <p>
-            <span className="font-semibold text-(--tone)">{t.why(m.name)}</span> {tr(m.why)}
-          </p>
-          {m.giveBack && !reconnect && (
-            <p>
-              <span className="font-semibold text-(--tone)">{t.offer}</span> {tr(m.giveBack)}
-            </p>
-          )}
-        </div>
-      </details>
     </header>
   );
 }
 
 function DraftEditor({ state, ...props }: EditorProps) {
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  /** The last text they tried to copy. Once the draft changes, it no longer counts as copied. */
+  const [copy, setCopy] = useState<{ text: string; ok: boolean } | null>(null);
   const [ask, setAsk] = useState("");
   const { draft, rewriting, failed } = state;
   const text = draft?.text ?? "";
@@ -144,6 +134,9 @@ function DraftEditor({ state, ...props }: EditorProps) {
   const locked = blank || !!rewriting;
   const copyButton = useRef<HTMLButtonElement>(null);
   const t = useT().intro;
+  const copied = !blank && copy?.text === text ? copy : null;
+  const pageLang = useSiteLang();
+  const recipient = goBetween(state.match) ?? state.match;
 
   const change = async (c: DraftChange) => {
     if (locked) return;
@@ -152,13 +145,12 @@ function DraftEditor({ state, ...props }: EditorProps) {
     if (done && "instruction" in c) setAsk((now) => (now.trim() === c.instruction ? "" : now));
   };
 
-  const copy = async () => {
+  const copyDraft = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied("yes");
-      setTimeout(() => setCopied((c) => (c === "yes" ? null : c)), 2000);
+      setCopy({ text, ok: true });
     } catch {
-      setCopied("failed"); // the browser can refuse, and they'd paste something else without knowing
+      setCopy({ text, ok: false }); // the browser can refuse, and they'd paste something else without knowing
     }
   };
 
@@ -171,57 +163,18 @@ function DraftEditor({ state, ...props }: EditorProps) {
 
   return (
     <>
-      <div className="flex flex-1 flex-col">
-        <div className="mb-2 flex items-baseline justify-between gap-4">
-          <label htmlFor="draft" className="type-card">
-            {t.yourDraft}
-          </label>
-          {rewriting && <LoadingSteps steps={props.loadingSteps} className="text-foreground" />}
-        </div>
-        <div className={cn("field flex! flex-1", draft ? "pr-1.5!" : "flex-col")} aria-busy={!draft || !!rewriting}>
+      <div className="flex flex-1 flex-col gap-3">
+        <div className="field flex! flex-1 flex-col" aria-busy={!draft || !!rewriting}>
           {draft ? (
-            <>
-              <textarea
-                id="draft"
-                value={text}
-                readOnly={!!rewriting}
-                onChange={(e) => props.onType(e.target.value)}
-                onBlur={props.onDoneTyping}
-                className={cn("min-h-[5lh] flex-1 transition-opacity sm:max-h-[max(5lh,38dvh)]", rewriting && "opacity-60")}
-              />
-              <div className="-mt-1.5 flex shrink-0 flex-col gap-1 short:-mt-1">
-                <Button
-                  ref={copyButton}
-                  variant="ghost"
-                  size="icon-lg"
-                  aria-label={t.copy}
-                  title={t.copy}
-                  className={copied === "yes" ? "text-primary hover:text-primary" : undefined}
-                  disabled={blank}
-                  onClick={copy}
-                >
-                  {copied === "yes" ? <Check className="size-4.5" /> : <Copy className="size-4.5" />}
-                </Button>
-                {draft.past.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={t.undo}
-                    title={t.undo}
-                    className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-                    focusableWhenDisabled
-                    disabled={!!rewriting}
-                    onClick={() => {
-                      // The button leaves with the last version to go back to; the keyboard stays beside it.
-                      if (draft.past.length === 1) copyButton.current?.focus();
-                      props.onUndo();
-                    }}
-                  >
-                    <Undo2 className="size-4.5" />
-                  </Button>
-                )}
-              </div>
-            </>
+            <textarea
+              aria-label={t.yourDraft}
+              lang={draft.lang}
+              value={text}
+              readOnly={!!rewriting}
+              onChange={(e) => props.onType(e.target.value)}
+              onBlur={props.onDoneTyping}
+              className={cn("min-h-[5lh] flex-1 transition-opacity sm:max-h-[max(5lh,38dvh)]", rewriting && "opacity-60")}
+            />
           ) : (
             <div className="min-h-[7.75rem] space-y-3 pr-3">
               <LoadingSteps steps={props.loadingSteps} />
@@ -231,14 +184,44 @@ function DraftEditor({ state, ...props }: EditorProps) {
             </div>
           )}
         </div>
-        <span role="status" className="sr-only">
-          {copied === "yes" && t.copied}
-        </span>
-        {copied === "failed" && (
-          <p role="alert" className="type-caption mt-2 text-muted-foreground">
-            {t.copyFailed}
-          </p>
-        )}
+        {/* Copying is how the message leaves the app, so it's the one filled button here. On a phone, what happened goes under it. */}
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+          <Button ref={copyButton} className="h-10 gap-2 px-5 max-sm:flex-1" disabled={blank} onClick={copyDraft}>
+            {copied?.ok ? <Check /> : <Copy />}
+            {t.copy}
+          </Button>
+          <HowToSend />
+          <div className="type-caption min-h-[1lh] text-pretty text-muted-foreground max-sm:order-last max-sm:basis-full sm:flex-1">
+            {rewriting ? (
+              <LoadingSteps steps={props.loadingSteps} className="text-foreground" />
+            ) : (
+              <>
+                <p role="status" className="font-medium text-primary">
+                  {copied?.ok && t.copied(firstName(recipient.name))}
+                </p>
+                {copied?.ok === false && <p role="alert">{t.copyFailed}</p>}
+              </>
+            )}
+          </div>
+          {draft && draft.past.length > 0 && (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label={t.undo}
+              title={t.undo}
+              className="text-muted-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              focusableWhenDisabled
+              disabled={!!rewriting}
+              onClick={() => {
+                // The button leaves with the last version to go back to; the keyboard stays beside it.
+                if (draft.past.length === 1) copyButton.current?.focus();
+                props.onUndo();
+              }}
+            >
+              <Undo2 className="size-4.5" />
+            </Button>
+          )}
+        </div>
       </div>
 
       {failed && (
@@ -252,48 +235,42 @@ function DraftEditor({ state, ...props }: EditorProps) {
       )}
 
       <form
-        className="border-t border-border pt-4 short:pt-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (ask.trim()) change({ instruction: ask.trim(), own: true });
         }}
       >
-        <label htmlFor="draft-change" className="type-card mb-2 block">
-          {t.whatToChange}
-        </label>
-        <div className="field relative pr-13!">
+        <div className="field flex! items-end gap-1 pr-1.5!">
           <textarea
-            id="draft-change"
+            aria-label={t.whatToChange}
             rows={1}
             value={ask}
             maxLength={MAX_INSTRUCTION}
-            enterKeyHint="send"
+            enterKeyHint="done"
             onChange={(e) => setAsk(e.target.value)}
-            // It wraps like a paragraph but stays one request: Enter sends it.
+            // It wraps like a paragraph but stays one request: Enter asks for it.
             onKeyDown={(e) => {
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
             }}
-            placeholder={state.mode === "reconnect" ? t.reconnectPlaceholder : t.introPlaceholder}
-            className="max-h-[3lh] min-h-[1lh]"
+            placeholder={t.whatToChange}
+            className="max-h-[3lh] min-h-[1lh] min-w-0 flex-1"
           />
-          <Button
-            type="submit"
-            size="icon-lg"
-            aria-label={t.send}
-            className="absolute right-1.5 bottom-1.5 short:bottom-[3px]"
-            disabled={locked || !ask.trim()}
-          >
-            {rewriting ? <Loader2 className="animate-spin" /> : <ArrowUp />}
-          </Button>
+          {/* In words and without fill: an arrow here looked like sending the message. */}
+          {ask.trim() && (
+            <Button type="submit" variant="outline" className="-my-1.5 h-9 px-4" disabled={locked}>
+              {rewriting && "instruction" in rewriting.change && <Loader2 className="animate-spin" />}
+              {t.change}
+            </Button>
+          )}
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {SHORTCUTS.map((s) => (
             <Button
               key={s.label}
               variant="outline"
-              className="h-9 px-4 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="h-7.5 px-3 text-[0.8125rem] aria-disabled:pointer-events-none aria-disabled:opacity-50"
               focusableWhenDisabled
               disabled={locked}
               onClick={() => change(s.change)}
@@ -301,8 +278,42 @@ function DraftEditor({ state, ...props }: EditorProps) {
               {t[s.label]}
             </Button>
           ))}
+          <LanguageMenu
+            heading={t.language}
+            label={t.language}
+            value={draft?.lang ?? pageLang}
+            onPick={(lang) => lang !== draft?.lang && change({ lang })}
+            globe
+            fullName
+            disabled={locked}
+            className="-mr-2 ml-auto h-7.5"
+          />
         </div>
       </form>
     </>
+  );
+}
+
+/** The app never sends anything, said to whoever wonders. A tap opens it, as there's no hover on a phone. */
+function HowToSend() {
+  const t = useT().intro;
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        openOnHover
+        delay={150}
+        render={<Button variant="ghost" size="icon-lg" className="text-muted-foreground" aria-label={t.howToSend} />}
+      >
+        <Info className="size-4.5" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" sideOffset={6} collisionPadding={12} className="z-50">
+          <Popover.Popup className="glass w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl! px-4 py-3 outline-none transition-opacity duration-150 [--fill:88%] data-ending-style:opacity-0 data-starting-style:opacity-0">
+            <Popover.Title className="text-sm font-semibold">{t.howToSend}</Popover.Title>
+            <Popover.Description className="type-caption mt-0.5 text-pretty text-muted-foreground">{t.howToSendText}</Popover.Description>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

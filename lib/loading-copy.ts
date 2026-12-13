@@ -49,12 +49,15 @@ export function introSteps(
     shorter?: boolean;
     /** Changing the draft in some other way they asked for. */
     rewrite?: boolean;
+    /** The same draft in another language. */
+    translate?: boolean;
     reconnect?: boolean;
     /** This message is one of the demo's saved ones (any other change to it runs live). */
     demo?: boolean;
   },
   w: Words = EN,
 ): string[] {
+  if (opts.translate) return [w.translate];
   if (opts.demo) return [opts.shorter ? w.savedShorter : w.savedMessage];
   if (opts.shorter) return [w.shorter];
   if (opts.rewrite) return [w.rewrite];

@@ -93,12 +93,15 @@ export const api = {
     handWritten?: string[];
     /** "reconnect": a no-ask message to a dormant contact (matchId is that contact). */
     mode?: "intro" | "reconnect";
-    /** The page's language (lib/site-language.ts): the draft is written in it. */
+    /** The language to write in: the page's at first, then the draft's own (lib/draft-history.ts). */
     lang?: SiteLang;
     /** Intro through a go-between the user has just reconnected with. */
     afterReconnect?: boolean;
   }) =>
     post<{ message: string }>("/api/intro", body),
+  /** The draft in another language, hand edits and all. Throws if it can't be translated. */
+  translateDraft: async (text: string, lang: SiteLang): Promise<string> =>
+    (await post<{ texts: string[] }>("/api/localize", { lang, texts: [text], must: true })).texts[0],
   /** A precomputed demo bundle; the default persona (R001) when no id is given. */
   demo: async (personaId?: string): Promise<DemoBundle> => {
     const res = await fetch(personaId ? `/api/demo?persona=${encodeURIComponent(personaId)}` : "/api/demo");
