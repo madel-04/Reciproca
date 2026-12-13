@@ -17,6 +17,7 @@ describe("interface text", () => {
     for (const lang of others) {
       const t = MESSAGES[lang];
       expect(t.goal.hero, lang).not.toBe(MESSAGES.en.goal.hero);
+      expect(t.page.title, lang).not.toBe(MESSAGES.en.page.title);
       expect(t.universe.lenses.other, lang).not.toBe(MESSAGES.en.universe.lenses.other);
       expect(t.intro.yourDraft, lang).not.toBe(MESSAGES.en.intro.yourDraft);
     }

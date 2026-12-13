@@ -6,6 +6,10 @@ import type { Lens } from "./types";
 import type { SiteLang } from "./site-language";
 
 const en = {
+  /** The browser tab. Its description is goal.intro. */
+  page: {
+    title: "Talent Universe: find people who can help you reach your goal",
+  },
   header: {
     steps: { goal: "Goal", have: "Background", gaps: "Gaps", universe: "Universe" },
     home: "Talent Universe, back to your goal",
@@ -29,11 +33,11 @@ const en = {
   },
   goal: {
     hero: "The connection you need is closer than you think.",
-    intro: "Tell us your goal: we'll find what's missing and who can help.",
+    intro: "Tell us your goal. We find who can help and draft your message to them.",
     startAs: "Start as a real person:",
     pickPerson: "Pick a person",
     goalLabel: "What are you trying to achieve?",
-    goalPlaceholder: "Move from nursing into teaching vocational health courses in Valencia",
+    goalPlaceholder: "A new job, a mentor, people who share my interests…",
     speakGoal: "Speak your goal",
     haveLabel: "What do you already have?",
     haveIntro: "Write it, say it, or attach documents like your CV or cover letter.",
@@ -297,6 +301,9 @@ const en = {
 export type Messages = typeof en;
 
 const es: Messages = {
+  page: {
+    title: "Talent Universe: encuentra a quien puede ayudarte a lograr tu objetivo",
+  },
   header: {
     steps: { goal: "Objetivo", have: "Trayectoria", gaps: "Carencias", universe: "Universo" },
     home: "Talent Universe, volver a tu objetivo",
@@ -320,11 +327,11 @@ const es: Messages = {
   },
   goal: {
     hero: "La conexión que necesitas está más cerca de lo que crees.",
-    intro: "Cuéntanos tu objetivo: encontraremos lo que te falta y quién puede ayudarte.",
+    intro: "Dinos tu objetivo. Encontramos a quien puede ayudarte y te preparamos un mensaje para que le escribas.",
     startAs: "Empieza como una persona real:",
     pickPerson: "Elige una persona",
     goalLabel: "¿Qué quieres conseguir?",
-    goalPlaceholder: "Pasar de enfermería a dar clases de FP sanitaria en Valencia",
+    goalPlaceholder: "Un nuevo trabajo, un mentor, gente con mis mismos intereses…",
     speakGoal: "Di tu objetivo en voz alta",
     haveLabel: "¿Qué tienes ya?",
     haveIntro: "Escríbelo, dilo o adjunta documentos como tu CV o tu carta de presentación.",
@@ -583,6 +590,9 @@ const es: Messages = {
 };
 
 const ca: Messages = {
+  page: {
+    title: "Talent Universe: troba qui et pot ajudar a aconseguir el teu objectiu",
+  },
   header: {
     steps: { goal: "Objectiu", have: "Trajectòria", gaps: "Mancances", universe: "Univers" },
     home: "Talent Universe, tornar al teu objectiu",
@@ -606,11 +616,11 @@ const ca: Messages = {
   },
   goal: {
     hero: "La connexió que necessites és més a prop del que penses.",
-    intro: "Explica'ns el teu objectiu: trobarem què et falta i qui et pot ajudar.",
+    intro: "Digues-nos el teu objectiu. Trobem qui et pot ajudar i et preparem un missatge perquè li escriguis.",
     startAs: "Comença com una persona real:",
     pickPerson: "Tria una persona",
     goalLabel: "Què vols aconseguir?",
-    goalPlaceholder: "Passar d'infermeria a fer classes d'FP sanitària a València",
+    goalPlaceholder: "Una feina nova, un mentor, gent amb els meus mateixos interessos…",
     speakGoal: "Digues el teu objectiu en veu alta",
     haveLabel: "Què tens ja?",
     haveIntro: "Escriu-ho, digues-ho o adjunta documents com el teu CV o la teva carta de presentació.",
@@ -869,6 +879,9 @@ const ca: Messages = {
 };
 
 const it: Messages = {
+  page: {
+    title: "Talent Universe: trova chi può aiutarti a raggiungere il tuo obiettivo",
+  },
   header: {
     steps: { goal: "Obiettivo", have: "Esperienza", gaps: "Lacune", universe: "Universo" },
     home: "Talent Universe, torna al tuo obiettivo",
@@ -892,11 +905,11 @@ const it: Messages = {
   },
   goal: {
     hero: "Il contatto che ti serve è più vicino di quanto pensi.",
-    intro: "Raccontaci il tuo obiettivo: troveremo cosa ti manca e chi può aiutarti.",
+    intro: "Dicci il tuo obiettivo. Troviamo chi può aiutarti e ti prepariamo un messaggio da inviargli.",
     startAs: "Inizia come una persona reale:",
     pickPerson: "Scegli una persona",
     goalLabel: "Cosa vuoi ottenere?",
-    goalPlaceholder: "Passare dall'infermieristica all'insegnamento nei corsi professionali sanitari a Valencia",
+    goalPlaceholder: "Un nuovo lavoro, un mentore, persone con i miei stessi interessi…",
     speakGoal: "Di' il tuo obiettivo a voce",
     haveLabel: "Cosa hai già?",
     haveIntro: "Scrivilo, dillo o allega documenti come il tuo CV o la lettera di presentazione.",
@@ -1155,6 +1168,9 @@ const it: Messages = {
 };
 
 const fr: Messages = {
+  page: {
+    title: "Talent Universe : trouve qui peut t'aider à atteindre ton objectif",
+  },
   header: {
     steps: { goal: "Objectif", have: "Parcours", gaps: "Manques", universe: "Univers" },
     home: "Talent Universe, retour à ton objectif",
@@ -1178,11 +1194,11 @@ const fr: Messages = {
   },
   goal: {
     hero: "Le contact qu'il te faut est plus proche que tu ne le crois.",
-    intro: "Dis-nous ton objectif : nous trouverons ce qui te manque et qui peut t'aider.",
+    intro: "Dis-nous ton objectif. Nous trouvons qui peut t'aider et te préparons un message à lui envoyer.",
     startAs: "Commence en tant que personne réelle :",
     pickPerson: "Choisis une personne",
     goalLabel: "Qu'est-ce que tu veux accomplir ?",
-    goalPlaceholder: "Passer d'infirmière à enseignante en formation professionnelle santé à Valence",
+    goalPlaceholder: "Un nouveau travail, un mentor, des gens qui partagent mes intérêts…",
     speakGoal: "Dis ton objectif à voix haute",
     haveLabel: "Qu'est-ce que tu as déjà ?",
     haveIntro: "Écris-le, dis-le ou joins des documents comme ton CV ou ta lettre de motivation.",
@@ -1441,6 +1457,9 @@ const fr: Messages = {
 };
 
 const pt: Messages = {
+  page: {
+    title: "Talent Universe: encontra quem te pode ajudar a alcançar o teu objetivo",
+  },
   header: {
     steps: { goal: "Objetivo", have: "Percurso", gaps: "Lacunas", universe: "Universo" },
     home: "Talent Universe, voltar ao teu objetivo",
@@ -1464,11 +1483,11 @@ const pt: Messages = {
   },
   goal: {
     hero: "O contacto de que precisas está mais perto do que pensas.",
-    intro: "Diz-nos o teu objetivo: vamos encontrar o que te falta e quem te pode ajudar.",
+    intro: "Diz-nos o teu objetivo. Encontramos quem te pode ajudar e preparamos uma mensagem para lhe enviares.",
     startAs: "Começa como uma pessoa real:",
     pickPerson: "Escolhe uma pessoa",
     goalLabel: "O que queres alcançar?",
-    goalPlaceholder: "Passar da enfermagem para dar aulas de cursos profissionais de saúde em Valência",
+    goalPlaceholder: "Um novo emprego, um mentor, pessoas com os mesmos interesses…",
     speakGoal: "Diz o teu objetivo em voz alta",
     haveLabel: "O que já tens?",
     haveIntro: "Escreve, diz ou anexa documentos como o teu CV ou a carta de apresentação.",

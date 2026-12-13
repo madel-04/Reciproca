@@ -377,6 +377,9 @@ export function TalentUniverse({
 
   return (
     <div className="flex min-h-screen flex-col">
+      {/* Here and not in the layout's metadata, which can't know the page's language. React puts them in <head>. */}
+      <title>{t.page.title}</title>
+      <meta name="description" content={t.goal.intro} />
       <SpaceBackdrop step={step} />
       <Header
         step={step}
