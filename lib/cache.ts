@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** Bump when prompts, models or response shapes change, so old answers stop matching. */
-export const CACHE_VERSION = "2";
+export const CACHE_VERSION = "3";
 
 /** data/cache/api, or API_CACHE_DIR when set (tests). */
 export const cacheDir = () => process.env.API_CACHE_DIR ?? path.join(process.cwd(), "data", "cache", "api");

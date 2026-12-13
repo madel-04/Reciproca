@@ -116,7 +116,11 @@ export function getPersona(id: string): RawPersona | undefined {
   return loadData().byId.get(id);
 }
 
-/** Compact, readable dump of a person's raw row + career history, for prompts. */
+/**
+ * Compact, readable dump of a person's raw row + career history, for prompts. Without the companies
+ * they want to reach (P26): only the gaps prompt gives those, saying which ones the user wrote
+ * themselves (targetsContext in lib/engine.ts).
+ */
 export function personaContext(id: string): string {
   const { byId, historyByPerson } = loadData();
   const p = byId.get(id);
@@ -126,7 +130,7 @@ export function personaContext(id: string): string {
     "formacion", "trayectoria", "cambios_recientes", "p02_situacion_detalle", "p07_comunidades",
     "p09_reto_profesional", "p10_objetivos", "p11_conexiones_que_buscas", "p12_mayor_frustracion",
     "p13_que_has_probado", "p17_herramienta_ideal", "p22_puede_ayudar", "p22_tema_mentoria",
-    "p25_que_te_hace_contestar", "p26_empresas_objetivo",
+    "p25_que_te_hace_contestar",
   ];
   const lines = keep.filter((k) => s(p[k])).map((k) => `${k}: ${s(p[k])}`);
   const hist = (historyByPerson.get(id) ?? [])

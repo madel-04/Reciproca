@@ -31,8 +31,8 @@ export function ContactCard(props: {
   contact: Contact;
   /** The matches on the map they can introduce you to, strongest first. */
   leads: Match[];
-  /** The target companies they are a door into. */
-  doors: CompanyDoor[];
+  /** The companies they are a door into, under their headings (lib/introductions.ts doorGroups). */
+  doors: { title: string; doors: CompanyDoor[] }[];
   top: Set<string>;
   /** More matches may be on their way, so it's too soon to say they lead to nobody. */
   loading: boolean;
@@ -78,13 +78,11 @@ export function ContactCard(props: {
       ) : (
         !props.loading && <p className="type-body text-foreground/90">{t.contact.leadsNowhere}</p>
       )}
-      {doors.length > 0 && (
-        <section aria-labelledby={`${titleId}-doors`}>
-          <h3 id={`${titleId}-doors`} className="type-label border-t border-border pt-2 text-muted-foreground">
-            {t.universe.doors}
-          </h3>
+      {doors.map((g) => (
+        <section key={g.title}>
+          <h3 className="type-label border-t border-border pt-2 text-muted-foreground">{g.title}</h3>
           <ul className="mt-1 space-y-1.5">
-            {doors.map((d) => (
+            {g.doors.map((d) => (
               <li key={d.companyId + d.insider.id}>
                 <span className="type-body block leading-snug font-semibold">{tr(d.companyName)}</span>
                 <span className="type-caption block text-muted-foreground">
@@ -98,7 +96,7 @@ export function ContactCard(props: {
             ))}
           </ul>
         </section>
-      )}
+      ))}
     </CardFrame>
   );
 }

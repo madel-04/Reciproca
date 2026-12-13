@@ -262,7 +262,7 @@ A **warm path** is a route to a person through people the user already knows.
 - **How strong a link is** (`lib/graph.ts`): closeness (strong 1, medium 0.7, weak 0.3) × trust (yes 1, maybe 0.7, no 0.2) × type of relationship × how recently they spoke.
 - **Routes** of up to two steps are found and rated *strong* (score ≥ 0.5), *medium* (≥ 0.25) or *weak*. Each step gets a readable caption, such as how the two people know each other.
 - **Hidden ties** (`lib/hidden-ties.ts`): two people who worked at the same company at the same time, but are not linked in the relationship data, are added as former colleagues and marked as inferred.
-- **Doors:** people in the user's network, up to two steps away, who work or worked at the companies the user wants to reach. They are listed under the graph as "Doors into your target companies".
+- **Doors:** people in the user's network, up to two steps away, who work or worked at the companies the user wants to reach. They are listed under the graph as "Doors into your target companies" when the user wrote those companies in Goal or Background, and as "Doors into companies from your survey" when only their survey names them.
 - **Dormant contacts** (trusted and close, but not contacted for over a year) are detected, and the intro endpoint has a `reconnect` mode that writes a message of at most 40 words asking for nothing. **Partial:** no screen exposes this yet (issue #9).
 
 ### 6.5 "What you can offer" — Implemented

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, FilesError } from "@/lib/api-client";
 import { doneTyping, handWritten, newDraft, replaceDraft, translateDraft, typeDraft, undoDraft, type Draft } from "@/lib/draft-history";
+import { isOwnExample, type Filled } from "@/lib/example-text";
 import { exampleFor, type Example } from "@/lib/examples";
 import { gapsSteps, introSteps, universeSteps } from "@/lib/loading-copy";
 import { applyGapEdits, type GapEdits } from "@/lib/gap-edits";
@@ -39,6 +40,9 @@ export function TalentUniverse({
   const [have, setHave] = useState("");
   const [files, setFiles] = useState<File[]>([]); // PDFs: only here in memory, gone on reload
   const [persona, setPersona] = useState<{ id: string; label: string } | null>(null);
+  const [filled, setFilled] = useState<Filled>({ goal: [], have: [] });
+  /** The person the next search is for: nobody once the user has written their own text over the example. */
+  const searchAs = persona && !isOwnExample(filled, { goal, have }) ? persona : null;
 
   // Demo
   const [demo, setDemo] = useState<DemoBundle | null>(null);
@@ -115,6 +119,7 @@ export function TalentUniverse({
   // ---- Step 2 → 3
   const submitGoal = async () => {
     resetDownstream();
+    setPersona(searchAs);
     setGapsError(null);
     setGapsLoading(true);
     goStep("gaps"); // each gap takes the place of a skeleton there as it arrives
@@ -136,7 +141,7 @@ export function TalentUniverse({
       setSelected((s) => new Set([...s, ...added]));
     };
     try {
-      const data = await api.gaps({ goal, have, personaId: persona?.id ?? null, files }, (gap) => {
+      const data = await api.gaps({ goal, have, personaId: searchAs?.id ?? null, files }, (gap) => {
         if (id !== runId.current) return;
         setGaps((g) => ({ gaps: [...(g?.gaps ?? []), gap], overlooked: "" }));
         select([gap]);
@@ -397,8 +402,10 @@ export function TalentUniverse({
   const fillIn = (goalText: string, haveText: string) => {
     setGoal(goalText);
     setHave(haveText);
+    setFilled({ goal: goalText ? [goalText] : [], have: haveText ? [haveText] : [] });
     if (lang === "en") return;
     localize([goalText, haveText], lang).then(([g, h]) => {
+      setFilled((now) => (now.goal[0] === goalText && now.have[0] === haveText ? { goal: [goalText, g], have: [haveText, h] } : now));
       setGoal((now) => (now === goalText ? g : now));
       setHave((now) => (now === haveText ? h : now));
     });
@@ -437,7 +444,7 @@ export function TalentUniverse({
             goal={goal}
             have={have}
             files={files}
-            persona={persona}
+            persona={searchAs}
             myProfile={myProfile}
             loading={gapsLoading}
             error={gapsError}
@@ -455,9 +462,15 @@ export function TalentUniverse({
               setDemo(null);
             }}
             onExample={pickExample}
-            onClearPersona={() => setPersona(null)}
+            // Without the person, the demo's gaps, which quote their survey, go too.
+            onClearPersona={() => {
+              setPersona(null);
+              setDemo(null);
+            }}
             onNext={() => {
               setGapsError(null);
+              // With a goal of their own, the example's background isn't theirs either.
+              if (persona && !searchAs && filled.have.includes(have)) setHave("");
               goStep("have");
             }}
             onBack={() => goStep("goal")}
@@ -488,6 +501,7 @@ export function TalentUniverse({
         )}
         {step === "universe" && (
           <UniverseScreen
+            written={`${goal}\n${have}`}
             lensesOn={lensesOn}
             results={results}
             loading={lensLoading}

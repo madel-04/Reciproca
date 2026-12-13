@@ -65,11 +65,11 @@ describe("the demo people", () => {
 
   it("highlights the strongest people for both", () => {
     expect(top("R001", ["other", "been", "unusual"])).toEqual(["Lorena F.", "Marisa Q.", "Rubén H."]);
-    expect(top("R076", ["other", "been", "unusual"])).toEqual(["Irene C.", "Mireia F.", "Adam N."]);
+    expect(top("R076", ["other", "been", "unusual"])).toEqual(["Irene C.", "Toni E.", "Mireia F."]);
   });
 
   it("follows the lenses that are switched on", () => {
     expect(top("R001", ["other", "unusual"])).toEqual(["Marisa Q.", "Rubén H.", "Ramón C."]);
-    expect(top("R076", ["other"])).toEqual([]); // Julien P., at 43%, isn't one: nobody there reaches 50%
+    expect(top("R076", ["other"])).toEqual(["Toni E.", "Óscar P."]); // Clara B., at 48%, isn't one
   });
 });

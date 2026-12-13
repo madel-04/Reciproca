@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
-import { doorsThrough, matchesThrough } from "@/lib/introductions";
+import { doorGroups, doorsThrough, matchesThrough } from "@/lib/introductions";
 import { LENSES, WILDCARD_COLOR, type CompanyDoor, type Lens, type Match, type MatchesResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { byStrength, topMatchIds, visibleMatches } from "@/lib/visible-matches";
@@ -19,6 +19,8 @@ import { Notice } from "./notice";
 const UniverseGraph = dynamic(() => import("./universe-graph"), { ssr: false });
 
 export function UniverseScreen(props: {
+  /** What they wrote in Goal and Background: the doors box only calls "yours" the companies named there. */
+  written: string;
   lensesOn: Set<Lens>;
   results: Partial<Record<Lens, MatchesResponse>>;
   loading: Set<Lens>;
@@ -112,7 +114,7 @@ export function UniverseScreen(props: {
     <ContactCard
       contact={openContact}
       leads={matchesThrough(openContact.id, listed)}
-      doors={doorsThrough(openContact.id, first?.doors ?? [])}
+      doors={doorGroups(doorsThrough(openContact.id, first?.doors ?? []), props.written, t)}
       top={top}
       loading={anyLoading}
       onClose={closeCard}
@@ -293,7 +295,7 @@ export function UniverseScreen(props: {
 
           {/* Under the panel when it's open, so it steps aside. */}
           <div data-view="overlay" className={cn("max-w-full md:max-w-[19rem]", docked && open && "md:invisible")}>
-            {!!first?.doors.length && <Doors doors={first.doors} />}
+            {!!first?.doors.length && <Doors doors={first.doors} written={props.written} />}
           </div>
 
           {/* What isn't there yet, or couldn't be: in the middle while there is nobody to see, then in
@@ -450,24 +452,28 @@ function Toggle(props: { label: string; color: string; on: boolean; loading?: bo
   );
 }
 
-/** People in your network who can get you into a target company. */
-function Doors({ doors }: { doors: CompanyDoor[] }) {
+/** People in your network who can get you into a company you want to reach. */
+function Doors({ doors, written }: { doors: CompanyDoor[]; written: string }) {
   const t = useT().universe;
   const tr = useTr();
   return (
-    <div className="glass pointer-events-auto relative animate-rise rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:py-2.5">
-      <p className="type-caption text-muted-foreground">{t.doors}</p>
-      <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">
-        {doors.slice(0, 3).map((d) => (
-          <li key={d.companyId + d.insider.id}>
-            <span className="type-body block leading-snug font-semibold">{tr(d.companyName)}</span>
-            <span className="type-caption block text-muted-foreground">
-              {t.through(d.path.hops.slice(1).map((h) => h.name).join(" → "))}
-              {d.insider.current ? "" : t.usedToWork}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="glass pointer-events-auto relative animate-rise space-y-3 rounded-3xl! px-4 py-3 backdrop-filter-none! [--fill:85%] shorter:space-y-2 shorter:py-2.5">
+      {doorGroups(doors.slice(0, 3), written, t).map((g) => (
+        <div key={g.title}>
+          <p className="type-caption text-muted-foreground">{g.title}</p>
+          <ul className="mt-1.5 space-y-1.5 shorter:mt-1 shorter:space-y-1">
+            {g.doors.map((d) => (
+              <li key={d.companyId + d.insider.id}>
+                <span className="type-body block leading-snug font-semibold">{tr(d.companyName)}</span>
+                <span className="type-caption block text-muted-foreground">
+                  {t.through(d.path.hops.slice(1).map((h) => h.name).join(" → "))}
+                  {d.insider.current ? "" : t.usedToWork}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }
