@@ -22,9 +22,18 @@ export type CacheStatus = "hit-memory" | "hit-disk" | "miss" | "bypass";
 const g = globalThis as typeof globalThis & {
   __apiCache?: Map<string, unknown>;
   __apiInflight?: Map<string, Promise<unknown>>;
+  __apiPrivate?: Set<string>;
 };
 const memory = (g.__apiCache ??= new Map());
 const inflight = (g.__apiInflight ??= new Map());
+const privateTexts = (g.__apiPrivate ??= new Set());
+
+/** Text drawn from someone's own files: what is made from it later (its translation) stays off the disk too. */
+export function markPrivate(texts: string[]) {
+  texts.filter((t) => t.trim()).forEach((t) => privateTexts.add(t));
+}
+/** Also true for a piece of a private text: the page splits the "overlooked" line. */
+export const isPrivate = (text: string) => [...privateTexts].some((p) => p.includes(text));
 
 /** JSON with object keys sorted, so {a,b} and {b,a} hash the same. */
 function stable(value: unknown): string {
@@ -67,18 +76,19 @@ function writeDisk(key: string, route: string, value: unknown) {
  * Only successful results are stored. Identical requests that arrive while the first
  * is still running share its result instead of calling Claude twice.
  * `fresh` skips the lookup but still stores the new answer.
+ * `memoryOnly` keeps the answer off the disk, for answers drawn from someone's own files.
  */
 export async function cached<T>(
   route: string,
   input: unknown,
   compute: () => Promise<T>,
-  opts: { fresh?: boolean } = {},
+  opts: { fresh?: boolean; memoryOnly?: boolean } = {},
 ): Promise<{ value: T; status: CacheStatus }> {
   const key = cacheKey(route, input);
 
   if (!opts.fresh) {
     if (memory.has(key)) return { value: memory.get(key) as T, status: "hit-memory" };
-    const disk = readDisk<T>(key);
+    const disk = opts.memoryOnly ? undefined : readDisk<T>(key);
     if (disk !== undefined) {
       memory.set(key, disk);
       return { value: disk, status: "hit-disk" };
@@ -89,7 +99,7 @@ export async function cached<T>(
 
   const job = compute().then((value) => {
     memory.set(key, value);
-    writeDisk(key, route, value);
+    if (!opts.memoryOnly) writeDisk(key, route, value);
     return value;
   });
   inflight.set(key, job);
@@ -109,5 +119,6 @@ export function wantsFresh(req: Request): boolean {
 /** Empty the in-memory cache (tests). The files on disk are left alone. */
 export function clearMemoryCache() {
   memory.clear();
+  privateTexts.clear();
   inflight.clear();
 }

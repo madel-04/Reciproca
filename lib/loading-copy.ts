@@ -12,10 +12,10 @@ const EN = MESSAGES.en.loading;
 /** Demo mode: the results were saved earlier, nothing runs now. */
 export const demoStep = (personaName?: string | null, w: Words = EN) => w.demo(personaName);
 
-/** Goal → Gaps: one Claude call that reads the goal, what they have and (for a persona) their survey and network. */
-export function gapsSteps(opts: { persona: boolean; demo?: { name?: string | null } | null }, w: Words = EN): string[] {
+/** Goal → Gaps: one Claude call that reads the goal, what they have, the files they attached and (for a persona) their survey and network. */
+export function gapsSteps(opts: { persona: boolean; files?: boolean; demo?: { name?: string | null } | null }, w: Words = EN): string[] {
   if (opts.demo) return [demoStep(opts.demo.name, w)];
-  return [w.readingGoal, ...(opts.persona ? [w.checkingSurvey] : []), w.comparing];
+  return [w.readingGoal, ...(opts.files ? [w.readingFiles] : []), ...(opts.persona ? [w.checkingSurvey] : []), w.comparing];
 }
 
 /**

@@ -57,6 +57,14 @@ describe("gapsPrompt", () => {
     expect(p.system).toContain("Never name a company, brand or organisation that isn't written there");
     expect(p.system).not.toContain("survey");
   });
+
+  it("with a CV attached, lets Claude name what is in it as long as it says so", () => {
+    const p = gapsPrompt({ goal: "Work in hotels", have: "", documents: ["JVBERi0="] });
+    expect(p.user).toContain("(see the attached documents)");
+    expect(p.system).toContain("with the attached PDFs, are all you know");
+    expect(p.system).toContain("your CV shows");
+    expect(gapsPrompt({ goal: "Work in hotels", have: "" }).system).not.toContain("PDF");
+  });
 });
 
 describe("introPrompt", () => {

@@ -13,6 +13,10 @@ describe("gapsSteps", () => {
     expect(gapsSteps({ persona: true })).toContain("Checking your survey answers and your network…");
   });
 
+  it("mentions the files only when some are attached", () => {
+    expect(gapsSteps({ persona: false, files: true })).toContain("Reading the files you attached…");
+  });
+
   it("says nothing runs in Demo mode", () => {
     expect(gapsSteps({ persona: true, demo: { name: "Marisol T." } })).toEqual(["Loading saved results for Marisol T.…"]);
     expect(demoStep()).toBe("Loading saved results…");

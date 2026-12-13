@@ -4,12 +4,10 @@ import { companyCore, hasWord, namesCompany } from "./company-names";
 import { getProfile, loadData, personaContext } from "./data";
 import { gapsPrompt } from "./engine";
 import type { DemoBundle } from "./types";
+import { YOU_SAID } from "./you-said";
 
 type Written = Pick<DemoBundle, "goal" | "have"> & { personaId: string | null };
 type Found = Written & Pick<DemoBundle, "gaps"> & Partial<Pick<DemoBundle, "matches" | "intros">>;
-
-/** "You said...", unless it is "in your survey you said...": mostly survey answers passed off as what they typed. */
-const YOU_SAID = /(?<!\bsurvey,? )\byou (said|say|told us|mentioned|wrote)\b|\byour goal says\b/i;
 
 /** Claims that the user told us about the companies they want to reach. */
 const THEIR_TARGETS = /\byour\b[^.]{0,20}\btarget (compan|list|employer)/i;
