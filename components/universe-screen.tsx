@@ -1,7 +1,8 @@
 "use client";
 
+import { Popover } from "@base-ui/react/popover";
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight, List, Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, List, Loader2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { Box, View } from "@/lib/graph-layout";
@@ -124,8 +125,12 @@ export function UniverseScreen(props: {
           {/* A phone has no room to spare: there the graph speaks for itself. */}
           <div className="min-w-0 flex-1 basis-60 max-md:sr-only md:pt-1 md:pl-2">
             <div data-view="overlay" className="w-fit max-w-[24.5rem] shorter:max-w-[16.5rem]">
-              <h1 className="type-lead">{t.title}</h1>
-              <p className="type-caption text-muted-foreground">{t.subtitle}</p>
+              <div className="flex items-center gap-1">
+                <h1 className="type-lead">{t.title}</h1>
+                <HowToRead />
+              </div>
+              {/* On a phone only a screen reader gets this far, and a hidden button is no use to it. */}
+              <p className="md:hidden">{t.subtitle}</p>
             </div>
           </div>
 
@@ -333,6 +338,33 @@ function useMedia(query: string): boolean {
     },
     () => matchMedia(query).matches,
     () => false,
+  );
+}
+
+/** The (i) next to the title. A popover, not a tooltip: it also opens with a tap, and a screen reader reads it out. */
+function HowToRead() {
+  const t = useT().universe;
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        openOnHover
+        delay={150}
+        aria-label={t.howToRead}
+        className="pointer-events-auto grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:text-foreground max-md:hidden"
+      >
+        <Info className="size-4" aria-hidden />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="start" sideOffset={4} collisionPadding={12} className="z-50">
+          <Popover.Popup
+            aria-label={t.howToRead}
+            className="glass max-w-72 rounded-2xl! px-4 py-3 outline-none transition-opacity duration-150 [--fill:92%] data-ending-style:opacity-0 data-starting-style:opacity-0"
+          >
+            <Popover.Description className="type-caption text-pretty">{t.subtitle}</Popover.Description>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

@@ -10,6 +10,9 @@ import { galaxyStage } from "@/lib/galaxy-stage";
 import {
   CONTACT_RADIUS,
   GUIDE_PERCENTS,
+  guideLabels,
+  MAIN_GUIDES,
+  placeGuideLabel,
   MATCH_RADIUS_MAX,
   MATCH_RADIUS_MIN,
   bendAround,
@@ -23,7 +26,6 @@ import {
   routeLength,
   routeThrough,
   stretch,
-  touch,
   type Box,
   type Label,
   type Route,
@@ -825,12 +827,10 @@ function drawConstellation(ctx: CanvasRenderingContext2D, { stars, lines }: Cons
 }
 
 /**
- * What makes distance readable: your light over your own network, then a ring every 25%
- * of match strength, fainter the farther out it is.
+ * What makes distance readable: your light over your own network, then the rings of match
+ * strength (GUIDE_PERCENTS), with 100% and 50% stronger than the ones between them.
  */
 function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, angle: number, taken: Box[]) {
-  const free = (x: number, y: number, half: number) =>
-    !taken.some((b) => touch(b, { l: x * scale - half, r: x * scale + half, t: y * scale - 8, b: y * scale + 8 }));
   ctx.save();
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, NETWORK_RADIUS);
   glow.addColorStop(0, "rgba(127,212,255,0.24)");
@@ -845,10 +845,10 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
   ctx.stroke();
 
   ctx.lineWidth = 1 / scale;
-  GUIDE_PERCENTS.forEach((p, i) => {
+  GUIDE_PERCENTS.forEach((p) => {
     ctx.beginPath();
     ctx.arc(0, 0, matchRadius(p / 100), 0, 2 * Math.PI);
-    ctx.strokeStyle = `rgba(244,248,255,${0.46 - i * 0.07})`;
+    ctx.strokeStyle = `rgba(244,248,255,${p === 100 ? 0.46 : MAIN_GUIDES.includes(p) ? 0.38 : 0.2})`;
     ctx.stroke();
   });
 
@@ -859,12 +859,12 @@ function drawGuides(ctx: CanvasRenderingContext2D, scale: number, font: string, 
   ctx.lineJoin = "round";
   ctx.strokeStyle = SPACE; // masks the ring under the label
   ctx.fillStyle = "rgba(244,248,255,0.82)";
-  const tight = (matchRadius(0.75) - matchRadius(1)) * scale < 32; // small panel: fewer labels
-  for (const p of GUIDE_PERCENTS) {
-    if (tight && p % 50 !== 0) continue;
-    const r = matchRadius(p / 100);
-    const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-    if (!free(x, y, 16)) continue;
+  const labels: Box[] = [];
+  for (const p of guideLabels(scale)) {
+    const spot = placeGuideLabel(matchRadius(p / 100) * scale, angle, [...taken, ...labels]);
+    if (!spot) continue;
+    labels.push(spot.box);
+    const [x, y] = [spot.x / scale, spot.y / scale];
     ctx.strokeText(`${p}%`, x, y);
     ctx.fillText(`${p}%`, x, y);
   }
