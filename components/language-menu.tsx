@@ -5,8 +5,18 @@ import { Check, ChevronDown, Globe } from "lucide-react";
 import { VOICE_LANGS } from "@/lib/dictation";
 import { voiceLangFor, type SiteLang } from "@/lib/site-language";
 import { cn } from "@/lib/utils";
+import { useT } from "./i18n";
+import { setSiteLang, useSiteLang } from "./site-language";
 
-/** "ES ▾", opening a menu of the languages by their own names: the page's in the header, a message's in its draft. */
+/** The page's language (components/site-language.ts), which the microphone and new drafts follow. */
+export function PageLanguageMenu({ className }: { className?: string }) {
+  const t = useT().header;
+  return (
+    <LanguageMenu heading={t.language} label={t.languageLabel} value={useSiteLang()} onPick={setSiteLang} globe className={className} />
+  );
+}
+
+/** "ES ▾", opening a menu of the languages by their own names: the page's (PageLanguageMenu) or one message's. */
 export function LanguageMenu(props: {
   /** What the choice is for, said as the menu's heading and the button's name. */
   heading: string;
