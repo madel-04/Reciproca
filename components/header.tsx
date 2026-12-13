@@ -2,6 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DEMO_PERSONAS, exampleFor } from "@/lib/examples";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ export function Header(props: {
   demoLoading: boolean;
   /** The persona whose demo bundle is loaded, if any. */
   demoPersona?: string | null;
+  /** The logged-in person's name, or null when nobody is logged in. */
+  accountName?: string | null;
 }) {
   const current = props.demoActive ? props.demoPersona : null;
   const t = useT().header;
@@ -54,6 +57,7 @@ export function Header(props: {
           {/* The page's language: the interface, what it shows, the drafts and the microphone. */}
           <LanguageMenu heading={t.language} label={t.languageLabel} value={lang} onPick={setSiteLang} globe className="-mr-2 h-10 px-3" />
           <DemoMenu current={current ?? null} loading={props.demoLoading} onPick={props.onDemo} />
+          <AccountLink name={props.accountName ?? null} />
         </div>
       </header>
     </div>
@@ -114,6 +118,29 @@ function Steps(props: { step: Step; reachable: Record<Step, boolean>; onStep: (s
         })}
       </ol>
     </nav>
+  );
+}
+
+/** Logged in: their initials, to the profile. Logged out: "Log in". */
+function AccountLink({ name }: { name: string | null }) {
+  const t = useT().account;
+  if (!name) {
+    return (
+      <Link href="/login" className="type-body rounded-full px-1 font-medium whitespace-nowrap text-foreground/80 hover:text-foreground">
+        {t.logIn}
+      </Link>
+    );
+  }
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  return (
+    <Link
+      href="/profile"
+      title={`${t.profile}: ${name}`}
+      aria-label={`${t.profile}: ${name}`}
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/20 text-sm font-semibold text-primary ring-1 ring-primary/40 hover:bg-primary/30"
+    >
+      {initials || "?"}
+    </Link>
   );
 }
 

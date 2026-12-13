@@ -11,8 +11,10 @@
 - **The employer funds it.** When it lets people go, it already pays an outplacement provider per departing employee.
 - **The outplacement provider is our customer.** It pays us per candidate.
 - **The candidate uses it free.**
+- **Next buyers, same product:** university career services, bootcamps, internal mobility teams, maybe Nova.
+- **Individuals: freemium.** Half the dataset would pay, but 19 only if their employer pays and 40 at most €10 a month.
 
-This follows the board review in [founder/board.md](founder/board.md): it is the only buyer with a sourced budget. It is a hypothesis; nothing is priced or sold.
+Outplacement comes first because, as the board review found ([founder/board.md](founder/board.md)), it is the only buyer with a sourced budget. All of it is a hypothesis; nothing is priced or sold.
 
 **How to read it:** spoken words are in quotation blocks; *[brackets]* are stage directions. Speak at about 130 words a minute.
 
@@ -21,11 +23,11 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 | # | Slide | Clock | Budget | Spoken words | Estimated time |
 |---|---|---|---|---|---|
 | 1 | Problem | 0:00–0:40 | 40 s | 65 | ~30 s |
-| 2 | User | 0:40–1:15 | 35 s | 73 | ~34 s |
-| 3 | Product + live demo | 1:15–2:55 | 100 s | 171 | ~91 s (incl. ~12 s of clicks) |
-| 4 | Business | 2:55–4:00 | 65 s | 140 | ~65 s |
-| 5 | Next steps | 4:00–5:00 | 60 s | 85 | ~39 s |
-| | **Total** | | **300 s** | **534** | **~4:18**, leaving ~42 s for pauses and any live loading |
+| 2 | User | 0:40–1:30 | 50 s | 107 | ~49 s |
+| 3 | Product + live demo | 1:30–3:05 | 95 s | 171 | ~91 s (incl. ~12 s of clicks) |
+| 4 | Business | 3:05–4:15 | 70 s | 149 | ~69 s |
+| 5 | Next steps | 4:15–5:00 | 45 s | 93 | ~43 s |
+| | **Total** | | **300 s** | **585** | **~4:42**, leaving ~18 s for pauses and any live loading |
 
 ---
 
@@ -66,17 +68,21 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 
 ---
 
-## 2. User (0:40–1:15, 35 s)
+## 2. User (0:40–1:30, 50 s)
 
-**On screen:** "Professionals changing jobs", Sergio's scenario, his quote and a large zero.
+**On screen:** Left: "Professionals changing jobs", Sergio's scenario and his quote. Right: a WHO ELSE panel with six more groups and their counts (freelancers, founders, mentees, sector-switchers, people who want to meet others in their city, people who hire), and below a line, the helpers.
 
-> Our user is anyone changing jobs. Eighty of the two hundred in the dataset want to.
+> Our first user is anyone changing jobs. Eighty of the two hundred in the dataset want to.
 >
 > Meet Sergio. He runs production in Madrid and wants to move into TV fiction.
 >
 > "Sent my CV and reel to series production companies: zero."
 >
 > What he can't see: Joaquín, one of his own contacts, used to work at Panbarel, one of his two dream companies.
+>
+> *[Point at WHO ELSE.]* And Sergio is one kind of user. Freelancers, founders, mentees, people switching sector or hiring: same need, a warm intro to someone who got there.
+>
+> *[Point at the helpers.]* And all two hundred can help someone else.
 
 **Transition:**
 > So we built something that makes it visible. Live, on this laptop.
@@ -86,10 +92,13 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 - 80 / 200 want to change jobs: P10.
 - Sergio's role and goal: P2, P9 and data/profiles.json (R076). The quote: P13, translated from Spanish.
 - Joaquín G. (R081) is a direct contact; the app lists him under "Doors into your target companies" for Panbarel Producciones. Targets: Brújula Media and Panbarel.
+- Who else (simulated answers; goals in P10 are multi-choice, so groups overlap): 41 / 200 are freelance and 55 want to win clients (P1, P10). 14 are founders (P1); 21 want a co-founder or partners and 29 suppliers or partners (P10). 62 want a mentor and 62 want to learn from people in their sector (P10). 39 want to switch sector (P10). 53 want to meet people in their city (P10). 32 are hiring now (20) or within 6 months (12), and 38 more influence hiring (P23): the recruiter side, where Nova sells.
+- Helpers: all 200 can mentor in their field and 109 can introduce people from their network (P22).
+- "Juniors, students" on the slide is where we expect mentees to come from: only 2 of the 200 are students (P1). Don't claim the 62 are juniors.
 
 ---
 
-## 3. Product + live demo (1:15–2:55, 100 s)
+## 3. Product + live demo (1:30–3:05, 95 s)
 
 **On screen:** The real Universe screen with Irene C. selected and the route through Adrián L.; the demo sequence; a LIVE DEMO marker.
 
@@ -122,64 +131,62 @@ This follows the board review in [founder/board.md](founder/board.md): it is the
 
 ---
 
-## 4. Business (2:55–4:00, 65 s)
+## 4. Business (3:05–4:15, 70 s)
 
-**On screen:** Who pays, as one money flow: Employer → Outplacement provider (OUR CUSTOMER) → Us. Below: the candidate gets warm introductions free; our edge.
+**On screen:** Top: the first buyer as one money flow, Employer → Outplacement provider (FIRST BUYER) → Us. Below: NEXT BUYERS (universities, bootcamps, internal mobility, Nova?) and INDIVIDUALS (freemium).
 
-> So who pays? Not people like Sergio: in the dataset, half wouldn't pay for this themselves.
+> So who pays? *[Point left to right along the flow.]* Our strongest buyer: when people are let go, their employer often pays an outplacement firm to help them land. That firm pays us per candidate. The candidate uses it free.
 >
-> *[Point left to right along the flow.]* Others don't move by choice. They're let go, and their employer often pays an outplacement firm, per departing employee, to help them land.
+> *[Point at NEXT BUYERS.]* The same product sells to anyone already paid to help people move: university career services, bootcamps, internal mobility teams. Maybe even Nova.
 >
-> That firm is our customer. It pays us per candidate. The candidate uses it free: who to talk to, through whom, and a first message.
->
-> So: the employer funds it, the outplacement firm buys it, the candidate uses it.
+> *[Point at INDIVIDUALS.]* And individuals? In the dataset, half would pay, but nineteen only if their employer pays, and forty at most ten euros a month. So: freemium, not the whole business.
 >
 > Why us? LinkedIn shows who you're connected to. We find who already solved your problem, the colleagues you forgot, and write messages that give before they ask.
 >
 > Why now? A hundred and seventy-one of the two hundred get AI-written messages. Used honestly, the same AI writes something specific in seconds.
 >
-> It's a hypothesis: not priced, not sold. Here's how we test it.
+> All of this is a hypothesis: not priced, not sold. Here's how we test it.
 
 **Evidence**
 
 - Employers pay outplacement per departing employee: ADP, Gusto, SHRM articles (BUSSINESS_ANALYSIS §4, §10).
 - Outplacement providers as the customer, paying us per candidate: the board review's recommendation (founder/board.md) and BUSSINESS_ANALYSIS §2/§5 option B. The only segment with a sourced budget. A hypothesis: no provider interviewed, no price tested.
-- "Half wouldn't pay": P18 "Would you pay for a tool like this?": 100 / 200 say no; 19 / 200 only if their employer pays (simulated kit answers).
+- Individuals: P18 "Would you pay for a tool like this?" (per month): 100 / 200 no; 40 up to €10; 35 €10–30; 6 over €30; 19 only if their employer pays (simulated kit answers). "Half would pay" counts those 19; 81 would pay themselves.
+- Next buyers are hypotheses, none interviewed: university career services and bootcamps (BUSSINESS_ANALYSIS §5 option A), internal mobility (option E), Nova as a platform partner (option C). Say "maybe" for Nova.
 - LinkedIn "How You're Connected" (2014). Cross-industry lens, inferred former-colleague ties and the give-first offer table are in the code.
 - 171 / 200: P21 (simulated). "In seconds": gaps in 3.8 s and an intro in about 2 s, measured locally.
 - DO NOT SAY: market sizes, customers, partners, pilots, revenue. None exist.
 
 ---
 
-## 5. Next steps (4:00–5:00, 60 s)
+## 5. Next steps (4:15–5:00, 45 s)
 
-**On screen:** Validate (NOW) → Improve → Launch, and the closing line.
+**On screen:** A Gantt roadmap for 2027: quarters across; Validate, Build and Sell down; one bar per step, Interviews highlighted as NOW. The closing line below.
 
-> Three milestones.
+> Next year, in three lines. *[Point at each row.]*
 >
-> Validate: interviews with outplacement providers and with real job-changers, to replace our simulated numbers.
+> Validate: interviews with outplacement providers and real job-changers, then a first price test.
 >
-> Improve: today it runs on the hackathon's network. Next, it has to work on anyone's own contacts, with their consent, and measure one thing: do people reply?
+> Build: from the hackathon's network to anyone's own contacts, with consent, measuring one thing: do people reply?
 >
-> Launch: one paid pilot with one provider.
+> Sell: one paid pilot with one provider. Then freemium, universities and bootcamps.
 >
-> Our immediate priority is the first: real conversations, starting now.
-
+> It starts now, with real conversations.
 >
->When your professional world feels like it's coming to an end, your next opportunity may already be within your universe.
+> *[Pause.]*
 >
->You don't need a bigger network. You need to see the one you have.
+> When your professional world feels like it's coming to an end, your next opportunity may already be within your universe.
 >
->**Talent Universe. Give before you ask.**
+> You don't need a bigger network. You need to see the one you have.
 >
->
->
+> **Talent Universe. Give before you ask.**
 
 **Evidence**
 
 - Real interviews: issue #24. Match-quality test: issue #23.
 - Consent: opt_in exists in the schema but is not enforced in the app; routes currently need a dataset persona (lib/engine.ts).
 - Reply tracking is not built.
+- The roadmap quarters are a plan, not a commitment. No price test, pilot or freemium tier exists yet.
 
 ---
 
