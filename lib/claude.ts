@@ -28,7 +28,8 @@ export class ClaudeRefusal extends Error {}
 /** One call that must come back as JSON matching `schema` (structured outputs). */
 export async function askJSON<S extends z.ZodType>(
   schema: S,
-  opts: { system: string; user: string; maxTokens?: number },
+  // Text, or content blocks when there's more than text to send (a PDF, for one).
+  opts: { system: string; user: string | Anthropic.Beta.BetaContentBlockParam[]; maxTokens?: number },
 ): Promise<z.infer<S>> {
   const res = await claude().beta.messages.parse({
     ...FALLBACK(),

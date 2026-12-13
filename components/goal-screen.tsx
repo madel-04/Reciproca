@@ -1,10 +1,12 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, UserRound, X } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { addFiles, type Rejected } from "@/lib/attachments";
+import { profileAnswers, type MyProfile } from "@/lib/accounts/fill";
 import { EXAMPLES, type Example } from "@/lib/examples";
 import { CONTACT_COLOR } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,8 @@ export function GoalScreen(props: {
   /** PDFs attached to the second question. */
   files: File[];
   persona: { id: string; label: string } | null;
+  /** The logged-in person's profile; null when nobody is logged in. */
+  myProfile: MyProfile | null;
   loading: boolean;
   error: string | null;
   onGoal: (v: string) => void;
@@ -73,15 +77,31 @@ export function GoalScreen(props: {
             props.onNext();
           }}
         >
-          {first && (
-            <PersonaMenu
-              current={props.persona}
-              onPick={(ex) => {
-                voice.cancel();
-                props.onExample(ex);
-              }}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:mb-1 short:mb-0">
+            {first && (
+              <PersonaMenu
+                current={props.persona}
+                onPick={(ex) => {
+                  voice.cancel();
+                  props.onExample(ex);
+                }}
+              />
+            )}
+            {props.myProfile && (
+              <FromProfile
+                question={props.question}
+                profile={props.myProfile}
+                value={first ? props.goal : props.have}
+                onFill={(text) => {
+                  voice.cancel();
+                  (first ? props.onGoal : props.onHave)(text);
+                  // Their own words now, not a dataset person's.
+                  if (props.persona) props.onClearPersona();
+                  ref.current?.focus();
+                }}
+              />
+            )}
+          </div>
           <div>
             {first && (
               <label htmlFor="answer" className="type-lead mb-2 block w-fit short:mb-1.5">
@@ -192,6 +212,38 @@ export function GoalScreen(props: {
   );
 }
 
+/**
+ * "Use my profile": puts the profile's answer to this question in the box (after what's already
+ * there). Without one, a link to the profile to write it.
+ */
+function FromProfile(props: { question: "goal" | "have"; profile: MyProfile; value: string; onFill: (text: string) => void }) {
+  const m = useT();
+  const t = m.goal;
+  const answer = profileAnswers(props.profile, { skills: t.mySkills, canHelpWith: t.iCanOffer })[props.question];
+  const pill =
+    "type-caption flex h-9 items-center gap-1.5 rounded-full border border-border px-3.5 font-medium transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50";
+  if (!answer) {
+    return (
+      <Link href="/profile" className={cn(pill, "text-muted-foreground hover:text-foreground")}>
+        <UserRound className="size-3.5" aria-hidden /> {props.question === "goal" ? t.profileNoGoals : t.profileEmpty}
+      </Link>
+    );
+  }
+  const current = props.value.trim();
+  const already = current.includes(answer);
+  return (
+    <button
+      type="button"
+      className={cn(pill, "disabled:opacity-60 disabled:hover:bg-transparent")}
+      disabled={already}
+      onClick={() => props.onFill(current ? `${current}\n${answer}` : answer)}
+    >
+      {already ? <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> : <UserRound className="size-3.5" aria-hidden />}
+      {already ? t.fromProfileDone : t.fromProfile}
+    </button>
+  );
+}
+
 /** "Start as a real person": fills the form with a persona's goal, what they have, and their survey and network. */
 function PersonaMenu(props: { current: { id: string; label: string } | null; onPick: (ex: Example) => void }) {
   const current = EXAMPLES.find((ex) => ex.personaId === props.current?.id);
@@ -199,7 +251,7 @@ function PersonaMenu(props: { current: { id: string; label: string } | null; onP
   const t = useT().goal;
   const tr = useTr();
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:mb-1 short:mb-0">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span id="persona-menu-label" className="type-caption text-muted-foreground">
         {t.startAs}
       </span>

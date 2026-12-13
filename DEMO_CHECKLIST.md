@@ -30,8 +30,8 @@ For the live demo on slide 3 of [PITCH_DECK.pptx](PITCH_DECK.pptx). The spoken s
 ## On stage
 
 - [ ] On slide 3, say the set-up line, then switch to the browser.
-- [ ] Don't read the percentages aloud: they are relative within each lens.
-- [ ] Don't point at the amber wildcard. Call it "from Nova" only if it shows a percentage.
+- [ ] Don't read the percentages on the cards aloud: they are relative within each lens.
+- [ ] Don't point at the amber wildcard. Call it "from Nova" only if its card shows a percentage.
 - [ ] If a screen loads slowly, keep narrating the current step. Don't wait in silence.
 - [ ] After "Copy message", switch back to slide 4.
 

@@ -33,6 +33,10 @@ npm run build-sky           # repaint the sky behind every screen (a second, no 
 
 Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
 
+### Accounts and profiles
+
+`/signup`, `/login` and `/profile`: email and password accounts, each with a profile (name, city, role, sector, about, skills, what they can offer, goals, LinkedIn). A profile can be filled in from one of the "Start as a real person" people. On the profile you can attach a CV (one PDF, up to 3 MB, checked by its contents; uploaded, downloaded and removed through `/profile/cv`). Claude then reads it (`/profile/cv/fields`, `lib/accounts/cv-reader.ts`) and the profile is completed and saved: empty fields take the CV's answer, lists gain what's new, nothing already written is overwritten. When logged in, "Use my profile" on the Goal and Background steps puts the profile's goals, or its role, about, skills and offers, into the box. You can also change your password (this logs out every other device). Nothing to set up: they live in `data/accounts.db` (SQLite, gitignored, created on first use; `ACCOUNTS_DB_PATH` moves it). Passwords are hashed with scrypt; the session cookie holds a random token and the db keeps only its SHA-256. Code: `lib/accounts/` and `components/account/`.
+
 ## How it works
 
 | Step | Screen | API | What happens |
@@ -100,7 +104,7 @@ data/kit_hackathon_networking/  the kit (json/ is what the app reads)
 - **Your contacts aren't planets.** They are small lights in your colour, inside a lit disc that the lens bar names as your network. Those who can introduce you to a match are bigger and have a ring; pointing at one lights up everyone they lead to. Clicking any of them, or choosing them under "Your network" in the list, opens their card: how you know each other, how close you are, who on the map they can introduce you to, and the target companies they are a door into (`lib/introductions.ts`). As grey planets, they looked like weaker matches.
 - **The background is people, not space**: the galaxy is a crowd on clean orbits around "You", in the lens colours, with lines between those who are near each other. It replaced a realistic spiral, which looked good but made us look like a space website (#73).
 - **Graph layout is fixed** (you at the centre, contacts on an inner ring, matches on an outer ring), not force-simulated, so it reads the same every time.
-- **Top matches** are the 3 strongest people on screen, by match %, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their %, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
+- **Top matches** are the 3 strongest people on screen, by match strength, with the warmer path breaking ties. Nobody under 50% counts, and neither do wildcards: their strength, if any, is Nova's own fit, on a different scale, so they stay last in the list. They glow in the graph and say "Top match" in the list, which is sorted the same way and opens on the strongest. Both use `lib/visible-matches.ts`, so they always agree.
 - **Intro language** follows the sender's `idioma_respuesta` (Spanish for most personas), since recipients are people in Spain. The UI is in English.
 - **Matches work without an API key**: the heuristic order is used and "why" falls back to the profile summary. Gaps and intros need the key and return a clear 503 otherwise.
 - **Lens pools don't overlap**: each person goes to the lens where they score highest relative to that lens's top score, so the three parallel lens requests never return the same person.
