@@ -33,6 +33,10 @@ npm run build-sky           # repaint the sky behind every screen (a second, no 
 
 Other commands: `npm run typecheck`, `npm run lint`, `npm run build`.
 
+### Accounts and profiles
+
+`/signup`, `/login` and `/profile`: email and password accounts, each with a profile (name, city, role, sector, about, skills, what they can offer, goals, LinkedIn). A profile can be filled in from one of the "Start as a real person" people. On the profile you can attach a CV (one PDF, up to 3 MB, checked by its contents; uploaded, downloaded and removed through `/profile/cv`). Claude then reads it (`/profile/cv/fields`, `lib/accounts/cv-reader.ts`) and the profile is completed and saved: empty fields take the CV's answer, lists gain what's new, nothing already written is overwritten. When logged in, "Use my profile" on the Goal and Background steps puts the profile's goals, or its role, about, skills and offers, into the box. You can also change your password (this logs out every other device). Nothing to set up: they live in `data/accounts.db` (SQLite, gitignored, created on first use; `ACCOUNTS_DB_PATH` moves it). Passwords are hashed with scrypt; the session cookie holds a random token and the db keeps only its SHA-256. Code: `lib/accounts/` and `components/account/`.
+
 ## How it works
 
 | Step | Screen | API | What happens |
