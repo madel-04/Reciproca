@@ -155,8 +155,8 @@ P10 goals are multi-choice, so these groups overlap: don't add them up.
 
 ### Rules for the demo
 
-- **Don't narrate the match percentages.** They are relative to the best person in each lens: the top person always shows 100%.
-- **Don't point at the amber wildcard.** Call it "from Nova" only if it shows a percentage; otherwise it is the built-in sample. **[Repo]**
+- **Don't narrate the match percentages.** They are only on each person's card, and they are relative to the best person in each lens.
+- **Don't point at the amber wildcard.** Call it "from Nova" only if its card shows a percentage; otherwise it is the built-in sample. **[Repo]**
 - **If a step stalls for more than 15 seconds,** switch to the Demo button (Marisol). See DEMO_CHECKLIST.md.
 
 ---

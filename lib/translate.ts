@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { cached } from "./cache";
+import { cached, isPrivate } from "./cache";
 import { askJSON, hasApiKey } from "./claude";
 import { writeIn, type SiteLang } from "./site-language";
 
@@ -75,7 +75,9 @@ export async function translateTexts(texts: string[], lang: SiteLang, opts: { mu
     for (let i = 0; i < missing.length; i += BATCH) {
       const batch = missing.slice(i, i + BATCH);
       try {
-        const { value } = await cached("translate", { lang, texts: batch }, () => askTranslations(batch, lang));
+        const { value } = await cached("translate", { lang, texts: batch }, () => askTranslations(batch, lang), {
+          memoryOnly: batch.some(isPrivate),
+        });
         batch.forEach((t, j) => (table[t] = value[j]));
       } catch (err) {
         if (opts.must) throw err;
