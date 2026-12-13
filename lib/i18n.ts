@@ -28,7 +28,7 @@ const en = {
   },
   goal: {
     hero: "The connection you need is closer than you think.",
-    intro: "Tell us your goal. We find what's missing, then the people who got there first, often in industries you wouldn't think to ask.",
+    intro: "Tell us your goal: we'll find what's missing and who can help.",
     startAs: "Start as a real person:",
     pickPerson: "Pick a person",
     goalLabel: "What are you trying to achieve?",
@@ -76,8 +76,8 @@ const en = {
     remove: "Remove",
   },
   universe: {
-    title: "A universe of possibilities.",
-    subtitle: "Within each colour, the closer they orbit, the stronger the match. Lit paths show who can introduce you.",
+    title: "A universe of possibilities",
+    subtitle: "The closer they orbit, the stronger the match.",
     lensesLabel: "Lenses",
     showLenses: "Connection types",
     hideLenses: "Hide the connection types",
@@ -302,7 +302,7 @@ const es: Messages = {
   },
   goal: {
     hero: "La conexión que necesitas está más cerca de lo que crees.",
-    intro: "Cuéntanos tu objetivo. Encontramos lo que te falta y luego a las personas que ya llegaron, a menudo en sectores a los que no se te ocurriría preguntar.",
+    intro: "Cuéntanos tu objetivo: encontraremos lo que te falta y quién puede ayudarte.",
     startAs: "Empieza como una persona real:",
     pickPerson: "Elige una persona",
     goalLabel: "¿Qué quieres conseguir?",
@@ -350,8 +350,8 @@ const es: Messages = {
     remove: "Quitar",
   },
   universe: {
-    title: "Un universo de posibilidades.",
-    subtitle: "Dentro de cada color, cuanto más cerca orbitan, más encajan. Los caminos iluminados muestran quién te los puede presentar.",
+    title: "Un universo de posibilidades",
+    subtitle: "Cuanto más cerca orbitan, más encajan.",
     lensesLabel: "Lentes",
     showLenses: "Tipos de conexión",
     hideLenses: "Ocultar los tipos de conexión",
@@ -572,7 +572,7 @@ const ca: Messages = {
   },
   goal: {
     hero: "La connexió que necessites és més a prop del que penses.",
-    intro: "Explica'ns el teu objectiu. Trobem què et falta i després les persones que ja hi van arribar, sovint en sectors on no se t'acudiria preguntar.",
+    intro: "Explica'ns el teu objectiu: trobarem què et falta i qui et pot ajudar.",
     startAs: "Comença com una persona real:",
     pickPerson: "Tria una persona",
     goalLabel: "Què vols aconseguir?",
@@ -620,8 +620,8 @@ const ca: Messages = {
     remove: "Treure",
   },
   universe: {
-    title: "Un univers de possibilitats.",
-    subtitle: "Dins de cada color, com més a prop orbiten, més encaixen. Els camins il·luminats mostren qui te'ls pot presentar.",
+    title: "Un univers de possibilitats",
+    subtitle: "Com més a prop orbiten, més encaixen.",
     lensesLabel: "Lents",
     showLenses: "Tipus de connexió",
     hideLenses: "Amagar els tipus de connexió",
@@ -842,7 +842,7 @@ const it: Messages = {
   },
   goal: {
     hero: "Il contatto che ti serve è più vicino di quanto pensi.",
-    intro: "Raccontaci il tuo obiettivo. Troviamo cosa ti manca, poi le persone che ci sono arrivate prima, spesso in settori a cui non penseresti di chiedere.",
+    intro: "Raccontaci il tuo obiettivo: troveremo cosa ti manca e chi può aiutarti.",
     startAs: "Inizia come una persona reale:",
     pickPerson: "Scegli una persona",
     goalLabel: "Cosa vuoi ottenere?",
@@ -890,8 +890,8 @@ const it: Messages = {
     remove: "Rimuovi",
   },
   universe: {
-    title: "Un universo di possibilità.",
-    subtitle: "Dentro ogni colore, più sono vicini in orbita, più sono affini. I percorsi illuminati mostrano chi può presentarteli.",
+    title: "Un universo di possibilità",
+    subtitle: "Più sono vicini in orbita, più sono affini.",
     lensesLabel: "Lenti",
     showLenses: "Tipi di connessione",
     hideLenses: "Nascondi i tipi di connessione",
@@ -1112,7 +1112,7 @@ const fr: Messages = {
   },
   goal: {
     hero: "Le contact qu'il te faut est plus proche que tu ne le crois.",
-    intro: "Dis-nous ton objectif. Nous trouvons ce qui te manque, puis les personnes qui y sont arrivées avant toi, souvent dans des secteurs auxquels tu ne penserais pas.",
+    intro: "Dis-nous ton objectif : nous trouverons ce qui te manque et qui peut t'aider.",
     startAs: "Commence en tant que personne réelle :",
     pickPerson: "Choisis une personne",
     goalLabel: "Qu'est-ce que tu veux accomplir ?",
@@ -1160,8 +1160,8 @@ const fr: Messages = {
     remove: "Supprimer",
   },
   universe: {
-    title: "Un univers de possibilités.",
-    subtitle: "Pour chaque couleur, plus leur orbite est proche, plus ils correspondent. Les chemins lumineux montrent qui peut te les présenter.",
+    title: "Un univers de possibilités",
+    subtitle: "Plus leur orbite est proche, plus ils correspondent.",
     lensesLabel: "Lentilles",
     showLenses: "Types de connexion",
     hideLenses: "Masquer les types de connexion",
@@ -1382,7 +1382,7 @@ const pt: Messages = {
   },
   goal: {
     hero: "O contacto de que precisas está mais perto do que pensas.",
-    intro: "Diz-nos o teu objetivo. Encontramos o que falta e depois as pessoas que lá chegaram primeiro, muitas vezes em setores onde nem pensarias perguntar.",
+    intro: "Diz-nos o teu objetivo: vamos encontrar o que te falta e quem te pode ajudar.",
     startAs: "Começa como uma pessoa real:",
     pickPerson: "Escolhe uma pessoa",
     goalLabel: "O que queres alcançar?",
@@ -1430,8 +1430,8 @@ const pt: Messages = {
     remove: "Remover",
   },
   universe: {
-    title: "Um universo de possibilidades.",
-    subtitle: "Dentro de cada cor, quanto mais perto orbitam, maior a afinidade. Os caminhos iluminados mostram quem tos pode apresentar.",
+    title: "Um universo de possibilidades",
+    subtitle: "Quanto mais perto orbitam, maior a afinidade.",
     lensesLabel: "Lentes",
     showLenses: "Tipos de ligação",
     hideLenses: "Esconder os tipos de ligação",
